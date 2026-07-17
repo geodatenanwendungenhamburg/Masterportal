@@ -6,6 +6,7 @@ import GetFeatureInfo from "../../getFeatureInfo/components/GetFeatureInfo.vue";
 import MenuComponentKeepAlivePlaceholder from "./MenuComponentKeepAlivePlaceholder.vue";
 import {getPiniaModuleStore, isPiniaModule} from "../../modules-store/piniaModules.js";
 import initializePiniaStore from "@shared/js/utils/initializePiniaStore.js";
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 /**
  * The MenuContainerBody component is responsible for rendering the body of the menu, which includes the navigation, the currently visible component, and any feature information. It manages the state of the menu, including which component is currently displayed and which components should be cached using Vue's keep-alive feature. The component also initializes modules based on the menu configuration.
@@ -27,8 +28,8 @@ export default {
         /** Defines in which menu the component is being rendered */
         side: {
             type: String,
-            default: "mainMenu",
-            validator: value => value === "mainMenu" || value === "secondaryMenu"
+            default: mainMenu,
+            validator: value => value === mainMenu || value === secondaryMenu
         }
     },
     data () {
@@ -53,7 +54,21 @@ export default {
          * @returns {Object} Menu configuration for the given menu.
          */
         menu () {
-            return this.side === "mainMenu" ? this.mainMenu : this.secondaryMenu;
+            return this.side === mainMenu ? this.mainMenu : this.secondaryMenu;
+        },
+
+        /**
+         * @returns {Boolean} True if active menu is the main menu.
+         */
+        isMainMenu () {
+            return this.side === mainMenu;
+        },
+
+        /**
+         * @returns {Boolean} True if active menu is the secondary menu.
+         */
+        isSecondaryMenu () {
+            return this.side === secondaryMenu;
         },
 
         /**
@@ -179,9 +194,10 @@ export default {
     <div
         :id="'mp-body-' + side"
         class="mp-menu-body flex-grow-1"
-        :class="
-            {'mp-menu-body-collapsed': !mainExpanded && side === 'mainMenu' || !secondaryExpanded && side === 'secondaryMenu'}
-        "
+        :class="{
+            'mp-menu-body-collapsed': (!mainExpanded && isMainMenu) ||
+                (!secondaryExpanded && isSecondaryMenu)
+        }"
     >
         <MenuNavigation :side="side" />
         <GetFeatureInfo

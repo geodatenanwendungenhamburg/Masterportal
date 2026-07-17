@@ -1,4 +1,5 @@
 import {defineStore} from "pinia";
+import {mainMenu} from "@shared/js/utils/constants.js";
 import actionsAbout from "./actionsAbout.js";
 
 /**
@@ -36,7 +37,7 @@ export const useAboutStore = defineStore("about", {
         description: "common:modules.about.description",
         icon: "bi-info-circle",
         name: "common:modules.about.name",
-        menuSide: "mainMenu",
+        menuSide: mainMenu,
         type: "about",
 
         abstractText: "",

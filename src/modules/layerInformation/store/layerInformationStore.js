@@ -1,4 +1,5 @@
 import {defineStore} from "pinia";
+import {mainMenu} from "@shared/js/utils/constants.js";
 import actionsLayerInformation from "./actionsLayerInformation.js";
 import gettersLayerInformation from "./gettersLayerInformation.js";
 
@@ -17,7 +18,7 @@ export const useLayerInformationStore = defineStore("layerInformation", {
         downloadLinks: null,
         icon: "bi-info-circle",
         layerInfo: {},
-        menuSide: "mainMenu",
+        menuSide: mainMenu,
         metaDataCatalogueId: "2",
         metaURLs: [],
         name: "common:modules.layerInformation.name",

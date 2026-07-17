@@ -2,6 +2,7 @@ import {createStore} from "vuex";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import sinon from "sinon";
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 import SearchBarResultListComponent from "@modules/searchBar/components/SearchBarResultList.vue";
 
@@ -100,7 +101,7 @@ describe("src/modules/searchBar/components/SearchBarResultList.vue", () => {
                                 searchResults: () => searchResults,
                                 searchInterfaceInstances: () => searchInterfaceInstances,
                                 currentSide: () => {
-                                    return "mainMenu";
+                                    return mainMenu;
                                 },
                                 searchResultsActive: () => {
                                     return true;

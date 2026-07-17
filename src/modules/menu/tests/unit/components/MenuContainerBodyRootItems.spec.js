@@ -3,7 +3,7 @@ import {shallowMount} from "@vue/test-utils";
 import MenuContainerBodyRootItems from "@modules/menu/components/MenuContainerBodyRootItems.vue";
 import {expect} from "chai";
 import MenuContainerBodyRootItemElement from "@modules/menu/components/MenuContainerBodyRootItemElement.vue";
-
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
     let store,
@@ -18,8 +18,8 @@ describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
             {icon: "bi-test", name: "sampleSectionAType", description: "descriptionAType", type: "atype"},
             {icon: "bi-test", name: "sampleSectionDraw", description: "descriptionDraw", type: "draw"}
         ];
-        pathMainMenu = ["mainMenu", "sections", 0];
-        pathSecondaryMenu = ["secondaryMenu", "sections", 0];
+        pathMainMenu = [mainMenu, "sections", 0];
+        pathSecondaryMenu = [secondaryMenu, "sections", 0];
         store = createStore({
             modules: {
                 Menu: {
@@ -55,7 +55,7 @@ describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {idAppendix: "mainMenu", path: pathMainMenu}
+            propsData: {idAppendix: mainMenu, path: pathMainMenu}
         });
 
         expect(wrapper.find("#mp-menu-body-items-mainMenu").exists()).to.be.true;
@@ -66,7 +66,7 @@ describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {idAppendix: "mainMenu", path: pathMainMenu}
+            propsData: {idAppendix: mainMenu, path: pathMainMenu}
         });
 
 
@@ -92,7 +92,7 @@ describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {idAppendix: "secondaryMenu", path: pathSecondaryMenu}
+            propsData: {idAppendix: secondaryMenu, path: pathSecondaryMenu}
         });
 
         expect(wrapper.find("#mp-menu-body-items-secondaryMenu").exists()).to.be.true;
@@ -103,7 +103,7 @@ describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {idAppendix: "secondaryMenu", path: pathSecondaryMenu}
+            propsData: {idAppendix: secondaryMenu, path: pathSecondaryMenu}
         });
 
         expect(wrapper.findAllComponents(MenuContainerBodyRootItemElement).length).to.be.equal(sections.length);
@@ -133,7 +133,7 @@ describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {idAppendix: "secondaryMenu", path: pathSecondaryMenu}
+            propsData: {idAppendix: secondaryMenu, path: pathSecondaryMenu}
         });
 
         expect(wrapper.findAllComponents(MenuContainerBodyRootItemElement).length).to.be.equal(sections.length);
@@ -154,7 +154,7 @@ describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {idAppendix: "secondaryMenu", path: pathSecondaryMenu}
+            propsData: {idAppendix: secondaryMenu, path: pathSecondaryMenu}
         });
 
         expect(sections[0].icon).not.to.be.equals("bi-customMenuElementIcon");
@@ -170,7 +170,7 @@ describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {idAppendix: "mainMenu", path: pathMainMenu}
+            propsData: {idAppendix: mainMenu, path: pathMainMenu}
         });
 
         const properties = wrapper.vm.chooseProperties({type: "testModule"});

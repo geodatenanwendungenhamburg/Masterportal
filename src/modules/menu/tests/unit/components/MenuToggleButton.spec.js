@@ -3,7 +3,7 @@ import sinon from "sinon";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import MenuToggleButton from "@modules/menu/components/MenuToggleButton.vue";
-
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 /**
  * Factory to create a Vuex store for Menu module tests
@@ -44,12 +44,10 @@ function createMenuStore ({
 
 describe("src/modules/menu/MenuToggleButton.vue", () => {
     let store,
-        side,
         wrapper,
         toggleMenuSpy;
 
     beforeEach(() => {
-        side = "mainMenu";
         toggleMenuSpy = sinon.spy();
 
         store = createMenuStore({toggleMenuSpy});
@@ -61,14 +59,14 @@ describe("src/modules/menu/MenuToggleButton.vue", () => {
         }
     });
 
-    it("should render the button including 'mainToggleButtonIcon' as the icon class for side 'main'", () => {
+    it("should render the button including 'mainToggleButtonIcon' as the icon class for side 'mainMenu'", () => {
         wrapper = shallowMount(MenuToggleButton, {
             global: {
                 plugins: [store]
             },
-            propsData: {side}
+            propsData: {side: mainMenu}
         });
-        const button = wrapper.find(`#${side}-toggle-button`),
+        const button = wrapper.find(`#${mainMenu}-toggle-button`),
             icon = button.find("i");
 
         expect(button.exists()).to.be.true;
@@ -79,14 +77,13 @@ describe("src/modules/menu/MenuToggleButton.vue", () => {
         expect(icon.classes()).to.eql(["bi-list"]);
     });
     it("should render the button including 'secondaryToggleButtonIcon' as the icon class for side 'secondaryMenu'", () => {
-        side = "secondaryMenu";
         wrapper = shallowMount(MenuToggleButton, {
             global: {
                 plugins: [store]
             },
-            propsData: {side}
+            propsData: {side: secondaryMenu}
         });
-        const button = wrapper.find(`#${side}-toggle-button`),
+        const button = wrapper.find(`#${secondaryMenu}-toggle-button`),
             icon = button.find("i");
 
         expect(button.exists()).to.be.true;
@@ -102,29 +99,28 @@ describe("src/modules/menu/MenuToggleButton.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {side}
+            propsData: {side: mainMenu}
         });
-        const button = wrapper.find(`#${side}-toggle-button`);
+        const button = wrapper.find(`#${mainMenu}-toggle-button`);
 
         await button.trigger("click");
         expect(toggleMenuSpy.calledOnce).to.be.true;
-        expect(toggleMenuSpy.firstCall.args[1]).to.be.equals("mainMenu");
+        expect(toggleMenuSpy.firstCall.args[1]).to.be.equals(mainMenu);
 
     });
 
     it("secondaryMenu: calls toggleMenu if clicked on button", async () => {
-        side = "secondaryMenu";
         wrapper = shallowMount(MenuToggleButton, {
             global: {
                 plugins: [store]
             },
-            propsData: {side}
+            propsData: {side: secondaryMenu}
         });
-        const button = wrapper.find(`#${side}-toggle-button`);
+        const button = wrapper.find(`#${secondaryMenu}-toggle-button`);
 
         await button.trigger("click");
         expect(toggleMenuSpy.calledOnce).to.be.true;
-        expect(toggleMenuSpy.firstCall.args[1]).to.be.equals("secondaryMenu");
+        expect(toggleMenuSpy.firstCall.args[1]).to.be.equals(secondaryMenu);
 
     });
     describe("showButton", () => {
@@ -136,7 +132,7 @@ describe("src/modules/menu/MenuToggleButton.vue", () => {
 
             wrapper = shallowMount(MenuToggleButton, {
                 global: {plugins: [store]},
-                propsData: {side: "secondaryMenu"}
+                propsData: {side: secondaryMenu}
             });
 
             expect(wrapper.find("#secondaryMenu-toggle-button").exists()).to.be.false;
@@ -150,7 +146,7 @@ describe("src/modules/menu/MenuToggleButton.vue", () => {
 
             wrapper = shallowMount(MenuToggleButton, {
                 global: {plugins: [store]},
-                propsData: {side: "secondaryMenu"}
+                propsData: {side: secondaryMenu}
             });
 
             expect(wrapper.find("#secondaryMenu-toggle-button").exists()).to.be.true;

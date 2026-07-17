@@ -2,7 +2,7 @@ import {expect} from "chai";
 import sinon from "sinon";
 import actions from "@modules/openConfig/store/actionsOpenConfig.js";
 import layerCollection from "@core/layers/js/layerCollection.js";
-import {treeTopicConfigKey, treeBaselayersKey, treeSubjectsKey} from "@shared/js/utils/constants.js";
+import {treeTopicConfigKey, treeBaselayersKey, treeSubjectsKey, mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 const {
     checkAvailabilityOfModules,
@@ -54,13 +54,13 @@ describe("src/modules/openConfig/store/actionsOpenConfig.js", () => {
             expect(commit.secondCall.args[0]).to.equals("Menu/setSectionsBySide");
             expect(commit.secondCall.args[1]).to.deep.equals({
                 "sections": [],
-                "side": "mainMenu"
+                "side": mainMenu
             }
             );
             expect(commit.thirdCall.args[0]).to.equals("Menu/setSectionsBySide");
             expect(commit.thirdCall.args[1]).to.deep.equals({
                 "sections": [],
-                "side": "secondaryMenu"
+                "side": secondaryMenu
             }
             );
             expect(dispatch.callCount).to.be.equals(4);
@@ -153,13 +153,13 @@ describe("src/modules/openConfig/store/actionsOpenConfig.js", () => {
             expect(commit.getCall(3).args[0]).to.equals("Menu/setSectionsBySide");
             expect(commit.getCall(3).args[1]).to.deep.equals({
                 "sections": [[{"type": "openConfig"}]],
-                "side": "mainMenu"
+                "side": mainMenu
             }
             );
             expect(commit.getCall(4).args[0]).to.equals("Menu/setSectionsBySide");
             expect(commit.getCall(4).args[1]).to.deep.equals({
                 "sections": [[{"type": "shareView"}]],
-                "side": "secondaryMenu"
+                "side": secondaryMenu
             }
             );
             expect(dispatch.callCount).to.be.equals(4);

@@ -2,6 +2,7 @@ import {createStore} from "vuex";
 import {shallowMount, mount} from "@vue/test-utils";
 import {expect} from "chai";
 import sinon from "sinon";
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 import SearchBarComponent from "@modules/searchBar/components/SearchBar.vue";
 
@@ -100,7 +101,7 @@ describe("src/modules/searchBar/components/SearchBar.vue", () => {
                             actions: searchBarActionsSpy,
                             getters: {
                                 configPaths: () => [],
-                                currentSide: () => "mainMenu",
+                                currentSide: () => mainMenu,
                                 minCharacters: () => 3,
                                 placeholder: () => "ABC",
                                 searchInput: () => searchInputValue,
@@ -153,7 +154,7 @@ describe("src/modules/searchBar/components/SearchBar.vue", () => {
             expect(wrapper.find("#search-bar").exists()).to.be.true;
             expect(wrapper.find("#search-button").exists()).to.be.true;
             expect(wrapper.find("input").exists()).to.be.true;
-            expect(wrapper.vm.currentSide).to.eql("mainMenu");
+            expect(wrapper.vm.currentSide).to.eql(mainMenu);
             expect(wrapper.vm.currentComponentSide).to.be.undefined;
             expect(wrapper.vm.searchInputValue).to.deep.eql("abc-straße");
         });

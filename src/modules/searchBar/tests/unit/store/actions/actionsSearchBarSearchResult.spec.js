@@ -12,6 +12,7 @@ import styleList from "@masterportal/masterportalapi/src/vectorStyle/styleList.j
 import mapMarker from "@core/maps/js/mapMarker.js";
 import markerHelper from "@modules/searchBar/js/marker.js";
 import find3DPickedFeatureProvider from "@shared/js/utils/find3DPickedFeature.js";
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/searchBar/store/actions/actionsSearchBarSearchResult.spec.js", () => {
     let dispatch,
@@ -252,7 +253,7 @@ describe("src/modules/searchBar/store/actions/actionsSearchBarSearchResult.spec.
             expect(dispatch.firstCall.args[0]).to.equals("retrieveLayerConfig");
             expect(dispatch.firstCall.args[1]).to.be.deep.equals({layerId, source: undefined});
             expect(dispatch.secondCall.args[0]).to.equals("Menu/changeCurrentComponent");
-            expect(dispatch.secondCall.args[1]).to.be.deep.equals({type: "layerSelection", side: "mainMenu", props: {name: "common:modules.layerSelection.name"}});
+            expect(dispatch.secondCall.args[1]).to.be.deep.equals({type: "layerSelection", side: mainMenu, props: {name: "common:modules.layerSelection.name"}});
             expect(dispatch.thirdCall.args[0]).to.equals("Modules/LayerSelection/showLayer");
             expect(dispatch.thirdCall.args[1]).to.be.deep.equals({
                 layerId: "123"
@@ -277,7 +278,7 @@ describe("src/modules/searchBar/store/actions/actionsSearchBarSearchResult.spec.
             expect(dispatch.firstCall.args[0]).to.equals("retrieveLayerConfig");
             expect(dispatch.firstCall.args[1]).to.be.deep.equals({layerId, source: undefined});
             expect(dispatch.secondCall.args[0]).to.equals("Menu/changeCurrentComponent");
-            expect(dispatch.secondCall.args[1]).to.be.deep.equals({type: "layerSelection", side: "mainMenu", props: {name: "common:modules.layerSelection.name"}});
+            expect(dispatch.secondCall.args[1]).to.be.deep.equals({type: "layerSelection", side: mainMenu, props: {name: "common:modules.layerSelection.name"}});
             expect(dispatch.thirdCall.args[0]).to.equals("Modules/LayerSelection/showLayer");
             expect(dispatch.thirdCall.args[1]).to.be.deep.equals({
                 layerId: "123"
@@ -300,7 +301,7 @@ describe("src/modules/searchBar/store/actions/actionsSearchBarSearchResult.spec.
             expect(dispatch.firstCall.args[0]).to.equals("retrieveLayerConfig");
             expect(dispatch.firstCall.args[1]).to.be.deep.equals({layerId, source: undefined});
             expect(dispatch.secondCall.args[0]).to.equals("Menu/changeCurrentComponent");
-            expect(dispatch.secondCall.args[1]).to.be.deep.equals({type: "layerSelection", side: "mainMenu", props: {name: "common:modules.layerSelection.name"}});
+            expect(dispatch.secondCall.args[1]).to.be.deep.equals({type: "layerSelection", side: mainMenu, props: {name: "common:modules.layerSelection.name"}});
             expect(dispatch.thirdCall.args[0]).to.equals("Alerting/addSingleAlert");
             expect(dispatch.thirdCall.args[1]).to.be.deep.equals({
                 category: "info",

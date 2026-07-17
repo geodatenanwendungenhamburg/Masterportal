@@ -3,6 +3,7 @@ import {createStore} from "vuex";
 import {expect} from "chai";
 import sinon from "sinon";
 import ResizeHandle from "@shared/modules/resize/components/ResizeHandle.vue";
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 describe("src/shared/modules/resize/components/ResizeHandle.vue", () => {
     describe("ResizeHandle (tests using mounted)", () => {
@@ -56,7 +57,7 @@ describe("src/shared/modules/resize/components/ResizeHandle.vue", () => {
                     plugins: [store]
                 },
                 props: {
-                    side: "mainMenu",
+                    side: mainMenu,
                     ...props
                 },
                 attachTo: host
@@ -163,7 +164,7 @@ describe("src/shared/modules/resize/components/ResizeHandle.vue", () => {
         });
 
         it("setNewSize commits main menu width to vuex", () => {
-            mountComponent({side: "mainMenu", handlePosition: "right", minWidth: 0, maxWidth: 1});
+            mountComponent({side: mainMenu, handlePosition: "right", minWidth: 0, maxWidth: 1});
             wrapper.vm.initialDimensions.width = 300;
             wrapper.vm.deltaCursorPosition.x = 50;
 
@@ -256,7 +257,7 @@ describe("src/shared/modules/resize/components/ResizeHandle.vue", () => {
         function mountComponent (propsOverrides = {}) {
             return shallowMount(ResizeHandle, {
                 global: {plugins: [createTestStore()]},
-                props: {side: "mainMenu", ...propsOverrides}
+                props: {side: mainMenu, ...propsOverrides}
             });
         }
 

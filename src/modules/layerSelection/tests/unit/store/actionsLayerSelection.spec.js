@@ -2,6 +2,7 @@ import {expect} from "chai";
 import sinon from "sinon";
 import collectDataByFolderModule from "@modules/layerSelection/js/collectDataByFolder.js";
 import baselayerHandler from "@modules/layerSelection/js/handleSingleBaselayer.js";
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 import actions from "@modules/layerSelection/store/actionsLayerSelection.js";
 
@@ -29,7 +30,7 @@ describe("src/modules/layerSelection/store/actionsLayerSelection", () => {
         };
         folder.elements = [layerConfig];
         getters = {
-            menuSide: "mainMenu",
+            menuSide: mainMenu,
             layerConfigById: () => layerConfig,
             folderById: () => folder
         };
@@ -102,7 +103,7 @@ describe("src/modules/layerSelection/store/actionsLayerSelection", () => {
 
         it("changeVisibility to true for one baselayer", () => {
             getters = {
-                menuSide: "mainMenu"
+                menuSide: mainMenu
             };
 
             rootGetters.layerConfigsByAttributes = () => [

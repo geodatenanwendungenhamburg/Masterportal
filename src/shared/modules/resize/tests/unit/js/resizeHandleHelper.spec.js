@@ -1,6 +1,7 @@
 import {expect} from "chai";
 import sinon from "sinon";
 import {clampAndApplyWidth, dimensionValidator} from "@shared/modules/resize/js/resizeHandleHelper.js";
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/shared/modules/resize/js/resizeHandleHelper.js", () => {
 
@@ -17,7 +18,7 @@ describe("src/shared/modules/resize/js/resizeHandleHelper.js", () => {
             containerElement = {offsetWidth: 2000};
             otherMenuElement = {offsetWidth: 200};
             self = {
-                side: "mainMenu",
+                side: mainMenu,
                 minWidth: 0.1,
                 maxWidth: 0.9,
                 handleElement,
@@ -85,39 +86,39 @@ describe("src/shared/modules/resize/js/resizeHandleHelper.js", () => {
         });
 
         it("should call setMainMenuWidth with the new width when side is 'mainMenu'", () => {
-            self.side = "mainMenu";
+            self.side = mainMenu;
             clampAndApplyWidth(self, 800, 300);
             expect(self.setMainMenuWidth.calledOnce).to.be.true;
             expect(self.setMainMenuWidth.calledWith(800)).to.be.true;
         });
 
         it("should call setSecondaryMenuWidth with the new width when side is 'secondaryMenu'", () => {
-            self.side = "secondaryMenu";
+            self.side = secondaryMenu;
             clampAndApplyWidth(self, 800, 300);
             expect(self.setSecondaryMenuWidth.calledOnce).to.be.true;
             expect(self.setSecondaryMenuWidth.calledWith(800)).to.be.true;
         });
 
         it("should not call setMainMenuWidth when side is 'secondaryMenu'", () => {
-            self.side = "secondaryMenu";
+            self.side = secondaryMenu;
             clampAndApplyWidth(self, 800, 300);
             expect(self.setMainMenuWidth.called).to.be.false;
         });
 
         it("should not call setSecondaryMenuWidth when side is 'mainMenu'", () => {
-            self.side = "mainMenu";
+            self.side = mainMenu;
             clampAndApplyWidth(self, 800, 300);
             expect(self.setSecondaryMenuWidth.called).to.be.false;
         });
 
         it("should look up 'mp-menu-secondaryMenu' as the other menu when side is 'mainMenu'", () => {
-            self.side = "mainMenu";
+            self.side = mainMenu;
             clampAndApplyWidth(self, 800, 300);
             expect(document.getElementById.calledWith("mp-menu-secondaryMenu")).to.be.true;
         });
 
         it("should look up 'mp-menu-mainMenu' as the other menu when side is 'secondaryMenu'", () => {
-            self.side = "secondaryMenu";
+            self.side = secondaryMenu;
             clampAndApplyWidth(self, 800, 300);
             expect(document.getElementById.calledWith("mp-menu-mainMenu")).to.be.true;
         });

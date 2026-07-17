@@ -3,7 +3,7 @@ import {createStore} from "vuex";
 import {expect} from "chai";
 import sinon from "sinon";
 import SliderDualRange from "@shared/modules/slider/components/SliderDualRange.vue";
-
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 describe("src/shared/components/SliderDualRange.vue", () => {
     let interactionSpy, props;
@@ -72,7 +72,7 @@ describe("src/shared/components/SliderDualRange.vue", () => {
     }
 
     it("should render two sliders and trigger the given interaction on change", async () => {
-        const wrapper = mountComponent({side: "mainMenu"}),
+        const wrapper = mountComponent({side: mainMenu}),
             inputStart = wrapper.find("#shared-slider-start"),
             inputEnd = wrapper.find("#shared-slider-end");
 
@@ -138,7 +138,7 @@ describe("src/shared/components/SliderDualRange.vue", () => {
     it("should trigger the method updateSliderRangeLayout by mounted", () => {
         const updateSliderRangeLayoutSpy = sinon.spy(SliderDualRange.methods, "updateSliderRangeLayout");
 
-        mountComponent({side: "mainMenu"});
+        mountComponent({side: mainMenu});
 
         expect(updateSliderRangeLayoutSpy.calledOnce).to.be.true;
     });

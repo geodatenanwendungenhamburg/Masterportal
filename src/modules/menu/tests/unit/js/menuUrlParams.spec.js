@@ -4,7 +4,7 @@ import {expect} from "chai";
 import sinon from "sinon";
 import {createPinia, setActivePinia} from "pinia";
 import {useLayerInformationStore} from "@modules/layerInformation/store/layerInformationStore.js";
-
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/menu/js/menuUrlParams.js", () => {
     const dispatchCalls = {};
@@ -55,7 +55,7 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
                     type: "measure"
                 },
                 type: "Measure",
-                side: "secondaryMenu"
+                side: secondaryMenu
             });
             expect(updateComponentState).to.deep.equals({
                 type: "Measure",
@@ -82,7 +82,7 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
             restoreFromUrlParams = dispatchCalls["Modules/GetFeatureInfo/restoreFromUrlParams"];
 
             expect(restoreFromUrlParams).to.deep.equals({
-                menuSide: "secondaryMenu",
+                menuSide: secondaryMenu,
                 foo: "bar"
             });
         });
@@ -102,7 +102,7 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
 
             expect(restoreFromUrlParamsSpy.calledOnce).to.be.true;
             expect(restoreFromUrlParamsSpy.calledWith({
-                menuSide: "secondaryMenu",
+                menuSide: secondaryMenu,
                 foo: "bar"
             })).to.be.true;
         });
@@ -120,7 +120,7 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
             expect(activate).to.deep.equals({
                 currentComponent: {type: "bufferAnalysis"},
                 type: "BufferAnalysis",
-                side: "secondaryMenu"
+                side: secondaryMenu
             });
         });
     });
@@ -160,7 +160,7 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
                     type: "fileImport"
                 },
                 type: "FileImport",
-                side: "mainMenu"
+                side: mainMenu
             });
         });
 
@@ -176,7 +176,7 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
                     type: "fileImport"
                 },
                 type: "FileImport",
-                side: "mainMenu"
+                side: mainMenu
             });
         });
 
@@ -190,7 +190,7 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
             expect(activate).to.deep.equals({
                 currentComponent: {type: "bufferAnalysis"},
                 type: "BufferAnalysis",
-                side: "secondaryMenu"
+                side: secondaryMenu
             });
         });
 
@@ -204,7 +204,7 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
             expect(activate).to.deep.equals({
                 currentComponent: {type: "bufferAnalysis"},
                 type: "BufferAnalysis",
-                side: "secondaryMenu"
+                side: secondaryMenu
             });
         });
     });
@@ -236,7 +236,7 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
                 currentComponent: {
                     type: "fileImport"
                 },
-                side: "mainMenu"
+                side: mainMenu
             });
         });
         it("returns the current component and the correct side if the tool is in both menues", () => {
@@ -263,7 +263,7 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
                 currentComponent: {
                     type: "fileImport"
                 },
-                side: "secondaryMenu"
+                side: secondaryMenu
             });
         });
         it("returns correct side for bufferAnalysis", () => {
@@ -271,7 +271,7 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
 
             expect(result).to.deep.equals({
                 currentComponent: {type: "bufferAnalysis"},
-                side: "secondaryMenu"
+                side: secondaryMenu
             });
         });
     });

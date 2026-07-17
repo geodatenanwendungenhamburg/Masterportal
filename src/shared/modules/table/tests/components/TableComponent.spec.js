@@ -3,7 +3,7 @@ import {expect} from "chai";
 import TableComponent from "@shared/modules/table/components/TableComponent.vue";
 import sinon from "sinon";
 import {createStore} from "vuex";
-
+import {secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/shared/modules/table/components/TableComponent.vue", () => {
     let store, wrapper;
@@ -1529,7 +1529,7 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
 
                 expect(setCurrentMenuWidthStub.calledOnce).to.be.true;
                 expect(setCurrentMenuWidthStub.calledWith({
-                    type: "secondaryMenu",
+                    type: secondaryMenu,
                     attributes: {width: 95}
                 })).to.be.true;
             });
@@ -1549,7 +1549,7 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
 
                 expect(setCurrentMenuWidthStub.calledTwice).to.be.true;
                 expect(setCurrentMenuWidthStub.getCall(1).args[0]).to.deep.equal({
-                    type: "secondaryMenu",
+                    type: secondaryMenu,
                     attributes: {width: 25}
                 });
                 expect(layerPills.style.display).to.equal("");

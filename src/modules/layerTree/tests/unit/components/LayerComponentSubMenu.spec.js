@@ -5,7 +5,7 @@ import sinon from "sinon";
 import {createPinia, setActivePinia} from "pinia";
 
 import LayerComponentSubMenu from "@modules/layerTree/components/LayerComponentSubMenu.vue";
-
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/layerTree/components/LayerComponentSubMenu.vue", () => {
     let pinia,
@@ -73,7 +73,7 @@ describe("src/modules/layerTree/components/LayerComponentSubMenu.vue", () => {
                                 updateTransparency: updateTransparencySpy
                             },
                             getters: {
-                                menuSide: () => "mainMenu"
+                                menuSide: () => mainMenu
                             }
                         },
                         LayerInformation: {
@@ -216,7 +216,7 @@ describe("src/modules/layerTree/components/LayerComponentSubMenu.vue", () => {
             sinon.match.any,
             {
                 type: "layerSelection",
-                side: "mainMenu",
+                side: mainMenu,
                 props: {
                     "layerId": "1",
                     "name": layer.name

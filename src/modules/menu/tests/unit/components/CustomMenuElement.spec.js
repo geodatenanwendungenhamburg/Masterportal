@@ -5,7 +5,7 @@ import CustomMenuElement from "@modules/menu/components/CustomMenuElement.vue";
 import {expect} from "chai";
 import sinon from "sinon";
 import visibilityChecker from "@shared/js/utils/visibilityChecker.js";
-
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/menu/components/CustomMenuElement.vue", () => {
     let store,
@@ -18,7 +18,7 @@ describe("src/modules/menu/components/CustomMenuElement.vue", () => {
         isModuleVisible;
 
     beforeEach(() => {
-        side = "mainMenu";
+        side = mainMenu;
         isModuleVisible = true;
         sinon.stub(visibilityChecker, "isModuleVisible").callsFake(() => {
             return isModuleVisible;
@@ -115,7 +115,7 @@ describe("src/modules/menu/components/CustomMenuElement.vue", () => {
         expect(errorSpy.calledOnce).to.be.true;
     });
     it("renders only a div if no htmlContent or pathToContent is given into secondary menu", () => {
-        side = "secondaryMenu";
+        side = secondaryMenu;
 
         wrapper = mount(CustomMenuElement,
             {

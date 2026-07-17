@@ -6,7 +6,7 @@ import MenuNavigation from "@modules/menu/components/MenuNavigation.vue";
 import MenuContainerBodyRoot from "@modules/menu/components/MenuContainerBodyRoot.vue";
 import sinon from "sinon";
 import {defineAsyncComponent} from "vue";
-
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/menu/MenuContainerBody.vue", () => {
     let store,
@@ -50,7 +50,7 @@ describe("src/modules/menu/MenuContainerBody.vue", () => {
                         GetFeatureInfo: {
                             namespaced: true,
                             getters: {
-                                menuSide: () => "secondaryMenu"
+                                menuSide: () => secondaryMenu
                             }
                         }
                     },
@@ -77,7 +77,7 @@ describe("src/modules/menu/MenuContainerBody.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {side: "mainMenu"}
+            propsData: {side: mainMenu}
         });
         const bodyWrapper = wrapper.find("#mp-body-mainMenu");
 
@@ -92,7 +92,7 @@ describe("src/modules/menu/MenuContainerBody.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {side: "secondaryMenu"}
+            propsData: {side: secondaryMenu}
         });
         const bodyWrapper = wrapper.find("#mp-body-secondaryMenu");
 
@@ -111,14 +111,14 @@ describe("src/modules/menu/MenuContainerBody.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {side: "mainMenu"}
+            propsData: {side: mainMenu}
         });
         const bodyWrapper = wrapper.find("#mp-body-mainMenu");
 
         expect(bodyWrapper.exists()).to.be.true;
         expect(bodyWrapper.findComponent(MenuNavigation).exists()).to.be.true;
         expect(bodyWrapper.find("menu-container-body-root-stub").exists()).to.be.true;
-        expect(bodyWrapper.find("menu-container-body-root-stub").attributes("side")).to.be.equals("mainMenu");
+        expect(bodyWrapper.find("menu-container-body-root-stub").attributes("side")).to.be.equals(mainMenu);
         expect(bodyWrapper.find("menu-container-body-root-stub").attributes("style")).to.be.undefined;
     });
 
@@ -129,7 +129,7 @@ describe("src/modules/menu/MenuContainerBody.vue", () => {
                 plugins: [store],
                 stubs: {"keep-alive": false}
             },
-            propsData: {side: "mainMenu"}
+            propsData: {side: mainMenu}
         });
         const bodyWrapper = wrapper.find("#mp-body-mainMenu");
 
@@ -144,14 +144,14 @@ describe("src/modules/menu/MenuContainerBody.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {side: "secondaryMenu"}
+            propsData: {side: secondaryMenu}
         });
         const bodyWrapper = wrapper.find("#mp-body-secondaryMenu");
 
         expect(bodyWrapper.exists()).to.be.true;
         expect(bodyWrapper.findComponent(MenuNavigation).exists()).to.be.true;
         expect(bodyWrapper.find("menu-container-body-root-stub").exists()).to.be.true;
-        expect(bodyWrapper.find("menu-container-body-root-stub").attributes("side")).to.be.equals("secondaryMenu");
+        expect(bodyWrapper.find("menu-container-body-root-stub").attributes("side")).to.be.equals(secondaryMenu);
         expect(bodyWrapper.find("menu-container-body-root-stub").attributes("style")).to.be.equals("display: none;");
         expect(bodyWrapper.find("get-feature-info-stub").exists()).to.be.true;
         expect(bodyWrapper.find("get-feature-info-stub").attributes("style")).to.be.undefined;
@@ -163,7 +163,7 @@ describe("src/modules/menu/MenuContainerBody.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {side: "mainMenu"}
+            propsData: {side: mainMenu}
         });
         const bodyWrapper = wrapper.find("#mp-body-mainMenu");
 

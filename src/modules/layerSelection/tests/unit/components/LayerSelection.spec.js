@@ -4,7 +4,7 @@ import {expect} from "chai";
 import sinon from "sinon";
 import LayerSelectionComponent from "@modules/layerSelection/components/LayerSelection.vue";
 import LayerSelection from "@modules/layerSelection/store/indexLayerSelection.js";
-import {treeSubjectsKey} from "@shared/js/utils/constants.js";
+import {mainMenu, treeSubjectsKey} from "@shared/js/utils/constants.js";
 
 
 describe("src/modules/layerSelection/components/LayerSelection.vue", () => {
@@ -179,7 +179,7 @@ describe("src/modules/layerSelection/components/LayerSelection.vue", () => {
                                 showAllResults: () => showAllResults,
                                 searchResultsActive: () => true,
                                 currentSide: () => {
-                                    return "mainMenu";
+                                    return mainMenu;
                                 },
                                 minCharacters: () => 3,
                                 placeholder: () => "",

@@ -3,7 +3,7 @@ import {mount} from "@vue/test-utils";
 import MenuNavigation from "@modules/menu/components/MenuNavigation.vue";
 import {expect} from "chai";
 import sinon from "sinon";
-
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
     let wrapper,
@@ -17,7 +17,7 @@ describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
         secondaryMenuEnabled;
 
     beforeEach(() => {
-        side = "mainMenu";
+        side = mainMenu;
         previousNavigationEntryText = {
             mainMenu: "previousMainMenu",
             secondaryMenu: "previousSecondaryMenu"
@@ -72,7 +72,7 @@ describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
                 mocks: {
                     $t: (key) => key
                 }
-            }, props: {side}});
+            }, props: {side: mainMenu}});
 
         expect(wrapper.find("#mp-menu-navigation-mainMenu").exists()).to.be.true;
         expect(wrapper.find("#mp-navigation-mainMenu").exists()).to.be.true;
@@ -82,13 +82,13 @@ describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
     });
 
     it("renders the navigation in the secondary menu side", () => {
-        side = "secondaryMenu";
+        side = secondaryMenu;
         wrapper = mount(MenuNavigation, {global: {
             plugins: [store],
             mocks: {
                 $t: (key) => key
             }
-        }, props: {side: "secondaryMenu"}});
+        }, props: {side: secondaryMenu}});
 
         expect(wrapper.find("#mp-menu-navigation-secondaryMenu").exists()).to.be.true;
         expect(wrapper.find("#mp-navigation-secondaryMenu").exists()).to.be.true;
@@ -103,7 +103,7 @@ describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
         wrapper = mount(MenuNavigation, {
             global: {
                 plugins: [store]
-            }, propsData: {side}});
+            }, propsData: {side: mainMenu}});
 
         expect(wrapper.find("#mp-menu-navigation-mainMenu").exists()).to.be.false;
         expect(wrapper.find("#mp-navigation-mainMenu").exists()).to.be.false;
@@ -112,12 +112,12 @@ describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
 
     it("doesn't render the navigation in the main menu side if no previousNav available", () => {
         previousNavigationEntryText = {};
-        side = "secondaryMenu";
+        side = secondaryMenu;
 
         wrapper = mount(MenuNavigation, {
             global: {
                 plugins: [store]
-            }, propsData: {side}});
+            }, propsData: {side: secondaryMenu}});
 
         expect(wrapper.find("#mp-menu-navigation-secondaryMenu").exists()).to.be.false;
         expect(wrapper.find("#mp-navigation-secondaryMenu").exists()).to.be.false;
@@ -128,31 +128,31 @@ describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
         wrapper = mount(MenuNavigation, {
             global: {
                 plugins: [store]
-            }, propsData: {side}});
+            }, propsData: {side: mainMenu}});
         const navigation = wrapper.find("#mp-navigation-mainMenu");
 
         await navigation.trigger("click");
         expect(navigateBackSpy.calledOnce).to.be.true;
-        expect(navigateBackSpy.firstCall.args[1].side).to.be.equals("mainMenu");
+        expect(navigateBackSpy.firstCall.args[1].side).to.be.equals(mainMenu);
 
     });
 
     it("secondaryMenu: calls navigateBack if clicked on previousNavigation", async () => {
-        side = "secondaryMenu";
+        side = secondaryMenu;
         wrapper = mount(MenuNavigation, {
             global: {
                 plugins: [store]
-            }, propsData: {side}});
+            }, propsData: {side: secondaryMenu}});
         const navigation = wrapper.find("#mp-navigation-secondaryMenu");
 
         await navigation.trigger("click");
         expect(navigateBackSpy.calledOnce).to.be.true;
-        expect(navigateBackSpy.firstCall.args[1].side).to.be.equals("secondaryMenu");
+        expect(navigateBackSpy.firstCall.args[1].side).to.be.equals(secondaryMenu);
 
     });
 
     it("hides '< Menu' link for GFI if secondary menu is disabled", () => {
-        side = "secondaryMenu";
+        side = secondaryMenu;
         secondaryMenuEnabled = false;
         previousNavigationEntryText.secondaryMenu = "common:modules.menu.name";
         component.secondaryMenu = {type: "getFeatureInfo"};
@@ -167,7 +167,7 @@ describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
     });
 
     it("shows close button for secondary GFI when secondary menu is disabled", () => {
-        side = "secondaryMenu";
+        side = secondaryMenu;
         secondaryMenuEnabled = false;
         previousNavigationEntryText.secondaryMenu = "common:modules.menu.name";
         component.secondaryMenu = {type: "getFeatureInfo"};
@@ -187,19 +187,19 @@ describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
         wrapper = mount(MenuNavigation, {
             global: {
                 plugins: [store]
-            }, props: {side}});
+            }, props: {side: mainMenu}});
 
         expect(wrapper.find("#mp-menu-navigation-mainMenu > .mp-menu-navigation-moduletitle > i").exists()).to.be.true;
     });
 
     it("renders the header icon in the secondary menu side", () => {
-        side = "secondaryMenu";
+        side = secondaryMenu;
         showHeaderIcon.secondaryMenu = true;
         component.secondaryMenu = {"name": "componentName", "props": {"icon": "bi-tools"}};
         wrapper = mount(MenuNavigation, {
             global: {
                 plugins: [store]
-            }, propsData: {side}});
+            }, propsData: {side: secondaryMenu}});
 
         expect(wrapper.find("#mp-menu-navigation-secondaryMenu > .mp-menu-navigation-moduletitle > i").exists()).to.be.true;
     });
@@ -209,18 +209,18 @@ describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
         wrapper = mount(MenuNavigation, {
             global: {
                 plugins: [store]
-            }, props: {side}});
+            }, props: {side: mainMenu}});
 
         expect(wrapper.find("#mp-menu-navigation-mainMenu > .mp-menu-navigation-moduletitle > i").exists()).to.be.false;
     });
 
     it("dont renders the header icon in the secondary menu side", () => {
-        side = "secondaryMenu";
+        side = secondaryMenu;
         component.secondaryMenu = {"type": "secondaryMenu", "props": {"icon": "bi-tools"}};
         wrapper = mount(MenuNavigation, {
             global: {
                 plugins: [store]
-            }, props: {side}});
+            }, props: {side: secondaryMenu}});
 
         expect(wrapper.find("#mp-menu-navigation-secondaryMenu > .mp-menu-navigation-moduletitle > i").exists()).to.be.false;
     });

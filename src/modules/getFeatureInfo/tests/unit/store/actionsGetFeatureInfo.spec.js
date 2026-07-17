@@ -5,6 +5,7 @@ import VectorSource from "ol/source/Vector.js";
 import actions from "@modules/getFeatureInfo/store/actionsGetFeatureInfo.js";
 import layerCollection from "@core/layers/js/layerCollection.js";
 import addons from "@plugins/addons.js";
+import {secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/getFeatureInfo/store/actionsGetFeatureInfo.js", () => {
     let getters,
@@ -265,7 +266,7 @@ describe("src/modules/getFeatureInfo/store/actionsGetFeatureInfo.js", () => {
                 },
                 componentName = "GetFeatureInfo";
 
-            getters.menuSide = "secondaryMenu";
+            getters.menuSide = secondaryMenu;
 
             actions.restoreGFI({getters, commit, dispatch}, {attributes, componentName, clickCoordinates, clickPixel});
             expect(commit.firstCall.args[0]).to.equal("Maps/setClickCoordinate");
@@ -290,7 +291,7 @@ describe("src/modules/getFeatureInfo/store/actionsGetFeatureInfo.js", () => {
             gfiFeaturesAtPixelStub = sinon.stub().returns([]);
             getters = {
                 gfiFeaturesAtPixel: gfiFeaturesAtPixelStub,
-                menuSide: "secondaryMenu",
+                menuSide: secondaryMenu,
                 menuExpandedBeforeGfi: null
             };
             rootGetters = {

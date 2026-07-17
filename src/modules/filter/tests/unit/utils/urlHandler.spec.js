@@ -1,6 +1,7 @@
 import {expect} from "chai";
 import sinon from "sinon";
 import UrlHandler from "@modules/filter/utils/urlHandler.js";
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 import MapHandler from "@modules/filter/utils/mapHandler.js";
 
 describe("src/modules/filter/utils/mapHandler.js", () => {
@@ -103,14 +104,14 @@ describe("src/modules/filter/utils/mapHandler.js", () => {
     });
     describe("createFilterUrl", () => {
         it("should create a filter url for main menu", () => {
-            const url = urlHandler.createFilterUrl("https://example.com/?foo=bar", "mainMenu", "FILTER", "{\"x\":1}");
+            const url = urlHandler.createFilterUrl("https://example.com/?foo=bar", mainMenu, "FILTER", "{\"x\":1}");
 
             expect(url.searchParams.get("MENU")).to.equal("{\"main\":{\"currentComponent\":\"filter\"}}");
             expect(url.searchParams.get("FILTER")).to.equal("{\"x\":1}");
         });
 
         it("should create a filter url for secondary menu", () => {
-            const url = urlHandler.createFilterUrl("https://example.com/", "secondaryMenu", "FILTER", "{}");
+            const url = urlHandler.createFilterUrl("https://example.com/", secondaryMenu, "FILTER", "{}");
 
             expect(url.searchParams.get("MENU")).to.equal("{\"secondary\":{\"currentComponent\":\"filter\"}}");
             expect(url.searchParams.get("FILTER")).to.equal("{}");

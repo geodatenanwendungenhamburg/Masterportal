@@ -4,6 +4,7 @@ import styleList from "@masterportal/masterportalapi/src/vectorStyle/styleList.j
 import sinon from "sinon";
 import {expect} from "chai";
 import actions from "../../actions.js";
+import {secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/app-store/actions.js", () => {
     let axiosMock,
@@ -172,7 +173,7 @@ describe("src/app-store/actions.js", () => {
             });
 
             it("moveStartModuleControls - no duplicates", () => {
-                actions.moveStartModuleControls({getters, state}, "secondaryMenu");
+                actions.moveStartModuleControls({getters, state}, secondaryMenu);
 
                 expect(dispatch.notCalled).to.be.true;
                 expect(state.portalConfig.secondaryMenu.sections[0].length).to.be.equals(3);
@@ -184,7 +185,7 @@ describe("src/app-store/actions.js", () => {
             it("moveStartModuleControls - with duplicates", () => {
                 startModule.secondaryMenu[0].type = "print";
 
-                actions.moveStartModuleControls({getters, state}, "secondaryMenu");
+                actions.moveStartModuleControls({getters, state}, secondaryMenu);
 
                 expect(dispatch.notCalled).to.be.true;
                 expect(state.portalConfig.secondaryMenu.sections[0].length).to.be.equals(2);

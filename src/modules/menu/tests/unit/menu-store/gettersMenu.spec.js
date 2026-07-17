@@ -3,6 +3,7 @@ import {expect} from "chai";
 import gettersMenu from "@modules/menu/menu-store/gettersMenu.js";
 import stateMenu from "@modules/menu/menu-store/stateMenu.js";
 import idxProvider from "@shared/js/utils/idx.js";
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/menu/menu-store/gettersMenu.js", () => {
     const mainMenuSymbol = Symbol("mainMenu"),
@@ -54,14 +55,14 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
         });
 
         it("should return the current component for mainMenu", () => {
-            const side = "mainMenu",
+            const side = mainMenu,
                 currentComponent = gettersMenu.currentComponent(state)(side);
 
             expect(currentComponent).to.equal("abc");
         });
 
         it("should return the current component for secondaryMenu", () => {
-            const side = "secondaryMenu",
+            const side = secondaryMenu,
                 currentComponent = gettersMenu.currentComponent(state)(side);
 
             expect(currentComponent).to.equal("xyz");
@@ -93,14 +94,14 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
         });
 
         it("should return the current component name for mainMenu", () => {
-            const side = "mainMenu",
+            const side = mainMenu,
                 currentComponentName = gettersMenu.currentComponentName(state)(side);
 
             expect(currentComponentName).to.equal(i18next.t("common:modules.menu.name"));
         });
 
         it("should return the current component name for secondaryMenu", () => {
-            const side = "secondaryMenu",
+            const side = secondaryMenu,
                 currentComponentName = gettersMenu.currentComponentName(state)(side);
 
             expect(currentComponentName).to.equal(i18next.t("common:xyz"));
@@ -132,14 +133,14 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
         });
 
         it("should return the current folder path for mainMenu", () => {
-            const side = "mainMenu",
+            const side = mainMenu,
                 currentFolderPath = gettersMenu.currentFolderPath(state)(side);
 
             expect(currentFolderPath).to.deep.equal([1, 2, 3]);
         });
 
         it("should return the current folder path for secondaryMenu", () => {
-            const side = "secondaryMenu",
+            const side = secondaryMenu,
                 currentFolderPath = gettersMenu.currentFolderPath(state)(side);
 
             expect(currentFolderPath).to.deep.equal(["x", "y", "z"]);
@@ -187,14 +188,14 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
         });
 
         it("should return the expanded for mainMenu", () => {
-            const side = "mainMenu",
+            const side = mainMenu,
                 expanded = gettersMenu.expanded(state)(side);
 
             expect(expanded).to.be.true;
         });
 
         it("should return the expandedfor secondaryMenu", () => {
-            const side = "secondaryMenu",
+            const side = secondaryMenu,
                 expanded = gettersMenu.expanded(state)(side);
 
             expect(expanded).to.be.false;
@@ -290,14 +291,14 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
         });
 
         it("should return the previous navigation entry text for mainMenu", () => {
-            const side = "mainMenu",
+            const side = mainMenu,
                 previousNavigationEntryText = gettersMenu.previousNavigationEntryText(state)(side);
 
             expect(previousNavigationEntryText).to.equal(i18next.t("common:modules.menu.name"));
         });
 
         it("should return the previous navigation entry text for secondaryMenu", () => {
-            const side = "secondaryMenu",
+            const side = secondaryMenu,
                 previousNavigationEntryText = gettersMenu.previousNavigationEntryText(state)(side);
 
             expect(previousNavigationEntryText).to.equal(i18next.t("common:xyz"));
@@ -374,7 +375,7 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
 
         it("should return a found object from the getters through the given path if it exists for mainMenu", () => {
             foundSection = goodPath;
-            path.push("mainMenu", "sections", 0);
+            path.push(mainMenu, "sections", 0);
             getters.mainMenu = {
                 sections: [
                     goodPath
@@ -386,7 +387,7 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
         });
         it("should return a found object from the getters through the given path if it exists for secondaryMenu", () => {
             foundSection = goodPath;
-            path.push("secondaryMenu", "sections", 0);
+            path.push(secondaryMenu, "sections", 0);
             getters.secondaryMenu = {
                 sections: [
                     goodPath
@@ -397,7 +398,7 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
             expect(consoleErrorSpy.notCalled).to.be.true;
         });
         it("should return null and log an error if the first index of the path ('mainMenu' or 'secondaryMenu') is not null but the idx function return badPathSymbol", () => {
-            path.push("mainMenu", "sections", 0);
+            path.push(mainMenu, "sections", 0);
             getters.mainMenu = {
                 sections: [
                     goodPath
@@ -410,7 +411,7 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
             expect(consoleErrorSpy.firstCall.args[0]).to.equal(`Menu.getters.section: ${idxProvider.badPathSymbol.description} ${path}.`);
         });
         it("should return null and log an error if the first index of the path ('mainMenu' or 'secondaryMenu') is null", () => {
-            path.push("mainMenu", "sections", 0);
+            path.push(mainMenu, "sections", 0);
 
             expect(gettersMenu.section(undefined, getters)(path)).to.equal(null);
             expect(consoleErrorSpy.calledOnce).to.be.true;
@@ -432,14 +433,14 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
         });
 
         it("should return the showDescription for mainMenu", () => {
-            const side = "mainMenu",
+            const side = mainMenu,
                 showDescription = gettersMenu.showDescription(state)(side);
 
             expect(showDescription).to.be.false;
         });
 
         it("should return the showDescription for secondaryMenu", () => {
-            const side = "secondaryMenu",
+            const side = secondaryMenu,
                 showDescription = gettersMenu.showDescription(state)(side);
 
             expect(showDescription).to.be.true;
@@ -454,7 +455,7 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
                 }
             };
 
-            const result = gettersMenu.sectionHasItems(state)("mainMenu", 0);
+            const result = gettersMenu.sectionHasItems(state)(mainMenu, 0);
 
             expect(result).to.be.false;
         });
@@ -468,7 +469,7 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
                 }
             };
 
-            const result = gettersMenu.sectionHasItems(state)("mainMenu", 0);
+            const result = gettersMenu.sectionHasItems(state)(mainMenu, 0);
 
             expect(result).to.be.true;
         });
@@ -484,7 +485,7 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
                 }
             };
 
-            const result = gettersMenu.sectionHasItems(state)("mainMenu", 0);
+            const result = gettersMenu.sectionHasItems(state)(mainMenu, 0);
 
             expect(result).to.be.true;
         });
@@ -500,7 +501,7 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
                 }
             };
 
-            const result = gettersMenu.sectionHasItems(state)("mainMenu", 0);
+            const result = gettersMenu.sectionHasItems(state)(mainMenu, 0);
 
             expect(result).to.be.false;
         });
@@ -517,7 +518,7 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
         it("should return the mainTitle properties as well as the side as idAppendix if the side is 'mainMenu' and 'mainTitle' is defined", () => {
             getters.mainTitle = exampleTitle;
 
-            const side = "mainMenu",
+            const side = mainMenu,
                 nameObject = gettersMenu.titleBySide(undefined, getters)(side);
 
             expect(nameObject).to.not.equal(null);
@@ -530,7 +531,7 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
         it("should return the mainTitle properties as well as the side as idAppendix if the side is 'secondaryMenu' and 'secondaryTitle' is defined", () => {
             getters.secondaryTitle = exampleTitle;
 
-            const side = "secondaryMenu",
+            const side = secondaryMenu,
                 nameObject = gettersMenu.titleBySide(undefined, getters)(side);
 
             expect(nameObject).to.not.equal(null);
@@ -541,7 +542,7 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
             expect(nameObject.idAppendix).to.equal(side);
         });
         it("should return null if a given side does not have a name defined", () => {
-            expect(gettersMenu.titleBySide(undefined, getters)("mainMenu")).to.equal(null);
+            expect(gettersMenu.titleBySide(undefined, getters)(mainMenu)).to.equal(null);
         });
         it("should return null if a given side does not equal 'mainMenu' or 'secondaryMenu'", () => {
             expect(gettersMenu.titleBySide(undefined, getters)("newMenu")).to.equal(null);

@@ -5,7 +5,7 @@ import sinon from "sinon";
 import visibilityChecker from "@shared/js/utils/visibilityChecker.js";
 import MenuContainerBodyRootItemElement from "@modules/menu/components/MenuContainerBodyRootItemElement.vue";
 import LightButton from "@shared/modules/buttons/components/LightButton.vue";
-
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/menu/MenuContainerBodyRootItemElement.vue", () => {
     const
@@ -94,7 +94,7 @@ describe("src/modules/menu/MenuContainerBodyRootItemElement.vue", () => {
     it("calls clickedMenuElement in created if type is equals currentComponent", () => {
         const name = "awesomeName",
             type = "componentType",
-            path = ["mainMenu", type];
+            path = [mainMenu, type];
 
         wrapper = shallowMount(MenuContainerBodyRootItemElement, {
             global: {
@@ -123,7 +123,7 @@ describe("src/modules/menu/MenuContainerBodyRootItemElement.vue", () => {
     it("calls not clickedMenuElement in created if type is not equals currentComponent", () => {
         const name = "awesomeName",
             type = "otherType",
-            path = ["mainMenu", type];
+            path = [mainMenu, type];
 
         wrapper = shallowMount(MenuContainerBodyRootItemElement, {
             global: {
@@ -149,7 +149,7 @@ describe("src/modules/menu/MenuContainerBodyRootItemElement.vue", () => {
 
             const name = "awesomeName",
                 type = "componentType",
-                path = ["mainMenu", type];
+                path = [mainMenu, type];
 
             wrapper = shallowMount(MenuContainerBodyRootItemElement, {
                 global: {
@@ -176,7 +176,7 @@ describe("src/modules/menu/MenuContainerBodyRootItemElement.vue", () => {
 
             const name = "awesomeName",
                 type = "componentType",
-                path = ["mainMenu", type];
+                path = [mainMenu, type];
 
             wrapper = shallowMount(MenuContainerBodyRootItemElement, {
                 global: {
@@ -206,7 +206,7 @@ describe("src/modules/menu/MenuContainerBodyRootItemElement.vue", () => {
                 propsData: {
                     icon: "bi-file-plus",
                     name: "awesomeName",
-                    path: ["mainMenu", "componentType"],
+                    path: [mainMenu, "componentType"],
                     properties: {
                         type: "componentType",
                         showOnlyByLayersVisible: ["layer1", "layer2"]
@@ -225,7 +225,7 @@ describe("src/modules/menu/MenuContainerBodyRootItemElement.vue", () => {
                 propsData: {
                     icon: "bi-file-plus",
                     name: "awesomeName",
-                    path: ["mainMenu", "componentType"],
+                    path: [mainMenu, "componentType"],
                     properties: {
                         type: "componentType",
                         elements: [{

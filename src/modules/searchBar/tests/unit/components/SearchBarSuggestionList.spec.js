@@ -2,6 +2,7 @@ import {createStore} from "vuex";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import sinon from "sinon";
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 import SearchBarSuggestionListComponent from "@modules/searchBar/components/SearchBarSuggestionList.vue";
 
@@ -101,7 +102,7 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
                                 addSelectedSearchResultToTopicTree: sinon.stub()
                             },
                             getters: {
-                                currentSide: () => "mainMenu",
+                                currentSide: () => mainMenu,
                                 minCharacters: () => minCharacters,
                                 searchInput: () => searchInput,
                                 searchResults: () => searchResults,
@@ -206,7 +207,7 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
 
             expect(setNavigationCurrentComponentBySideSpy.calledOnce).to.be.true;
             expect(setNavigationCurrentComponentBySideSpy.firstCall.args[1]).to.be.deep.equals({
-                side: "mainMenu",
+                side: mainMenu,
                 newComponent: {props: {name: "modules.searchBar.searchResults - Straße"}, type: "searchBar"}
             });
             expect(setPlaceholderSpy.calledOnce).to.be.true;
@@ -250,7 +251,7 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
 
             expect(setNavigationCurrentComponentBySideSpy.calledOnce).to.be.true;
             expect(setNavigationCurrentComponentBySideSpy.firstCall.args[1]).to.be.deep.equals({
-                side: "mainMenu",
+                side: mainMenu,
                 newComponent: {props: {name: "modules.searchBar.searchResults - Straße"}, type: "searchBar"}
             });
             expect(setPlaceholderSpy.calledOnce).to.be.true;

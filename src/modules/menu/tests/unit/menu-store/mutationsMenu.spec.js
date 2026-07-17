@@ -1,6 +1,6 @@
 import {expect} from "chai";
 import mutations from "@modules/menu/menu-store/mutationsMenu.js";
-
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/core/menu/menu-store/mutationsMenu.js", () => {
     let state;
@@ -38,7 +38,7 @@ describe("src/core/menu/menu-store/mutationsMenu.js", () => {
         });
 
         it("Should merge the main menu state", () => {
-            const side = "mainMenu",
+            const side = mainMenu,
                 menu = {
                     hans: "hans"
                 };
@@ -52,7 +52,7 @@ describe("src/core/menu/menu-store/mutationsMenu.js", () => {
         });
 
         it("Should merge the secondary menu state", () => {
-            const side = "secondaryMenu",
+            const side = secondaryMenu,
                 menu = {
                     fritz: "fritz"
                 };
@@ -84,7 +84,7 @@ describe("src/core/menu/menu-store/mutationsMenu.js", () => {
         });
 
         it("Should save the last component in navigation history an set current component", () => {
-            const side = "mainMenu",
+            const side = mainMenu,
                 type = "xyz",
                 props = {
                     name: "common:xyz"
@@ -121,7 +121,7 @@ describe("src/core/menu/menu-store/mutationsMenu.js", () => {
                     props: {name: "none"}
                 };
 
-            const side = "mainMenu",
+            const side = mainMenu,
                 type = "xyz",
                 props = {name: "common:xyz"};
 
@@ -160,7 +160,7 @@ describe("src/core/menu/menu-store/mutationsMenu.js", () => {
                     props: {name: "none"}
                 };
 
-            const side = "mainMenu",
+            const side = mainMenu,
                 type = "abc",
                 props = {name: "common:abc"};
 
@@ -195,7 +195,7 @@ describe("src/core/menu/menu-store/mutationsMenu.js", () => {
 
         it("The main menu should have expanded false", () => {
             const expanded = false,
-                side = "mainMenu";
+                side = mainMenu;
 
             mutations.setExpandedBySide(state, {expanded, side});
 
@@ -235,7 +235,7 @@ describe("src/core/menu/menu-store/mutationsMenu.js", () => {
         });
 
         it("Should switch to previous component and pop this entry from history", () => {
-            const side = "mainMenu";
+            const side = mainMenu;
 
             mutations.switchToPreviousComponent(state, side);
 
@@ -284,7 +284,7 @@ describe("src/core/menu/menu-store/mutationsMenu.js", () => {
         });
 
         it("Should switch to root component and pop all entries from history", () => {
-            const side = "mainMenu";
+            const side = mainMenu;
 
             mutations.switchToRoot(state, side);
 

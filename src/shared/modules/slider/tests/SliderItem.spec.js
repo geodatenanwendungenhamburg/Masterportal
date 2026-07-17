@@ -3,7 +3,7 @@ import {createStore} from "vuex";
 import {expect} from "chai";
 import sinon from "sinon";
 import SliderItem from "@shared/modules/slider/components/SliderItem.vue";
-
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 describe("src/shared/components/SliderItem.vue", () => {
     let interactionSpy, props;
@@ -74,7 +74,7 @@ describe("src/shared/components/SliderItem.vue", () => {
     }
 
     it("should render a slider and trigger the given interaction on change", async () => {
-        const wrapper = mountComponent({side: "mainMenu"}),
+        const wrapper = mountComponent({side: mainMenu}),
             input = wrapper.find("input");
 
         expect(input.exists()).to.be.true;

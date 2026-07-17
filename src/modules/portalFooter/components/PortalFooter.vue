@@ -4,6 +4,7 @@ import {mapState} from "pinia";
 import {useAboutStore} from "@modules/about/store/aboutStore.js";
 import ScaleLine from "./ScaleLine.vue";
 import {addSourceToPayload} from "@shared/js/utils/addSourceToPayload.js";
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 /**
  * Footer that is displayed below the map. Links can be displayed here.
@@ -52,12 +53,12 @@ export default {
             if (this.mainMenu.sections.flat().find(m => {
                 return m.type === "about";
             })) {
-                return "mainMenu";
+                return mainMenu;
             }
             else if (this.secondaryMenu.sections.flat().find(m => {
                 return m.type === "about";
             })) {
-                return "secondaryMenu";
+                return secondaryMenu;
             }
             return null;
         }
@@ -74,11 +75,11 @@ export default {
          * @returns {void}
          */
         openImprint () {
-            if (this.aboutModuleSide === "mainMenu" && !this.mainExpanded) {
-                this.toggleMenu("mainMenu");
+            if (this.aboutModuleSide === mainMenu && !this.mainExpanded) {
+                this.toggleMenu(mainMenu);
             }
-            else if (this.aboutModuleSide === "secondaryMenu" && !this.secondaryExpanded) {
-                this.toggleMenu("secondaryMenu");
+            else if (this.aboutModuleSide === secondaryMenu && !this.secondaryExpanded) {
+                this.toggleMenu(secondaryMenu);
             }
 
             this.changeCurrentComponent(addSourceToPayload(

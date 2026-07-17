@@ -1,6 +1,7 @@
 import {expect} from "chai";
 import sinon from "sinon";
 import actions from "@modules/controls/startModule/store/actionsStartModule.js";
+import {secondaryMenu} from "@shared/js/utils/constants.js";
 
 const {
     setConfiguredModuleStates,
@@ -63,7 +64,7 @@ describe("src/modules/controls/startModule/store/actionsStartModule.js", () => {
                         type: "xyz"
                     }
                 ],
-                menuSide = "secondaryMenu";
+                menuSide = secondaryMenu;
 
             setConfiguredModuleStates({commit, dispatch, rootState}, {menuModels, menuSide});
 
@@ -108,10 +109,10 @@ describe("src/modules/controls/startModule/store/actionsStartModule.js", () => {
                         type: "xyz"
                     }
                 ],
-                menuSide = "secondaryMenu";
+                menuSide = secondaryMenu;
 
-            rootState.Modules.Abc.menuSide = "secondaryMenu";
-            rootState.Modules.Xyz.menuSide = "secondaryMenu";
+            rootState.Modules.Abc.menuSide = secondaryMenu;
+            rootState.Modules.Xyz.menuSide = secondaryMenu;
 
             setConfiguredModuleStates({commit, dispatch, rootState}, {menuModels, menuSide});
 
@@ -125,7 +126,7 @@ describe("src/modules/controls/startModule/store/actionsStartModule.js", () => {
             const module = {
                     type: "abc"
                 },
-                menuSide = "secondaryMenu";
+                menuSide = secondaryMenu;
 
             extendModuleState({rootState}, {module, menuSide});
 
@@ -149,7 +150,7 @@ describe("src/modules/controls/startModule/store/actionsStartModule.js", () => {
                     type: "selectFeatures",
                     name: "common:xyz"
                 },
-                menuSide = "secondaryMenu";
+                menuSide = secondaryMenu;
 
             onClick({commit, dispatch, rootGetters}, {moduleState, menuSide});
 
@@ -171,7 +172,7 @@ describe("src/modules/controls/startModule/store/actionsStartModule.js", () => {
                     type: "selectFeatures",
                     name: "common:xyz"
                 },
-                menuSide = "secondaryMenu";
+                menuSide = secondaryMenu;
 
             type = "selectFeatures";
 

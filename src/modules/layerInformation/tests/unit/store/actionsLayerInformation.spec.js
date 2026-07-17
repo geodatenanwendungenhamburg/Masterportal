@@ -6,6 +6,7 @@ import axios from "axios";
 import store from "@appstore/index.js";
 import {createPinia, setActivePinia} from "pinia";
 import {useLayerInformationStore} from "@modules/layerInformation/store/layerInformationStore.js";
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => {
     let layerInformationStore,
@@ -94,7 +95,7 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
             expect(dispatch.firstCall.args[0]).to.equal("Menu/changeCurrentComponent");
             expect(dispatch.firstCall.args[1]).to.be.deep.equals({
                 type: "layerInformation",
-                side: "mainMenu",
+                side: mainMenu,
                 props: {name: layerConf.datasets[0].md_name}
             });
 
@@ -118,7 +119,7 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
             expect(dispatch.firstCall.args[0]).to.equal("Menu/changeCurrentComponent");
             expect(dispatch.firstCall.args[1]).to.be.deep.equals({
                 type: "layerInformation",
-                side: "mainMenu",
+                side: mainMenu,
                 props: {name: "name of the layer"}
             });
             expect(setMetadataURL.calledWith(layerConf.datasets[0].md_id)).to.be.true;
@@ -147,7 +148,7 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
             expect(dispatch.secondCall.args[0]).to.equal("Menu/changeCurrentComponent");
             expect(dispatch.secondCall.args[1]).to.be.deep.equals({
                 type: "layerInformation",
-                side: "mainMenu",
+                side: mainMenu,
                 props: {name: layerConf.datasets[0].md_name}
             });
             expect(setLayerInfo.calledWith(layerConf)).to.be.true;
@@ -171,12 +172,12 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
 
             expect(dispatch.callCount).to.be.equals(2);
             expect(dispatch.firstCall.args[0]).to.equal("Menu/toggleMenu");
-            expect(dispatch.firstCall.args[1]).to.equal("mainMenu");
+            expect(dispatch.firstCall.args[1]).to.equal(mainMenu);
 
             expect(dispatch.secondCall.args[0]).to.equal("Menu/changeCurrentComponent");
             expect(dispatch.secondCall.args[1]).to.be.deep.equals({
                 type: "layerInformation",
-                side: "mainMenu",
+                side: mainMenu,
                 props: {name: layerConf.datasets[0].md_name}
             });
             expect(setMetadataURL.calledWith(layerConf.datasets[0].md_id)).to.be.true;

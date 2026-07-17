@@ -5,6 +5,7 @@ import xml2json from "@shared/js/utils/xml2json.js";
 import changeCase from "@shared/js/utils/changeCase.js";
 import axios from "axios";
 import {buildMetaURLs} from "@shared/js/utils/metaUrlHelper.js";
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 /**
  * The actions for the layerInformation.
@@ -39,13 +40,13 @@ export default {
             store.dispatch("Modules/Legend/createLegendForLayerInfo", layerConf.id);
         }
 
-        if (store.getters.isMobile && !store.getters["Menu/expanded"]("mainMenu")) {
-            store.dispatch("Menu/toggleMenu", "mainMenu");
+        if (store.getters.isMobile && !store.getters["Menu/expanded"](mainMenu)) {
+            store.dispatch("Menu/toggleMenu", mainMenu);
         }
 
         store.dispatch("Menu/changeCurrentComponent", {
             type: "layerInformation",
-            side: "mainMenu",
+            side: mainMenu,
             props: {name}
         });
 

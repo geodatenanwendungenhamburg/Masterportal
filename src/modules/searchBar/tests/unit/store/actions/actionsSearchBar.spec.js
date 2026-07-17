@@ -1,6 +1,7 @@
 import actions from "@modules/searchBar/store/actions/actionsSearchBar.js";
 import {expect} from "chai";
 import sinon from "sinon";
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 const {
     startLayerSelectionSearch,
@@ -25,21 +26,21 @@ describe("src/modules/searchBar/store/actions/actionsSearchBar.js", () => {
     describe("startLayerSelectionSearch", () => {
         it("it updates the search navigation", () => {
 
-            startLayerSelectionSearch({dispatch, commit}, "mainMenu");
+            startLayerSelectionSearch({dispatch, commit}, mainMenu);
 
             expect(dispatch.calledOnce).to.be.true;
             expect(dispatch.firstCall.args[0]).to.eql("Menu/clickedMenuElement");
-            expect(dispatch.firstCall.args[1]).to.be.deep.eql({name: "common:modules.searchBar.searchResultList", side: "mainMenu", type: "searchBar"});
+            expect(dispatch.firstCall.args[1]).to.be.deep.eql({name: "common:modules.searchBar.searchResultList", side: mainMenu, type: "searchBar"});
 
             expect(commit.callCount).to.equal(4);
             expect(commit.firstCall.args[0]).to.eql("setShowAllResults");
             expect(commit.firstCall.args[1]).to.be.true;
             expect(commit.secondCall.args[0]).to.eql("Menu/setCurrentComponent");
-            expect(commit.secondCall.args[1]).to.deep.eql({type: "layerSelection", side: "mainMenu", props: []});
+            expect(commit.secondCall.args[1]).to.deep.eql({type: "layerSelection", side: mainMenu, props: []});
             expect(commit.thirdCall.args[0]).to.eql("Menu/setCurrentComponentPropsName");
-            expect(commit.thirdCall.args[1]).to.deep.eql({side: "mainMenu", name: "common:modules.searchBar.searchResults"});
+            expect(commit.thirdCall.args[1]).to.deep.eql({side: mainMenu, name: "common:modules.searchBar.searchResults"});
             expect(commit.args[3][0]).to.equal("Menu/setNavigationHistoryBySide");
-            expect(commit.args[3][1]).to.deep.equal({side: "mainMenu", newHistory: [{type: "root", props: []}, {type: "layerSelection", props: {name: "common:modules.layerSelection.addSubject"}}, {type: "layerSelection", props: {name: "common:modules.searchBar.searchResultList"}}]});
+            expect(commit.args[3][1]).to.deep.equal({side: mainMenu, newHistory: [{type: "root", props: []}, {type: "layerSelection", props: {name: "common:modules.layerSelection.addSubject"}}, {type: "layerSelection", props: {name: "common:modules.searchBar.searchResultList"}}]});
         });
     });
     describe("checkLayerSelectionSearchConfig", () => {

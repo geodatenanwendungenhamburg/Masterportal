@@ -1,4 +1,5 @@
 import isObject from "@shared/js/utils/isObject.js";
+import {mainMenu} from "@shared/js/utils/constants.js";
 import {addSnippetOperator, addSnippetTypes} from "./compileSnippets.js";
 /**
  * The UrlHandler has controll over the url of the filter and containing params.
@@ -92,7 +93,7 @@ export default class UrlHandler {
      */
     createFilterUrl (currentHref, menuSide, filterKey, urlParams) {
         const url = new URL(currentHref),
-            menuSection = menuSide === "mainMenu" ? "main" : "secondary";
+            menuSection = menuSide === mainMenu ? "main" : "secondary";
 
         url.searchParams.set("MENU", JSON.stringify({
             [menuSection]: {

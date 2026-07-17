@@ -14,7 +14,7 @@ import isObject from "@shared/js/utils/isObject.js";
 import {createEmpty as createEmptyExtent, extend} from "ol/extent.js";
 import {uniqueId} from "@shared/js/utils/uniqueId.js";
 import layerCollection from "@core/layers/js/layerCollection.js";
-import {treeSubjectsKey} from "@shared/js/utils/constants.js";
+import {treeSubjectsKey, mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 import {supportedFiletypes} from "../utils/supportedFiletypes.js";
 import convertCrsToEpsg from "@shared/js/utils/convertCrsToEpsg.js";
 
@@ -916,7 +916,7 @@ export default {
      * @returns {void}
      */
     openDrawTool ({state, dispatch, rootGetters}) {
-        const menuSide = ["mainMenu", "secondaryMenu"].includes(state.openDrawMenuSide) ? state.openDrawMenuSide : "secondaryMenu",
+        const menuSide = [mainMenu, secondaryMenu].includes(state.openDrawMenuSide) ? state.openDrawMenuSide : secondaryMenu,
             menuExpanded = "Menu/expanded";
 
         if (rootGetters.isModuleAvailable("draw")) {

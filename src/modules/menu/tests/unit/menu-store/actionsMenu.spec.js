@@ -2,6 +2,7 @@ import {expect} from "chai";
 import sinon from "sinon";
 import {nextTick} from "vue";
 import actions from "@modules/menu/menu-store/actionsMenu.js";
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/menu/menu-store/actionsMenu.js", () => {
     let commit,
@@ -67,7 +68,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
             const currentComponent = {
                     type: "fileImport"
                 },
-                side = "mainMenu",
+                side = mainMenu,
                 type = "FileImport";
 
             actions.activateCurrentComponent({commit, dispatch, rootGetters}, {currentComponent, type, side});
@@ -90,7 +91,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
         });
 
         it("should close opposite menu if props.closeOppositeMenu is true", () => {
-            const side = "mainMenu",
+            const side = mainMenu,
                 type = "FileImport",
                 props = {
                     name: "File Import",
@@ -105,7 +106,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
             expect(commit.firstCall.args[0]).to.equals("setExpandedBySide");
             expect(commit.firstCall.args[1]).to.deep.equals({
                 expanded: false,
-                side: "secondaryMenu"
+                side: secondaryMenu
             });
             expect(commit.secondCall.args[0]).to.equals("setCurrentComponent");
         });
@@ -114,7 +115,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
     describe("changeCurrentComponent", () => {
         it("should set current component and change current map interactions component", () => {
             const type = "abc",
-                side = "mainMenu",
+                side = mainMenu,
                 props = {
                     name: "common:modules.menu.abc"
                 };
@@ -133,7 +134,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
 
         it("should setCurrentComponentProps, if only props name changed", () => {
             const type = "abc",
-                side = "mainMenu",
+                side = mainMenu,
                 props = {
                     name: "common:menu.abc"
                 };
@@ -151,7 +152,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
     describe("changeCurrentMouseMapInteractionsComponent", () => {
         it("should set current map interactions component", () => {
             const type = "abc",
-                side = "mainMenu";
+                side = mainMenu;
 
             actions.changeCurrentMouseMapInteractionsComponent({commit, rootGetters, state}, {type, side});
 
@@ -162,7 +163,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
 
         it("should switch secondaryMenu to root and set current map interactions component", () => {
             const type = "abc",
-                side = "mainMenu";
+                side = mainMenu;
 
             Object.assign(state, {
                 secondaryMenu: {
@@ -182,7 +183,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
 
             expect(commit.calledTwice).to.be.true;
             expect(commit.firstCall.args[0]).to.equals("switchToRoot");
-            expect(commit.firstCall.args[1]).to.equals("secondaryMenu");
+            expect(commit.firstCall.args[1]).to.equals(secondaryMenu);
             expect(commit.secondCall.args[0]).to.equals("setCurrentMouseMapInteractionsComponent");
             expect(commit.secondCall.args[1]).to.equals(type);
         });
@@ -190,14 +191,14 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
             Object.assign(state, {
                 currentMouseMapInteractionsComponent: "measure"
             });
-            actions.resetCurrentMouseMapInteractionsComponent({commit, state}, "secondaryMenu");
+            actions.resetCurrentMouseMapInteractionsComponent({commit, state}, secondaryMenu);
 
             expect(commit.calledOnce).to.be.true;
             expect(commit.firstCall.args[0]).to.equals("setCurrentMouseMapInteractionsComponent");
             expect(commit.firstCall.args[1]).to.equals(state.defaultComponent);
         });
         it("shouldn't do anything on resetCurrentMouseMapInteractionsComponent if the current mouse map interaction is the default one", () => {
-            actions.resetCurrentMouseMapInteractionsComponent({commit, state}, "secondaryMenu");
+            actions.resetCurrentMouseMapInteractionsComponent({commit, state}, secondaryMenu);
 
             expect(commit.callCount).to.equals(0);
         });
@@ -206,7 +207,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
     describe("clickedMenuElement", () => {
         const name = "common:abc",
             path = ["generic"],
-            side = "mainMenu";
+            side = mainMenu;
         let type,
             properties;
 
@@ -322,7 +323,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
     });
 
     describe("navigateBack", () => {
-        let side = "mainMenu";
+        let side = mainMenu;
 
         it("should switch to previous component", async () => {
             rootGetters = {
@@ -369,10 +370,10 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
 
         it("should switch to previous component if searchbar showAllResults=true but on other menu side", async () => {
             Object.assign(state, {currentMouseMapInteractionsComponent: "abc"});
-            side = "secondaryMenu";
+            side = secondaryMenu;
             rootGetters = {
                 "Modules/SearchBar/showAllResults": true,
-                "Modules/SearchBar/currentSide": "mainMenu"
+                "Modules/SearchBar/currentSide": mainMenu
             };
 
             actions.navigateBack({commit, dispatch, getters, state, rootGetters}, {side});
@@ -388,10 +389,10 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
         });
 
         it("should resetSearchbarNavigation - no action event", async () => {
-            side = "mainMenu";
+            side = mainMenu;
             rootGetters = {
                 "Modules/SearchBar/showAllResults": true,
-                "Modules/SearchBar/currentSide": "mainMenu",
+                "Modules/SearchBar/currentSide": mainMenu,
                 "Modules/SearchBar/currentActionEvent": "",
                 "Modules/SearchBar/globalPlaceholder": "placeholder"
             };
@@ -416,10 +417,10 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
         });
 
         it("should navigateSearchbarInLayerSelection if current component is layerSelection - no action event", async () => {
-            side = "mainMenu";
+            side = mainMenu;
             rootGetters = {
                 "Modules/SearchBar/showAllResults": true,
-                "Modules/SearchBar/currentSide": "mainMenu",
+                "Modules/SearchBar/currentSide": mainMenu,
                 "Modules/SearchBar/currentActionEvent": ""
             };
             getters = {
@@ -441,10 +442,10 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
         });
 
         it("should navigateSearchbarActionEventNotInLayerSelection if current component is searchBar - with action event", async () => {
-            side = "mainMenu";
+            side = mainMenu;
             rootGetters = {
                 "Modules/SearchBar/showAllResults": true,
-                "Modules/SearchBar/currentSide": "mainMenu",
+                "Modules/SearchBar/currentSide": mainMenu,
                 "Modules/SearchBar/currentActionEvent": "showInTree",
                 "Modules/SearchBar/globalPlaceholder": "placeholder"
             };
@@ -469,10 +470,10 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
         });
 
         it("should switchToPreviousComponent if current component is layerInformation - with action event", async () => {
-            side = "mainMenu";
+            side = mainMenu;
             rootGetters = {
                 "Modules/SearchBar/showAllResults": true,
-                "Modules/SearchBar/currentSide": "mainMenu",
+                "Modules/SearchBar/currentSide": mainMenu,
                 "Modules/SearchBar/currentActionEvent": "showLayerInfo"
             };
             getters = {
@@ -495,10 +496,10 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
             });
         });
         it("should switchToPreviousComponent if current component is layerInformation - with action event and showAllResults is false", async () => {
-            side = "mainMenu";
+            side = mainMenu;
             rootGetters = {
                 "Modules/SearchBar/showAllResults": false,
-                "Modules/SearchBar/currentSide": "mainMenu",
+                "Modules/SearchBar/currentSide": mainMenu,
                 "Modules/SearchBar/currentActionEvent": "showLayerInfo"
             };
             getters = {
@@ -522,7 +523,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
         });
     });
     describe("navigateSearchbarActionEventNotInLayerSelection", () => {
-        const side = "mainMenu";
+        const side = mainMenu;
 
         it("if action event is not 'showInTree' and not 'showLayerInfo' shall reset searchbar navigation and current action event", async () => {
             rootGetters = {
@@ -584,7 +585,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
     });
 
     describe("navigateSearchbarInLayerSelection", () => {
-        const side = "mainMenu";
+        const side = mainMenu;
 
         it("if history contains 'layerSelection' 2 times setShowSearchResultsInTree is called ", async () => {
             getters = {
@@ -641,7 +642,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
     });
 
     describe("resetSearchbarNavigation", () => {
-        const side = "mainMenu";
+        const side = mainMenu;
 
         it("shall commit three times", async () => {
             actions.resetSearchbarNavigation({commit}, {side: side});
@@ -661,7 +662,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
 
     describe("toggleMenu", () => {
         it("should set main menu to expanded === true", () => {
-            const side = "mainMenu";
+            const side = mainMenu;
 
             actions.toggleMenu({commit, rootGetters, state}, side);
 
@@ -673,7 +674,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
             });
         });
         it("should set secondary menu to expanded === true", () => {
-            const side = "secondaryMenu";
+            const side = secondaryMenu;
 
             actions.toggleMenu({commit, rootGetters, state}, side);
 
@@ -685,7 +686,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
             });
         });
         it("should set main menu to expanded === true, if isMobile is true and secodary menu is not expanded === false", () => {
-            const side = "secondaryMenu";
+            const side = secondaryMenu;
 
             rootGetters.isMobile = true;
             actions.toggleMenu({commit, rootGetters, state}, side);
@@ -698,7 +699,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
             });
         });
         it("should set main menu to expanded === false, if isMobile is true and secodary menu is expanded === true", () => {
-            const side = "secondaryMenu";
+            const side = secondaryMenu;
 
             state.secondaryMenu.expanded = true;
             rootGetters.isMobile = true;
@@ -714,7 +715,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
     });
 
     describe("closeMenu", () => {
-        const side = "mainMenu";
+        const side = mainMenu;
 
         it("should close and reset MenuContainer", async () => {
             actions.closeMenu({commit, dispatch, getters, state}, side);
@@ -732,7 +733,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
     });
 
     describe("resetMenu", () => {
-        const side = "mainMenu";
+        const side = mainMenu;
 
         it("should switch to Root but not change Interaction if already GFI", async () => {
             actions.resetMenu({commit, dispatch, getters, rootGetters, state}, side);
@@ -794,11 +795,11 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
                 },
                 s = params.MENUWIDTH + "%";
 
-            actions.setCurrentMenuWidth({commit}, {type: "mainMenu", attributes: {width: params.MENUWIDTH}});
+            actions.setCurrentMenuWidth({commit}, {type: mainMenu, attributes: {width: params.MENUWIDTH}});
 
             expect(commit.calledOnce).to.be.true;
             expect(commit.firstCall.args[0]).to.equal("setCurrentMenuWidth");
-            expect(commit.firstCall.args[1]).to.deep.equal({side: "mainMenu", width: s});
+            expect(commit.firstCall.args[1]).to.deep.equal({side: mainMenu, width: s});
         });
         it("should change width of secondary menu if urlParams are used", () => {
             const params = {
@@ -806,11 +807,11 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
                 },
                 s = params.SECONDARYWIDTH + "%";
 
-            actions.setCurrentMenuWidth({commit}, {type: "secondaryMenu", attributes: {width: params.SECONDARYWIDTH}});
+            actions.setCurrentMenuWidth({commit}, {type: secondaryMenu, attributes: {width: params.SECONDARYWIDTH}});
 
             expect(commit.calledOnce).to.be.true;
             expect(commit.firstCall.args[0]).to.equal("setCurrentMenuWidth");
-            expect(commit.firstCall.args[1]).to.deep.equal({side: "secondaryMenu", width: s});
+            expect(commit.firstCall.args[1]).to.deep.equal({side: secondaryMenu, width: s});
         });
     });
 

@@ -3,7 +3,7 @@ import {shallowMount} from "@vue/test-utils";
 import MenuContainer from "@modules/menu/components/MenuContainer.vue";
 import {expect} from "chai";
 import sinon from "sinon";
-
+import {mainMenu as mainMenuSide, secondaryMenu as secondaryMenuSide} from "@shared/js/utils/constants.js";
 
 describe("src/modules/menu/MenuContainer.vue", () => {
     let store,
@@ -95,7 +95,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
                 global: {
                     plugins: [store]
                 },
-                propsData: {side: "mainMenu"}
+                propsData: {side: mainMenuSide}
             });
             const mainMenuWrapper = wrapper.find("#mp-menu-mainMenu"),
                 secondaryMenuWrapper = wrapper.find("#mp-menu-secondaryMenu");
@@ -116,7 +116,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
                 global: {
                     plugins: [store]
                 },
-                propsData: {side: "mainMenu"}
+                propsData: {side: mainMenuSide}
             });
             const mainMenuWrapper = wrapper.find("#mp-menu-mainMenu"),
                 secondaryMenuWrapper = wrapper.find("#mp-menu-secondaryMenu");
@@ -138,7 +138,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
                 global: {
                     plugins: [store]
                 },
-                propsData: {side: "secondaryMenu"}
+                propsData: {side: secondaryMenuSide}
             });
             const mainMenuWrapper = wrapper.find("#mp-menu-mainMenu"),
                 secondaryMenuWrapper = wrapper.find("#mp-menu-secondaryMenu");
@@ -158,7 +158,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
                 global: {
                     plugins: [store]
                 },
-                propsData: {side: "secondaryMenu"}
+                propsData: {side: secondaryMenuSide}
             });
             const mainMenuWrapper = wrapper.find("#mp-menu-mainMenu"),
                 secondaryMenuWrapper = wrapper.find("#mp-menu-secondaryMenu");
@@ -179,7 +179,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {side: "mainMenu"}
+            propsData: {side: mainMenuSide}
         });
         const mainMenuWrapper = wrapper.find("#mp-menu-mainMenu"),
             secondaryMenuWrapper = wrapper.find("#mp-menu-secondaryMenu");
@@ -198,7 +198,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {side: "mainMenu"}
+            propsData: {side: mainMenuSide}
         });
         const mainMenuWrapper = wrapper.find("#mp-menu-mainMenu"),
             secondaryMenuWrapper = wrapper.find("#mp-menu-secondaryMenu");
@@ -208,7 +208,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
         expect(mergeMenuStateSpy.calledOnce).to.be.true;
         expect(mergeMenuStateSpy.firstCall.args[1]).deep.equals({
             menu: "menuFromConfig",
-            side: "mainMenu"
+            side: mainMenuSide
         });
         expect(collapseMenuesSpy.calledOnce).to.be.true;
     });
@@ -218,7 +218,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
             global: {
                 plugins: [store]
             },
-            propsData: {side: "mainMenu"}
+            propsData: {side: mainMenuSide}
         });
         const mainMenuWrapper = wrapper.find("#mp-menu-mainMenu"),
             closeBtn = wrapper.find("#mp-menu-header-close-button-mainMenu");
@@ -227,7 +227,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
         expect(closeBtn.exists()).to.be.true;
         await closeBtn.trigger("click");
         expect(closeMenuSpy.calledOnce).to.be.true;
-        expect(closeMenuSpy.firstCall.args[1]).equals("mainMenu");
+        expect(closeMenuSpy.firstCall.args[1]).equals(mainMenuSide);
     });
 
     describe("handlePosition", () => {
@@ -236,7 +236,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
                 global: {
                     plugins: [store]
                 },
-                propsData: {side: "mainMenu"}
+                propsData: {side: mainMenuSide}
             });
             const mainMenuWrapper = wrapper.find("#mp-menu-mainMenu");
 
@@ -249,7 +249,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
                 global: {
                     plugins: [store]
                 },
-                propsData: {side: "secondaryMenu"}
+                propsData: {side: secondaryMenuSide}
             });
             const mainMenuWrapper = wrapper.find("#mp-menu-secondaryMenu");
 
@@ -264,7 +264,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
                 global: {
                     plugins: [store]
                 },
-                propsData: {side: "mainMenu"}
+                propsData: {side: mainMenuSide}
             });
             const mainMenuWrapper = wrapper.find("#mp-menu-mainMenu");
 
@@ -273,7 +273,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
             expect(mergeMenuStateSpy.calledTwice).to.be.true;
             expect(mergeMenuStateSpy.secondCall.args[1]).deep.equals({
                 menu: {id: "mainMenu"},
-                side: "mainMenu"
+                side: mainMenuSide
             });
         });
 
@@ -282,7 +282,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
                 global: {
                     plugins: [store]
                 },
-                propsData: {side: "secondaryMenu"}
+                propsData: {side: secondaryMenuSide}
             });
             const mainMenuWrapper = wrapper.find("#mp-menu-secondaryMenu");
 
@@ -291,7 +291,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
             expect(mergeMenuStateSpy.calledTwice).to.be.true;
             expect(mergeMenuStateSpy.secondCall.args[1]).deep.equals({
                 menu: {id: "secondaryMenu"},
-                side: "secondaryMenu"
+                side: secondaryMenuSide
             });
         });
     });
@@ -309,7 +309,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
                 global: {
                     plugins: [store]
                 },
-                propsData: {side: "mainMenu"}
+                propsData: {side: mainMenuSide}
             });
 
             await wrapper.findComponent({name: "ResizeHandle"}).vm.$emit("resizing", eventData);
@@ -326,7 +326,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
                 global: {
                     plugins: [store]
                 },
-                propsData: {side: "mainMenu"}
+                propsData: {side: mainMenuSide}
             });
 
             sinon.stub(wrapper.vm, "setCurrentSecondaryMenuWidth");
@@ -417,7 +417,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
                 global: {
                     plugins: [store]
                 },
-                propsData: {side: "secondaryMenu"}
+                propsData: {side: secondaryMenuSide}
             });
         });
 
@@ -492,7 +492,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
 
             wrapper = shallowMount(MenuContainer, {
                 global: {plugins: [store]},
-                props: {side: "secondaryMenu"}
+                props: {side: secondaryMenuSide}
             });
 
             const menu = wrapper.find("#mp-menu-secondaryMenu");
@@ -506,7 +506,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
 
             wrapper = shallowMount(MenuContainer, {
                 global: {plugins: [store]},
-                propsData: {side: "secondaryMenu"}
+                propsData: {side: secondaryMenuSide}
             });
 
             expect(wrapper.find("#mp-menu-secondaryMenu").exists()).to.be.true;
