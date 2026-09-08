@@ -1,4 +1,4 @@
-import {createStore} from "vuex";
+import {createPinia, setActivePinia} from "pinia";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import MenuContainerBodyRoot from "@modules/menu/components/MenuContainerBodyRoot.vue";
@@ -6,86 +6,45 @@ import MenuContainerBodyRootLogo from "@modules/menu/components/MenuContainerBod
 import MenuContainerBodyRootItems from "@modules/menu/components/MenuContainerBodyRootItems.vue";
 import LayerTree from "@modules/layerTree/components/LayerTree.vue";
 import SearchBar from "@modules/searchBar/components/SearchBar.vue";
-import {mainMenu as mainMenuSide, secondaryMenu as secondaryMenuSide} from "@shared/js/utils/constants.js";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
+import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
+
 
 describe("src/modules/menu/MenuContainerBodyRoot.vue", () => {
-    let store,
-        mainMenu,
-        mainMenuTitle,
-        secondaryMenu,
-        secondaryMenuTitle,
+    let pinia,
+        menuStore,
         wrapper;
 
     beforeEach(() => {
-        mainMenu = {
-            sections: [
-                [
-                    {
-                        type: "section1"
-                    }
-                ],
-                [
-                    {
-                        type: "section1"
-                    }
-                ]
-            ],
-            searchBar: {}
-        };
-        secondaryMenu = {
-            sections: [
-                [
-                    {
-                        type: "section1"
-                    }
-                ],
-                [
-                    {
-                        type: "section1"
-                    }
-                ]
-            ]
-        };
-        mainMenuTitle = {
-            idAppendix: mainMenuSide,
-            text: "Master"
-        };
-        secondaryMenuTitle = {
-            idAppendix: secondaryMenuSide,
-            text: "MasterSecond"
-        };
-        store = createStore({
-            modules: {
-                Menu: {
-                    namespaced: true,
-                    getters: {
-                        titleBySide: () => (side) => {
-                            if (side === mainMenuSide) {
-                                return mainMenuTitle;
-                            }
-                            else if (side === secondaryMenuSide) {
-                                return secondaryMenuTitle;
-                            }
-                            return null;
-                        },
-                        mainMenu: () => mainMenu,
-                        secondaryMenu: () => secondaryMenu,
-                        sectionHasItems: () => (side, sectionIndex) => {
-                            const section = (side === mainMenuSide ? mainMenu : secondaryMenu)?.sections?.[sectionIndex];
+        pinia = createPinia();
+        setActivePinia(pinia);
 
-                            if (Array.isArray(section)) {
-                                return section.length > 0;
-                            }
-                            if (section && Array.isArray(section.elements)) {
-                                return section.elements.length > 0;
-                            }
-                            return false;
-                        }
+        menuStore = useMenuStore();
 
-                    }
+        menuStore.mainMenu.sections = [
+            [
+                {
+                    type: "section1"
                 }
-            }
-        });
+            ],
+            [
+                {
+                    type: "section1"
+                }
+            ]
+        ];
+        menuStore.secondaryMenu.sections = [
+            [
+                {
+                    type: "section1"
+                }
+            ],
+            [
+                {
+                    type: "section1"
+                }
+            ]
+        ];
     });
 
     afterEach(() => {
@@ -95,12 +54,12 @@ describe("src/modules/menu/MenuContainerBodyRoot.vue", () => {
     });
 
     it("renders the component in mainMenu with no sections", () => {
-        mainMenu.sections = [];
+        menuStore.mainMenu.sections = [];
         wrapper = shallowMount(MenuContainerBodyRoot, {
             global: {
-                plugins: [store]
+                plugins: [pinia]
             },
-            propsData: {side: mainMenuSide}
+            props: {side: "mainMenu"}
         });
         const bodyWrapper = wrapper.find("#mp-body-root-mainMenu");
 
@@ -110,12 +69,12 @@ describe("src/modules/menu/MenuContainerBodyRoot.vue", () => {
     });
 
     it("renders the component in secondaryMenu with no sections", () => {
-        secondaryMenu.sections = [];
+        menuStore.secondaryMenu.sections = [];
         wrapper = shallowMount(MenuContainerBodyRoot, {
             global: {
-                plugins: [store]
+                plugins: [pinia]
             },
-            propsData: {side: secondaryMenuSide}
+            props: {side: "secondaryMenu"}
         });
         const bodyWrapper = wrapper.find("#mp-body-root-secondaryMenu");
 
@@ -125,13 +84,13 @@ describe("src/modules/menu/MenuContainerBodyRoot.vue", () => {
     });
 
     it("renders the component in secondaryMenu with no sections and no logo", () => {
-        secondaryMenu.sections = [];
-        secondaryMenuTitle = null;
+        menuStore.secondaryMenu.sections = [];
+        menuStore.secondaryMenu.title = null;
         wrapper = shallowMount(MenuContainerBodyRoot, {
             global: {
-                plugins: [store]
+                plugins: [pinia]
             },
-            propsData: {side: secondaryMenuSide}
+            props: {side: "secondaryMenu"}
         });
         const bodyWrapper = wrapper.find("#mp-body-root-secondaryMenu");
 
@@ -145,9 +104,9 @@ describe("src/modules/menu/MenuContainerBodyRoot.vue", () => {
     it("renders the component in mainMenu with sections", () => {
         wrapper = shallowMount(MenuContainerBodyRoot, {
             global: {
-                plugins: [store]
+                plugins: [pinia]
             },
-            propsData: {side: mainMenuSide}
+            props: {side: "mainMenu"}
         });
         const bodyWrapper = wrapper.find("#mp-body-root-mainMenu");
 
@@ -155,19 +114,19 @@ describe("src/modules/menu/MenuContainerBodyRoot.vue", () => {
         expect(bodyWrapper.findComponent(LayerTree).exists()).to.be.true;
         expect(bodyWrapper.findComponent(MenuContainerBodyRootItems).exists()).to.be.true;
         expect(bodyWrapper.findAll("menu-container-body-root-items-stub").length).to.be.equals(2);
-        expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[0].attributes("idappendix")).to.be.equals(mainMenuSide);
+        expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[0].attributes("idappendix")).to.be.equals(mainMenu);
         expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[0].attributes("path")).to.be.equals("mainMenu,sections,0");
-        expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[1].attributes("idappendix")).to.be.equals(mainMenuSide);
+        expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[1].attributes("idappendix")).to.be.equals(mainMenu);
         expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[1].attributes("path")).to.be.equals("mainMenu,sections,1");
     });
 
     it("renders the component in secondaryMenu with sections and no logo", () => {
-        secondaryMenuTitle = null;
+        menuStore.secondaryMenu.title = null;
         wrapper = shallowMount(MenuContainerBodyRoot, {
             global: {
-                plugins: [store]
+                plugins: [pinia]
             },
-            propsData: {side: secondaryMenuSide}
+            props: {side: "secondaryMenu"}
         });
         const bodyWrapper = wrapper.find("#mp-body-root-secondaryMenu");
 
@@ -177,9 +136,9 @@ describe("src/modules/menu/MenuContainerBodyRoot.vue", () => {
         expect(bodyWrapper.findComponent(LayerTree).exists()).to.be.false;
         expect(bodyWrapper.findComponent(MenuContainerBodyRootItems).exists()).to.be.true;
         expect(bodyWrapper.findAll("menu-container-body-root-items-stub").length).to.be.equals(2);
-        expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[0].attributes("idappendix")).to.be.equals(secondaryMenuSide);
+        expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[0].attributes("idappendix")).to.be.equals(secondaryMenu);
         expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[0].attributes("path")).to.be.equals("secondaryMenu,sections,0");
-        expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[1].attributes("idappendix")).to.be.equals(secondaryMenuSide);
+        expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[1].attributes("idappendix")).to.be.equals(secondaryMenu);
         expect(bodyWrapper.findAll("menu-container-body-root-items-stub")[1].attributes("path")).to.be.equals("secondaryMenu,sections,1");
     });
 });

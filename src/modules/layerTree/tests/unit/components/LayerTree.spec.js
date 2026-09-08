@@ -7,6 +7,7 @@ import getNestedValues from "@shared/js/utils/getNestedValues.js";
 import LayerTreeComponent from "@modules/layerTree/components/LayerTree.vue";
 import LayerTree from "@modules/layerTree/store/indexLayerTree.js";
 import {createPinia, setActivePinia} from "pinia";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 
 describe("src/modules/layerTree/components/LayerTree.vue", () => {
@@ -31,6 +32,7 @@ describe("src/modules/layerTree/components/LayerTree.vue", () => {
     beforeEach(() => {
         pinia = createPinia();
         setActivePinia(pinia);
+        useMenuStore(pinia);
         mapMode = "2D";
         treeType = "";
         addLayerButton = {
@@ -345,6 +347,8 @@ describe("src/modules/layerTree/components/LayerTree.vue", () => {
 
     it("click on add layer button shall call showLayerSelection", async () => {
         const spy = sinon.spy(LayerTreeComponent.methods, "showLayerSelection");
+
+        sinon.stub(useMenuStore(pinia), "changeCurrentComponent");
         let button = null;
 
         addLayerButton = {
@@ -479,7 +483,7 @@ describe("src/modules/layerTree/components/LayerTree.vue", () => {
                 }
             });
 
-            changeCurrentComponentSpy = sinon.spy(wrapper.vm, "changeCurrentComponent");
+            changeCurrentComponentSpy = sinon.stub(wrapper.vm, "changeCurrentComponent");
             navigateForwardSpy = sinon.spy(wrapper.vm, "navigateForward");
 
             wrapper.vm.showLayerSelection();
@@ -575,7 +579,7 @@ describe("src/modules/layerTree/components/LayerTree.vue", () => {
                 }
             });
 
-            changeCurrentComponentSpy = sinon.spy(wrapper.vm, "changeCurrentComponent");
+            changeCurrentComponentSpy = sinon.stub(wrapper.vm, "changeCurrentComponent");
             navigateForwardSpy = sinon.spy(wrapper.vm, "navigateForward");
 
             wrapper.vm.showLayerSelection();

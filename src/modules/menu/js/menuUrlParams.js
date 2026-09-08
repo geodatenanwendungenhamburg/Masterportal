@@ -4,6 +4,7 @@ import processUrlParams from "@shared/js/utils/processUrlParams.js";
 import isMobile from "@shared/js/utils/isMobile.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 import {getPiniaModuleStore} from "@modules/modules-store/piniaModules.js";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 /**
  * Here the urlParams for the menu are processed.
  *
@@ -47,7 +48,8 @@ function processMenuUrlParams () {
  * @returns {void}
  */
 function setAttributesToComponent (params) {
-    const menuParams = changeCase.upperCaseKeys(JSON.parse(params.MENU));
+    const menuParams = changeCase.upperCaseKeys(JSON.parse(params.MENU)),
+        menuStore = useMenuStore();
 
     Object.keys(menuParams).forEach(menuSide => {
         const menuSideParams = changeCase.upperCaseKeys(menuParams[menuSide]),
@@ -56,9 +58,10 @@ function setAttributesToComponent (params) {
             type = currentComponent ? changeCase.upperFirst(currentComponent.type) : changeCase.upperFirst(menuSideParams.CURRENTCOMPONENT);
 
         if (side) {
-            store.dispatch("Menu/activateCurrentComponent", {currentComponent, type, side});
+            menuStore.activateCurrentComponent({currentComponent, type, side});
+
             if (attributes) {
-                store.dispatch("Menu/updateComponentState", {type, attributes});
+                menuStore.updateComponentState({type, attributes});
             }
         }
         else if (store._actions[`Modules/${type}/restoreFromUrlParams`]) {
@@ -92,7 +95,7 @@ function isInitOpen (params) {
 
     const type = changeCase.upperFirst(currentComponent.type);
 
-    store.dispatch("Menu/activateCurrentComponent", {currentComponent, type, side});
+    useMenuStore().activateCurrentComponent({currentComponent, type, side});
 }
 
 /**
@@ -102,8 +105,9 @@ function isInitOpen (params) {
  * @returns {Object} The current component and the related menu side.
  */
 function getCurrentComponent (searchType) {
-    const mainMenuSections = store.getters["Menu/mainMenu"]?.sections || [];
-    const secondaryMenuSections = store.getters["Menu/secondaryMenu"]?.sections || [];
+    const menuStore = useMenuStore(),
+        mainMenuSections = menuStore.mainMenu?.sections || [],
+        secondaryMenuSections = menuStore.secondaryMenu?.sections || [];
 
     const mainMenuComponent = findInSections(mainMenuSections, searchType);
     const secondaryMenuComponent = findInSections(secondaryMenuSections, searchType);

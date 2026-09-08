@@ -4,6 +4,7 @@ import {expect} from "chai";
 import sinon from "sinon";
 import {createPinia, setActivePinia} from "pinia";
 import {useLayerInformationStore} from "@modules/layerInformation/store/layerInformationStore.js";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/menu/js/menuUrlParams.js", () => {
@@ -18,53 +19,43 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
     });
 
     afterEach(() => {
+        sinon.restore();
         store.getters = originStoreGetter;
         store.dispatch = originStoreDispatch;
     });
 
     describe("setAttributesToComponent", () =>{
         beforeEach(() => {
-            store.getters = {
-                "Menu/mainMenu": {
-                    sections: [[{type: "root"}]]
-                },
-                "Menu/secondaryMenu": {
-                    sections: [[
-                        {
-                            type: "measure"
-                        },
-                        {type: "bufferAnalysis"}
-                    ]]
-                }
-            };
+            const menuStore = useMenuStore();
+
+            menuStore.mainMenu.sections = [[{type: "root"}]];
+            menuStore.secondaryMenu.sections = [[
+                {type: "measure"},
+                {type: "bufferAnalysis"}
+            ]];
         });
 
         it("set the attributes to the component through menu", () => {
             const params = {
-                MENU: "{\"main\":{\"currentComponent\":\"root\"},\"secondary\":{\"currentComponent\":\"measure\",\"attributes\":{\"selectedGeometry\":\"Polygon\",\"selectedUnit\":\"1\"}}}"
-            };
-            let activateCurrentComponent = null,
-                updateComponentState = null;
+                    MENU: "{\"main\":{\"currentComponent\":\"root\"},\"secondary\":{\"currentComponent\":\"measure\",\"attributes\":{\"selectedGeometry\":\"Polygon\",\"selectedUnit\":\"1\"}}}"
+                },
+                menuStore = useMenuStore(),
+                activateSpy = sinon.stub(menuStore, "activateCurrentComponent"),
+                updateSpy = sinon.stub(menuStore, "updateComponentState");
 
             menuUrlParams.setAttributesToComponent(params);
-            activateCurrentComponent = dispatchCalls["Menu/activateCurrentComponent"];
-            updateComponentState = dispatchCalls["Menu/updateComponentState"];
-
-            expect(activateCurrentComponent).to.deep.equals({
-                currentComponent: {
-                    type: "measure"
-                },
+            expect(activateSpy.calledWithExactly({
+                currentComponent: {type: "measure"},
                 type: "Measure",
-                side: secondaryMenu
-            });
-            expect(updateComponentState).to.deep.equals({
+                side: "secondaryMenu"
+            })).to.be.true;
+            expect(updateSpy.calledOnceWithExactly({
                 type: "Measure",
                 attributes: {
                     selectedGeometry: "Polygon",
                     selectedUnit: "1"
                 }
-            });
-
+            })).to.be.true;
         });
 
         it("call 'restoreFromUrlParams' of the component which cannot be opened by menu, e.g. getFeatureInfo", () => {
@@ -110,102 +101,89 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
 
         it("activates bufferAnalysis in secondary menu even if main menu exists", () => {
             const params = {
-                MENU: "{\"main\":{\"currentComponent\":\"root\"},\"secondary\":{\"currentComponent\":\"bufferAnalysis\"}}"
-            };
+                    MENU: "{\"main\":{\"currentComponent\":\"root\"},\"secondary\":{\"currentComponent\":\"bufferAnalysis\"}}"
+                },
+                menuStore = useMenuStore(),
+                activateSpy = sinon.stub(menuStore, "activateCurrentComponent");
 
             menuUrlParams.setAttributesToComponent(params);
 
-            const activate = dispatchCalls["Menu/activateCurrentComponent"];
-
-            expect(activate).to.deep.equals({
+            expect(activateSpy.calledWithExactly({
                 currentComponent: {type: "bufferAnalysis"},
                 type: "BufferAnalysis",
-                side: secondaryMenu
-            });
+                side: "secondaryMenu"
+            })).to.be.true;
         });
     });
 
     describe("isInitOpen", () =>{
         beforeEach(() => {
-            store.getters = {
-                "Menu/mainMenu": {
-                    sections: [[
-                        {
-                            type: "fileImport"
-                        }
-                    ]]
-                },
-                "Menu/secondaryMenu": {
-                    sections: [[
-                        {
-                            type: "measure"
-                        },
-                        {
-                            type: "bufferAnalysis"
-                        }
-                    ]]
-                }
-            };
+            const menuStore = useMenuStore();
+
+            menuStore.mainMenu.sections = [[
+                {type: "fileImport"}
+            ]];
+
+            menuStore.secondaryMenu.sections = [[
+                {type: "measure"},
+                {type: "bufferAnalysis"}
+            ]];
         });
 
         it("activate current component with ISINITOPEN", () => {
-            const params = {ISINITOPEN: "fileimport"};
-            let activateCurrentComponent = null;
+            const params = {ISINITOPEN: "fileimport"},
+                menuStore = useMenuStore(),
+                activateSpy = sinon.stub(menuStore, "activateCurrentComponent");
 
             menuUrlParams.isInitOpen(params);
-            activateCurrentComponent = dispatchCalls["Menu/activateCurrentComponent"];
 
-            expect(activateCurrentComponent).to.deep.equals({
-                currentComponent: {
-                    type: "fileImport"
-                },
+            expect(activateSpy.calledOnceWithExactly({
+                currentComponent: {type: "fileImport"},
                 type: "FileImport",
-                side: mainMenu
-            });
+                side: "mainMenu"
+            })).to.be.true;
         });
 
         it("activate current component with STARTUPMODUL", () => {
-            const params = {STARTUPMODUL: "fileimport"};
-            let activateCurrentComponent = null;
+            const params = {STARTUPMODUL: "fileimport"},
+                menuStore = useMenuStore(),
+                activateSpy = sinon.stub(menuStore, "activateCurrentComponent");
 
             menuUrlParams.isInitOpen(params);
-            activateCurrentComponent = dispatchCalls["Menu/activateCurrentComponent"];
 
-            expect(activateCurrentComponent).to.deep.equals({
-                currentComponent: {
-                    type: "fileImport"
-                },
+            expect(activateSpy.calledOnceWithExactly({
+                currentComponent: {type: "fileImport"},
                 type: "FileImport",
-                side: mainMenu
-            });
+                side: "mainMenu"
+            })).to.be.true;
         });
 
         it("activates bufferAnalysis from ISINITOPEN legacy URL in correct menu", () => {
-            const params = {ISINITOPEN: "bufferAnalysis"};
+            const params = {ISINITOPEN: "bufferAnalysis"},
+                menuStore = useMenuStore(),
+                activateSpy = sinon.stub(menuStore, "activateCurrentComponent");
 
             menuUrlParams.isInitOpen(params);
 
-            const activate = dispatchCalls["Menu/activateCurrentComponent"];
-
-            expect(activate).to.deep.equals({
+            expect(activateSpy.calledOnceWithExactly({
                 currentComponent: {type: "bufferAnalysis"},
                 type: "BufferAnalysis",
-                side: secondaryMenu
-            });
+                side: "secondaryMenu"
+            })).to.be.true;
         });
 
         it("activates bufferAnalysis from STARTUPMODUL legacy URL in correct menu", () => {
-            const params = {STARTUPMODUL: "bufferAnalysis"};
+            const params = {STARTUPMODUL: "bufferAnalysis"},
+                menuStore = useMenuStore(),
+                activateSpy = sinon.stub(menuStore, "activateCurrentComponent");
 
             menuUrlParams.isInitOpen(params);
 
-            const activate = dispatchCalls["Menu/activateCurrentComponent"];
-
-            expect(activate).to.deep.equals({
+            expect(activateSpy.calledOnceWithExactly({
                 currentComponent: {type: "bufferAnalysis"},
                 type: "BufferAnalysis",
-                side: secondaryMenu
-            });
+                side: "secondaryMenu"
+            })).to.be.true;
         });
     });
 
@@ -213,22 +191,15 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
         const searchType = "fileimport";
 
         beforeEach(() => {
-            store.getters = {
-                "Menu/mainMenu": {
-                    sections: [[
-                        {
-                            type: "fileImport"
-                        }
-                    ]]
-                },
-                "Menu/secondaryMenu": {
-                    sections: [[
-                        {
-                            type: "bufferAnalysis"
-                        }
-                    ]]
-                }
-            };
+            const menuStore = useMenuStore();
+
+            menuStore.mainMenu.sections = [[
+                {type: "fileImport"}
+            ]];
+
+            menuStore.secondaryMenu.sections = [[
+                {type: "bufferAnalysis"}
+            ]];
         });
 
         it("returns the current component and side", () => {
@@ -240,24 +211,16 @@ describe("src/modules/menu/js/menuUrlParams.js", () => {
             });
         });
         it("returns the current component and the correct side if the tool is in both menues", () => {
-            const menuSide = "SECONDARY";
+            const menuSide = "SECONDARY",
+                menuStore = useMenuStore();
 
-            store.getters = {
-                "Menu/mainMenu": {
-                    sections: [[
-                        {
-                            type: "fileImport"
-                        }
-                    ]]
-                },
-                "Menu/secondaryMenu": {
-                    sections: [[
-                        {
-                            type: "fileImport"
-                        }
-                    ]]
-                }
-            };
+            menuStore.mainMenu.sections = [[
+                {type: "fileImport"}
+            ]];
+
+            menuStore.secondaryMenu.sections = [[
+                {type: "fileImport"}
+            ]];
 
             expect(menuUrlParams.getCurrentComponent(searchType, menuSide)).to.deep.equals({
                 currentComponent: {

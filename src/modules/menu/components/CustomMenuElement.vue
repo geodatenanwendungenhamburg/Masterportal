@@ -1,8 +1,9 @@
 <script>
-import {mapGetters} from "vuex";
+import {mapState} from "pinia";
 import axios from "axios";
 import visibilityChecker from "@shared/js/utils/visibilityChecker.js";
 import DOMPurify from "dompurify";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 /**
@@ -40,7 +41,7 @@ export default {
         };
     },
     computed: {
-        ...mapGetters("Menu", ["currentComponent"]),
+        ...mapState(useMenuStore, ["currentComponent"]),
         htmlContent () {
             const raw = this.currentComponent(this.side)?.props?.htmlContent;
 

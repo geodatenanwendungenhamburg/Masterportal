@@ -2,6 +2,8 @@
 import {mapGetters, mapActions, mapMutations} from "vuex";
 import SearchBarSuggestionList from "./SearchBarSuggestionList.vue";
 import SearchBarResultList from "./SearchBarResultList.vue";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
+import {mapActions as mapPiniaActions, mapState} from "pinia";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 /**
@@ -44,7 +46,7 @@ export default {
             "type",
             "currentSide"
         ]),
-        ...mapGetters("Menu", {
+        ...mapState(useMenuStore, {
             menuCurrentComponent: "currentComponent",
             previousNavigationEntryText: "previousNavigationEntryText"
         }),
@@ -219,7 +221,7 @@ export default {
             "search",
             "removeHighlight3DTile"
         ]),
-        ...mapActions("Menu", ["navigateBack"]),
+        ...mapPiniaActions(useMenuStore, ["navigateBack"]),
         ...mapMutations("Modules/SearchBar", [
             "setGlobalPlaceholder",
             "addSuggestionItem",
@@ -230,12 +232,6 @@ export default {
             "setSearchResultsActive",
             "setSearchSuggestions",
             "setCurrentSide"
-        ]),
-        ...mapMutations("Menu", [
-            "switchToRoot",
-            "switchToPreviousComponent",
-            "setCurrentComponentBySide",
-            "setCurrentComponentPropsName"
         ]),
         /**
          * Starts the search in searchInterfaces, if min characters are introduced, updates the result list.

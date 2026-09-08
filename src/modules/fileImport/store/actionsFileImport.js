@@ -14,9 +14,10 @@ import isObject from "@shared/js/utils/isObject.js";
 import {createEmpty as createEmptyExtent, extend} from "ol/extent.js";
 import {uniqueId} from "@shared/js/utils/uniqueId.js";
 import layerCollection from "@core/layers/js/layerCollection.js";
-import {treeSubjectsKey, mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
+import {treeSubjectsKey} from "@shared/js/utils/constants.js";
 import {supportedFiletypes} from "../utils/supportedFiletypes.js";
 import convertCrsToEpsg from "@shared/js/utils/convertCrsToEpsg.js";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 const defaultFont = "16px Arial",
     gpxDrawStateNamespace = "https://masterportal.org/gpx",
@@ -915,19 +916,29 @@ export default {
      * Opens the draw tool in the secondary Menu
      * @returns {void}
      */
-    openDrawTool ({state, dispatch, rootGetters}) {
-        const menuSide = [mainMenu, secondaryMenu].includes(state.openDrawMenuSide) ? state.openDrawMenuSide : secondaryMenu,
-            menuExpanded = "Menu/expanded";
+    openDrawTool ({state, rootGetters}) {
+        const menuSide = ["mainMenu", "secondaryMenu"].includes(state.openDrawMenuSide)
+                ? state.openDrawMenuSide
+                : "secondaryMenu",
+            menuStore = useMenuStore();
 
         if (rootGetters.isModuleAvailable("draw")) {
-            dispatch("Menu/changeCurrentComponent", {type: "draw", side: menuSide, props: {name: i18next.t("common:modules.draw.name")}}, {root: true});
+            menuStore.changeCurrentComponent({
+                type: "draw",
+                side: menuSide,
+                props: {name: i18next.t("common:modules.draw.name")}
+            });
         }
         else if (rootGetters.isModuleAvailable("draw_old")) {
-            dispatch("Menu/changeCurrentComponent", {type: "draw_old", side: menuSide, props: {name: i18next.t("common:modules.draw_old.name")}}, {root: true});
+            menuStore.changeCurrentComponent({
+                type: "draw_old",
+                side: menuSide,
+                props: {name: i18next.t("common:modules.draw_old.name")}
+            });
         }
 
-        if (!rootGetters[menuExpanded](menuSide)) {
-            dispatch("Menu/toggleMenu", menuSide, {root: true});
+        if (!menuStore.expanded(menuSide)) {
+            menuStore.toggleMenu(menuSide);
         }
     }
 };

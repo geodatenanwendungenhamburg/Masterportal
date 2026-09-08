@@ -1,6 +1,8 @@
 <script>
 import {mapGetters, mapMutations} from "vuex";
 import SearchBarSuggestionListItem from "./SearchBarSuggestionListItem.vue";
+import {mapState} from "pinia";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 /**
  * Searchbar result list to show the categorized overview or single search results.
@@ -35,7 +37,7 @@ export default {
             "currentSide",
             "showAllResultsSearchInterfaceInstances"
         ]),
-        ...mapGetters("Menu", [
+        ...mapState(useMenuStore, [
             "menuBySide"
         ]),
         ...mapGetters([
@@ -48,12 +50,6 @@ export default {
             "setPlaceholder",
             "setShowAllResults",
             "setShowAllResultsSearchInterfaceInstances"
-        ]),
-        ...mapMutations("Menu", [
-            "setNavigationCurrentComponentBySide",
-            "setNavigationHistoryBySide",
-            "setCurrentComponent",
-            "setCurrentComponentBySide"
         ]),
         /**
          * Prepares the all results list of one category and adapts the navigation history
@@ -72,12 +68,13 @@ export default {
                 this.setShowAllResultsSearchInterfaceInstances(currentInterfaces);
             }
             if (this.menuBySide(side)) {
-                const name = i18next.t("common:modules.searchBar.searchResults") + " - " + categoryItem;
+                const name = i18next.t("common:modules.searchBar.searchResults") + " - " + categoryItem,
+                      menu = useMenuStore()[side];
 
-                this.setNavigationCurrentComponentBySide({side: side, newComponent: {props: {name}, type: "searchBar"}});
+                menu.navigation.currentComponent = {props: {name}, type: "searchBar"};
                 this.setPlaceholder(i18next.t("common:modules.searchBar.placeholder.searchFor") + " " + categoryItem);
-                this.setCurrentComponentBySide({side: side, type: "searchBar"});
-                this.setNavigationHistoryBySide({side: side, newHistory: [{type: "root", props: []}, {type: "searchBar", props: {name}}, {type: "searchBar", props: {name: "modules.searchBar.searchResultList"}}]});
+                menu.currentComponent = "searchBar";
+                menu.navigation.history = [{type: "root", props: []}, {type: "searchBar", props: {name}}, {type: "searchBar", props: {name: "modules.searchBar.searchResultList"}}];
             }
             this.setCurrentAvailableCategories(categoryItem);
             this.currentShowAllList = this.limitedSortedSearchResults.currentShowAllList.filter(value => {

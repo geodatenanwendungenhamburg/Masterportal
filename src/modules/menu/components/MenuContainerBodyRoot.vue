@@ -1,7 +1,8 @@
 <script>
 import LayerTree from "../../layerTree/components/LayerTree.vue";
 import MenuContainerBodyRootItems from "./MenuContainerBodyRootItems.vue";
-import {mapGetters} from "vuex";
+import {mapState} from "pinia";
+import {useMenuStore} from "../menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 /**
@@ -26,7 +27,7 @@ export default {
         }
     },
     computed: {
-        ...mapGetters("Menu", [
+        ...mapState(useMenuStore, [
             "mainMenu",
             "secondaryMenu",
             "sectionHasItems",

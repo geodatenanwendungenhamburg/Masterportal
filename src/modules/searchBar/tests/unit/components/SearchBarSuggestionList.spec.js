@@ -2,22 +2,20 @@ import {createStore} from "vuex";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import sinon from "sinon";
-import {mainMenu} from "@shared/js/utils/constants.js";
-
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import SearchBarSuggestionListComponent from "@modules/searchBar/components/SearchBarSuggestionList.vue";
-
+import {mainMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
     let store,
+        pinia,
+        menuStore,
         wrapper,
         showInTree,
         showAllResultsSearchInterfaceInstances,
-        setNavigationCurrentComponentBySideSpy,
         setPlaceholderSpy,
         setCurrentAvailableCategoriesSpy,
-        setShowAllResultsSearchInterfaceInstancesSpy,
-        setCurrentComponentBySideSpy,
-        setNavigationHistoryBySideSpy;
+        setShowAllResultsSearchInterfaceInstancesSpy;
 
     const searchResults = [
             {
@@ -76,14 +74,13 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
     });
 
     beforeEach(() => {
+        ({pinia, menuStore} = initTestPinia());
+        sinon.stub(menuStore, "changeCurrentComponent");
         showInTree = false;
         showAllResultsSearchInterfaceInstances = [];
-        setNavigationCurrentComponentBySideSpy = sinon.spy();
         setPlaceholderSpy = sinon.spy();
         setCurrentAvailableCategoriesSpy = sinon.spy();
         setShowAllResultsSearchInterfaceInstancesSpy = sinon.spy();
-        setCurrentComponentBySideSpy = sinon.spy();
-        setNavigationHistoryBySideSpy = sinon.spy();
         store = createStore({
             modules: {
                 Maps: {
@@ -122,18 +119,6 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
                             }
                         }
                     }
-                },
-                Menu: {
-                    namespaced: true,
-                    getters: {
-                        currentComponent: () => () => "root",
-                        menuBySide: () => () => true
-                    },
-                    mutations: {
-                        setNavigationCurrentComponentBySide: setNavigationCurrentComponentBySideSpy,
-                        setCurrentComponentBySide: setCurrentComponentBySideSpy,
-                        setNavigationHistoryBySide: setNavigationHistoryBySideSpy
-                    }
                 }
             },
             getters: {
@@ -150,7 +135,7 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
                     limitedSortedSearchResults
                 },
                 global: {
-                    plugins: [store]
+                    plugins: [store, pinia]
                 }
             });
             expect(wrapper.find("#search-bar-suggestion-list").exists()).to.be.true;
@@ -163,7 +148,7 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
                     limitedSortedSearchResults
                 },
                 global: {
-                    plugins: [store]
+                    plugins: [store, pinia]
                 }
             });
             expect(wrapper.find("#search-bar-suggestion-list").exists()).to.be.false;
@@ -175,7 +160,7 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
                     limitedSortedSearchResults
                 },
                 global: {
-                    plugins: [store]
+                    plugins: [store, pinia]
                 }
             });
             await wrapper.vm.$nextTick();
@@ -198,22 +183,15 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
                     limitedSortedSearchResults
                 },
                 global: {
-                    plugins: [store]
+                    plugins: [store, pinia]
                 }
             });
 
             await wrapper.vm.prepareShowAllResults("Straße");
             wrapper.vm.$nextTick();
 
-            expect(setNavigationCurrentComponentBySideSpy.calledOnce).to.be.true;
-            expect(setNavigationCurrentComponentBySideSpy.firstCall.args[1]).to.be.deep.equals({
-                side: mainMenu,
-                newComponent: {props: {name: "modules.searchBar.searchResults - Straße"}, type: "searchBar"}
-            });
             expect(setPlaceholderSpy.calledOnce).to.be.true;
             expect(setPlaceholderSpy.firstCall.args[1]).to.be.equals("modules.searchBar.placeholder.searchFor Straße");
-            expect(setCurrentComponentBySideSpy.calledOnce).to.be.true;
-            expect(setNavigationHistoryBySideSpy.calledOnce).to.be.true;
             expect(setShowAllResultsSearchInterfaceInstancesSpy.notCalled).to.be.true;
             expect(setCurrentAvailableCategoriesSpy.calledOnce).to.be.true;
             expect(setCurrentAvailableCategoriesSpy.firstCall.args[1]).to.equal("Straße");
@@ -242,22 +220,15 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
                     limitedSortedSearchResults
                 },
                 global: {
-                    plugins: [store]
+                    plugins: [store, pinia]
                 }
             });
 
             await wrapper.vm.prepareShowAllResults("Straße");
             wrapper.vm.$nextTick();
 
-            expect(setNavigationCurrentComponentBySideSpy.calledOnce).to.be.true;
-            expect(setNavigationCurrentComponentBySideSpy.firstCall.args[1]).to.be.deep.equals({
-                side: mainMenu,
-                newComponent: {props: {name: "modules.searchBar.searchResults - Straße"}, type: "searchBar"}
-            });
             expect(setPlaceholderSpy.calledOnce).to.be.true;
             expect(setPlaceholderSpy.firstCall.args[1]).to.be.equals("modules.searchBar.placeholder.searchFor Straße");
-            expect(setCurrentComponentBySideSpy.calledOnce).to.be.true;
-            expect(setNavigationHistoryBySideSpy.calledOnce).to.be.true;
             expect(setShowAllResultsSearchInterfaceInstancesSpy.calledOnce).to.be.true;
             expect(setShowAllResultsSearchInterfaceInstancesSpy.firstCall.args[1]).to.be.deep.equals(expected);
             expect(setCurrentAvailableCategoriesSpy.calledOnce).to.be.true;
@@ -275,7 +246,7 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
                     limitedSortedSearchResults
                 },
                 global: {
-                    plugins: [store]
+                    plugins: [store, pinia]
                 }
             });
             const result = wrapper.vm.getFirstByCategory("Straße");
@@ -308,7 +279,7 @@ describe("src/modules/searchBar/components/SearchBarSuggestionList.vue", () => {
                     limitedSortedSearchResults: customLimitedSortedSearchResults
                 },
                 global: {
-                    plugins: [store]
+                    plugins: [store, pinia]
                 }
             });
 

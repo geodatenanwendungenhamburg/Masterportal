@@ -7,6 +7,7 @@ import {legacyMapUrlParams} from "@core/maps/js/mapUrlParams.js";
 import {legacyMenuUrlParams} from "@modules/menu/js/menuUrlParams.js";
 import {legacyGlobalUrlParams} from "@core/urlParams/js/globalUrlParams.js";
 import {legacySearchBarUrlParams} from "@modules/searchBar/js/searchBarUrlParams.js";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 
 /**
@@ -59,7 +60,7 @@ const simpleGetters = {
 
         const layerParams = rootGetters.layerUrlParams.filter(layer => !isDynamicLayer(layer.id)),
             mapParams = rootGetters["Maps/urlParams"],
-            menuParams = rootGetters["Menu/urlParams"],
+            menuParams = useMenuStore().urlParams,
             componentTypes = [shareViewState.type, stateSearchBar.type],
             shareUrl = new URL(location.origin + location.pathname + "?" + mapParams),
             currentMarker = rootState?.Maps?.currentMarker;

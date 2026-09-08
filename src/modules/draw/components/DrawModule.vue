@@ -22,6 +22,8 @@ import {
     mapConfigStyleSettingsToLayout
 } from "@modules/draw/js/drawConfigSettings.js";
 import {getChangedEntries} from "@modules/draw/js/getChangedEntries.js";
+import {mapState} from "pinia";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 /**
  * Modules to make drawings.
@@ -78,7 +80,7 @@ export default {
             "strokeRange",
             "units"
         ]),
-        ...mapGetters("Menu", [
+        ...mapState(useMenuStore, [
             "currentComponentName",
             "mainExpanded",
             "secondaryExpanded"

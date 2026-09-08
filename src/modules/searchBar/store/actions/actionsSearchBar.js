@@ -6,6 +6,7 @@ import actionsSearchBarResultList from "./actionsSearchBarResultList.js";
 import actionsSearchBarSearchInterfaces from "./actionsSearchBarSearchInterfaces.js";
 import actionsSearchBarSearchResult from "./actionsSearchBarSearchResult.js";
 import SearchInterface from "../../searchInterfaces/searchInterface.js";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 export default {
     ...actionsSearchBarResultList,
@@ -22,24 +23,25 @@ export default {
     },
     /**
      * Handles the switch from the single result view to the search overview and updates the menu navigation values.
-     * @param {Object} param.dispatch the dispatch
      * @param {Object} param.commit the commit
      * @param {Object} side the menu side of the search
      * @returns {void}
      */
-    startLayerSelectionSearch: ({dispatch, commit}, side) => {
+    startLayerSelectionSearch: ({commit}, side) => {
         const typeLayerSelection = {type: "layerSelection", props: {name: "common:modules.layerSelection.addSubject"}},
-            typeLayerSelectionSearchResults = {type: "layerSelection", props: {name: "common:modules.searchBar.searchResultList"}};
+            typeLayerSelectionSearchResults = {type: "layerSelection", props: {name: "common:modules.searchBar.searchResultList"}},
+            menuStore = useMenuStore();
 
         commit("setShowAllResults", true);
-        dispatch("Menu/clickedMenuElement", {
+
+        menuStore.clickedMenuElement({
             name: "common:modules.searchBar.searchResultList",
             side: side,
             type: "searchBar"
-        }, {root: true});
-        commit("Menu/setCurrentComponent", {type: "layerSelection", side: side, props: []}, {root: true});
-        commit("Menu/setCurrentComponentPropsName", {side: side, name: "common:modules.searchBar.searchResults"}, {root: true});
-        commit("Menu/setNavigationHistoryBySide", {side: side, newHistory: [{type: "root", props: []}, typeLayerSelection, typeLayerSelectionSearchResults]}, {root: true});
+        });
+        menuStore[side].currentComponent = "layerSelection";
+        menuStore[side].navigation.currentComponent.props.name = "common:modules.searchBar.searchResults";
+        menuStore[side].navigation.history = [{type: "root", props: []}, typeLayerSelection, typeLayerSelectionSearchResults];
     },
     /**
      * Checks for addlayer search configuration (instance and topic)

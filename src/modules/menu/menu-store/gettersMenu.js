@@ -1,27 +1,22 @@
-import menuState from "./stateMenu.js";
 import idxProvider from "@shared/js/utils/idx.js";
-import {generateSimpleGetters} from "@shared/js/utils/generators.js";
 import changeCase from "@shared/js/utils/changeCase.js";
-import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
+import store from "@appstore/index.js";
 
-const menuGetters = {
-    ...generateSimpleGetters(menuState),
-
-    /**
-     * Returns the current component for a menu side.
-     * @param {MenuNavigationState} state Local vuex state.
-     * @param {string} side Menu Side.
-     * @returns {Object} The current component.
-     */
+export default {
+/**
+ * Returns the current component for a menu side.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): Object} Function returning the current component for the given menu side.
+ */
     currentComponent: state => side => {
         return state[side].navigation.currentComponent;
     },
 
     /**
-     * @param {MenuNavigationState} state Local vuex state.
-     * @param {string} side Menu Side.
-     * @returns {Object} Returns the Name of the currently visible Component.
-     */
+ * Returns the name of the currently visible component.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): string} Function returning the component name for the given menu side.
+ */
     currentComponentName: state => side => {
         const currentComponent = state[side]?.navigation.currentComponent;
         let name = {};
@@ -31,7 +26,9 @@ const menuGetters = {
                 name = i18next.t("common:modules.menu.name");
                 break;
             default:
-                name = currentComponent.props !== undefined && currentComponent.props.name ? i18next.t(currentComponent.props.name) : currentComponent.type;
+                name = currentComponent.props !== undefined && currentComponent.props.name
+                    ? i18next.t(currentComponent.props.name)
+                    : currentComponent.type;
                 break;
         }
 
@@ -39,34 +36,28 @@ const menuGetters = {
     },
 
     /**
-     * @param {MenuNavigationState} state Local vuex state.
-     * @param {string} side Menu Side
-     * @returns {Object} Returns the currently visible Component.
-     */
+ * Returns the current folder path for a menu side.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): (string|undefined)} Function returning the folder path for the given menu side.
+ */
     currentFolderPath: state => side => {
         return state[side].navigation.currentComponent.props.path;
     },
 
-
     /**
-     * @param {MenuNavigationState} state Local vuex state.
-     * @param {string} side Menu Side
-     * @returns {Object} Returns the current Menu-width
-     */
+ * Returns the current menu width for a menu side.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): string} Function returning the width for the given menu side.
+ */
     currentMenuWidth: state => side => {
         return state[side].width;
     },
-
     /**
-     * Returns true, if a module with attribute hasMouseMapInteractions will be deactivated.
-     * @param {MenuState} state Local vuex state.
-     * @param {Object} getters Local vuex getters (discarded).
-     * @param {Object} rootState vuex rootState (discarded).
-     * @param {Object} rootGetters vuex rootGetters.
-     * @returns {boolean} Function returning component identified via deactivateModule.
-     */
-    deactivateModule: (state, getters, rootState, rootGetters) => type => {
-        if (rootGetters[`Modules/${changeCase.upperFirst(type)}/hasMouseMapInteractions`]
+ * Checks whether a module should be deactivated.
+ * @returns {function(string): boolean} Function checking whether the given module should be deactivated.
+ */
+    deactivateModule: state => type => {
+        if (store.getters[`Modules/${changeCase.upperFirst(type)}/hasMouseMapInteractions`]
             && changeCase.upperFirst(type) !== state.activeModuleMouseMapInteractions
         ) {
             return true;
@@ -76,45 +67,50 @@ const menuGetters = {
     },
 
     /**
-     * @param {Object} state Local vuex state.
-     * @returns {boolean} Whether the menu by side is opened.
-     */
+ * Checks whether a menu is expanded.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): boolean} Function returning whether the given menu side is expanded.
+ */
     expanded: state => side => {
         return state[side].expanded;
     },
 
     /**
-     * @param {Object} state Local vuex state.
-     * @returns {boolean} Whether the mainMenu is opened.
-     */
+ * Checks whether the main menu is expanded.
+ * @param {MenuState} state Local state.
+ * @returns {boolean} Whether the main menu is expanded.
+ */
     mainExpanded: state => {
         return state.mainMenu.expanded;
     },
 
     /**
-     * @param {Object} state Local vuex state.
-     * @returns {(Object|null)} Title of the mainMenu or null.
-     */
+ * Returns the title of the main menu.
+ * @param {MenuState} state Local state.
+ * @returns {Object|null} Title of the main menu or null.
+ */
     mainTitle: state => {
         return state.mainMenu.title;
     },
 
     /**
-     * @param {Object} state Local vuex state.
-     * @returns {string} Icon used for button toggling the mainMenu.
-     */
+ * Returns the toggle button icon of the main menu.
+ * @param {MenuState} state Local state.
+ * @returns {string} Icon used to toggle the main menu.
+ */
     mainToggleButtonIcon: state => {
         return state.mainMenu.toggleButtonIcon;
     },
 
     /**
-     * Returns the Text to be chosen for backward menu navigation.
-     * @param {MenuState} state Local vuex state.
-     * @param {string} side side of the menu.
-     * @returns {boolean} Function returning false or the Text.
-     */
-    previousNavigationEntryText: (state) => side => {
-        const previousEntry = state[side].navigation.history.length !== 0 ? state[side].navigation.history.slice(-1)[0] : "";
+ * Returns the text for backward menu navigation.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): (string|boolean)} Function returning the previous navigation entry text or false for the given menu side.
+ */
+    previousNavigationEntryText: state => side => {
+        const previousEntry = state[side].navigation.history.length !== 0
+            ? state[side].navigation.history.slice(-1)[0]
+            : "";
         let previousEntryText = false;
 
         if (previousEntry !== "") {
@@ -124,56 +120,61 @@ const menuGetters = {
                     break;
                 }
                 default: {
-                    previousEntryText = previousEntry.props !== undefined && previousEntry.props.name ? i18next.t(previousEntry.props.name) : previousEntry.type;
+                    previousEntryText = previousEntry.props !== undefined && previousEntry.props.name
+                        ? i18next.t(previousEntry.props.name)
+                        : previousEntry.type;
                     break;
                 }
             }
         }
+
         return previousEntryText;
     },
 
     /**
-    Returns the navigation history according a side.
-     * @param {MenuState} state Local vuex state.
-     * @param {string} side side of the menu.
-     * @returns {boolean} Function returning false or the Text.
-     */
-    navigationHistory: (state) => side => {
+ * Returns the navigation history for a menu side.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): Array} Function returning the navigation history for the given menu side.
+ */
+    navigationHistory: state => side => {
         return state[side].navigation.history;
     },
 
     /**
-     * @param {Object} state Local vuex state.
-     * @returns {boolean} Whether the secondaryMenu should be initially open.
-     */
+ * Checks whether the secondary menu is expanded.
+ * @param {MenuState} state Local state.
+ * @returns {boolean} Whether the secondary menu is expanded.
+ */
     secondaryExpanded: state => {
         return state.secondaryMenu.expanded;
     },
 
     /**
-     * @param {Object} state Local vuex state.
-     * @returns {(Object|null)} Title of the secondaryMenu or null.
-     */
+ * Returns the title of the secondary menu.
+ * @param {MenuState} state Local state.
+ * @returns {Object|null} Title of the secondary menu or null.
+ */
     secondaryTitle: state => {
         return state.secondaryMenu.title;
     },
 
     /**
-     * @param {Object} state Local vuex state.
-     * @returns {string} Icon used for button toggling the secondaryMenu.
-     */
+ * Returns the toggle button icon of the secondary menu.
+ * @param {MenuState} state Local state.
+ * @returns {string} Icon used to toggle the secondary menu.
+ */
     secondaryToggleButtonIcon: state => {
         return state.secondaryMenu.toggleButtonIcon;
     },
 
     /**
-     * @param {MenuState} state Local vuex state (discarded).
-     * @param {Object} getters Local vuex getters.
-     * @returns {(Object|null)} Function returning a section of the menu.
-     */
-    section: (state, getters) => path => {
-        if (path && getters[path[0]]) {
-            const section = idxProvider.idx(getters, path);
+ * Returns the menu section for the given path.
+ * @param {MenuState} state Local state.
+ * @returns {function(Array): (Object|null)} Function returning the section for the given path or null if not found.
+ */
+    section: state => path => {
+        if (path && state[path[0]]) {
+            const section = idxProvider.idx(state, path);
 
             if (section === idxProvider.badPathSymbol) {
                 console.error(`Menu.getters.section: ${idxProvider.badPathSymbol.description} ${path}.`);
@@ -188,158 +189,157 @@ const menuGetters = {
     },
 
     /**
-     * @param {MenuState} state Local vuex state.
-     * @param {string} side Side of the menu.
-     * @param {number} sectionIndex Index inside sections.
-     * @returns {boolean} Whether the section has at least one item.
-     */
+ * Checks whether a menu section contains items.
+ * @param {MenuState} state Local state.
+ * @returns {function(string, number): boolean} Function checking whether the given section on the specified menu side contains items.
+ */
     sectionHasItems: state => (side, sectionIndex) => {
         const section = state?.[side]?.sections?.[sectionIndex];
 
         if (Array.isArray(section)) {
             return section.length > 0;
         }
+
         if (section && Array.isArray(section.elements)) {
             return section.elements.length > 0;
         }
+
         return false;
     },
 
     /**
-     * @param {Object} state Local vuex state.
-     * @param {string} side side of the menu.
-     * @returns {boolean} Whether show description for modules in the menu by side.
-     */
+ * Checks whether the description should be shown for a menu side.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): boolean} Function returning whether the description should be shown for the given menu side.
+ */
     showDescription: state => side => {
         return state[side].showDescription;
     },
 
     /**
-     * @param {MenuState} state Local vuex state (discarded).
-     * @param {Object} getters Local vuex getters.
-     * @param {string} side side of the menu.
-     * @returns {({title: string, idAppendix: string}|null)} Function returning an object including the title and an appendix for the titles id to make it unique; may return null if no title is configured.
-     */
-    titleBySide: (state, getters) => side => {
-        if (side === mainMenu && getters.mainTitle) {
-            return {...getters.mainTitle, idAppendix: side};
+ * Returns the title for a menu side.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): (Object|null)} Function returning the title for the given menu side or null.
+ */
+    titleBySide: state => side => {
+        if (side === "mainMenu" && state.mainMenu.title) {
+            return {...state.mainMenu.title, idAppendix: side};
         }
-        if (side === secondaryMenu && getters.secondaryTitle) {
-            return {...getters.secondaryTitle, idAppendix: side};
+
+        if (side === "secondaryMenu" && state.secondaryMenu.title) {
+            return {...state.secondaryMenu.title, idAppendix: side};
         }
+
         return null;
     },
 
     /**
-     * @param {MenuNavigationState} state Local vuex state.
-     * @param {string} side Menu Side.
-     * @returns {boolean} Whether show Icon for the current component in the menu header by side
-     */
+ * Checks whether the header icon should be shown for a menu side.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): boolean} Function returning whether the header icon should be shown for the given menu side.
+ */
     showHeaderIcon: state => side => {
         return state[side]?.showHeaderIcon;
     },
-
     /**
-     * Returns the url params.
-     * @param {Object} state menu store state.
-     * @param {Object} getters menu store getters.
-     * @returns {string} The url params.
-     */
-    urlParams: (state, getters) => {
+ * Returns the URL parameters for the menu.
+ * @returns {Object} URL parameters for the menu.
+ */
+    urlParams () {
         const params = {
                 main: {
-                    currentComponent: state.mainMenu.currentComponent
+                    currentComponent: this.mainMenu.currentComponent
                 },
                 secondary: {
-                    currentComponent: state.secondaryMenu.currentComponent
+                    currentComponent: this.secondaryMenu.currentComponent
                 }
             },
-            mainAttributes = getters.getComponentAttributes(state.mainMenu.currentComponent),
-            secondaryAttributes = getters.getComponentAttributes(state.secondaryMenu.currentComponent);
+            mainAttributes = this.getComponentAttributes(this.mainMenu.currentComponent),
+            secondaryAttributes = this.getComponentAttributes(this.secondaryMenu.currentComponent);
 
         if (mainAttributes) {
             params.main.attributes = mainAttributes;
         }
+
         if (secondaryAttributes) {
             params.secondary.attributes = secondaryAttributes;
         }
 
         return params;
     },
-
     /**
-     * Returns the attributes of a module.
-     * If a getters `urlParams` exists in the module the attributes are obtained from it,
-     * if none exists all attributes of the state are used.
-     * @param {Object} state state of the app-store.
-     * @param {Object} getters menu store getters.
-     * @param {Object} rootState root state.
-     * @param {Object} rootGetters root getters.
-     * @returns {Object} The component attributes.
-     */
-    getComponentAttributes: (state, getters, rootState, rootGetters) => currentComponent => {
+ * Returns the attributes of the given component.
+ * @param {string} currentComponent The component name.
+ * @returns {Object|undefined} The component attributes, if available.
+ */
+    getComponentAttributes: () => currentComponent => {
         let moduleAttributes;
 
         if (currentComponent !== "root") {
             const moduleName = changeCase.upperFirst(currentComponent);
 
-            moduleAttributes = rootGetters[`Modules/${moduleName}/urlParams`];
+            moduleAttributes = store.getters[`Modules/${moduleName}/urlParams`];
 
             if (typeof moduleAttributes === "undefined") {
-                moduleAttributes = rootState.Modules[moduleName];
+                moduleAttributes = store.state.Modules[moduleName];
             }
         }
 
         return moduleAttributes;
     },
+
     /**
-     * @param {MenuState} state Local vuex state (discarded).
-     * @param {string} side side of the menu.
-     * @returns {return} The requested menu side
-     */
-    menuBySide: (state) => side => {
+ * Returns the menu for the given side.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): Object} Function returning the menu object for the given side.
+ */
+    menuBySide: state => side => {
         return state[side];
     },
 
     /**
-     * @param {MenuState} state Local vuex state.
-     * @returns {boolean} Whether the secondary menu is enabled.
-     */
-    secondaryMenuEnabled: (state, getters) => {
+ * Checks whether the secondary menu is enabled.
+ * @param {MenuState} state Local state.
+ * @returns {boolean} Whether the secondary menu is enabled.
+ */
+    secondaryMenuEnabled: state => {
         const sections = state.secondaryMenu?.sections;
 
         return Array.isArray(sections) &&
-            sections.some((section, index) => {
-                if (getters?.sectionHasItems) {
-                    return getters.sectionHasItems(secondaryMenu, index);
-                }
-
+            sections.some(section => {
                 return (Array.isArray(section) && section.length > 0) ||
                     (section && Array.isArray(section.elements) && section.elements.length > 0);
             });
     },
 
+
     /**
-     * Returns the padding for zooming to extent, depending on the menu state.
-     * The padding is calculated based on the current width of the main and secondary menu, if they are expanded, and an extra padding to ensure that the zoomed extent is not too close to the edge of the map.
-     * @param {MenuState} state Local vuex state.
-     * @returns {Array} The padding for zooming to extent.
-     */
-    zoomToExtentPadding: (state) => {
+ * Returns the padding for zooming to an extent.
+ * The padding is calculated based on the widths of the expanded main and
+ * secondary menus, with additional padding to keep the extent away from the map edges.
+ * @param {MenuState} state Local state.
+ * @returns {Array} Padding values used when zooming to an extent.
+ */
+
+    zoomToExtentPadding: state => {
         const mainOffset = state.mainMenu.expanded ? state.currentMainMenuOffsetWidth : 0,
             secondaryOffset = state.secondaryMenu.expanded ? state.currentSecondaryMenuOffsetWidth : 0,
             extraPadding = 20;
 
-        return [extraPadding, secondaryOffset + extraPadding, extraPadding, mainOffset + extraPadding];
+        return [
+            extraPadding,
+            secondaryOffset + extraPadding,
+            extraPadding,
+            mainOffset + extraPadding
+        ];
     },
+
     /**
-     * Returns the sections by side.
-     * @param {MenuState} state Local vuex state.
-     * @returns {Array} the sections by side
-     */
-    sectionsBySide: (state) => side => {
+ * Returns the menu sections for the given side.
+ * @param {MenuState} state Local state.
+ * @returns {function(string): Array} Function returning the menu sections for the given side.
+ */
+    sectionsBySide: state => side => {
         return state[side].sections;
     }
 };
-
-export default menuGetters;

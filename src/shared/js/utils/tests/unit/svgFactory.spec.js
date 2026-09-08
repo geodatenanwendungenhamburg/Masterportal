@@ -115,10 +115,10 @@ describe("src/utils/svgFactory.js", () => {
                     polygonStrokeWidth: 1,
                     polygonFillHatch: true
                 },
-                spy = sinon.spy(StylePolygon.prototype, "getPolygonFillHatchLegendDataUrl");
+                stub = sinon.stub(StylePolygon.prototype, "getPolygonFillHatchLegendDataUrl");
 
             svgFactory.createPolygon(style);
-            expect(spy.calledOnce).to.be.true;
+            expect(stub.calledOnce).to.be.true;
         });
     });
     describe("createLine", () => {

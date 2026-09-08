@@ -41,6 +41,8 @@ import TableComponent from "@shared/modules/table/components/TableComponent.vue"
 import thousandsSeparator from "@shared/js/utils/thousandsSeparator.js";
 import warnMissingSpecifics from "../js/warnMissingSpecifics.js";
 import WFS from "ol/format/WFS.js";
+import {mapActions as mapPiniaActions} from "pinia";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 const filterMap = {
     "Or": "OR",
@@ -646,6 +648,7 @@ export default {
             "setIsFeatureLoaded"
         ]),
         ...mapActions("Maps", ["addNewLayerIfNotExists"]),
+        ...mapPiniaActions(useMenuStore, ["changeCurrentComponent"]),
         thousandsSeparator,
 
         /**

@@ -1,7 +1,9 @@
 <script>
-import {mapActions, mapGetters} from "vuex";
+import {mapGetters} from "vuex";
+import {mapActions, mapState} from "pinia";
 import visibilityChecker from "@shared/js/utils/visibilityChecker.js";
 import LightButton from "@shared/modules/buttons/components/LightButton.vue";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu} from "@shared/js/utils/constants.js";
 
 /**
@@ -53,7 +55,7 @@ export default {
     computed: {
         ...mapGetters(["deviceMode", "portalConfig"]),
         ...mapGetters("Maps", ["mode"]),
-        ...mapGetters("Menu", [
+        ...mapState(useMenuStore, [
             "mainMenu",
             "secondaryMenu",
             "showDescription",
@@ -184,7 +186,7 @@ export default {
         }
     },
     methods: {
-        ...mapActions("Menu", ["clickedMenuElement", "resetMenu", "changeCurrentComponent", "toggleMenu"]),
+        ...mapActions(useMenuStore, ["clickedMenuElement", "resetMenu", "changeCurrentComponent", "toggleMenu"]),
 
         /**
          * Generic helper to check visibility of layers.

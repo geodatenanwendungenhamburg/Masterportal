@@ -2,6 +2,8 @@
 import {mapGetters, mapMutations} from "vuex";
 import SearchBarResultListGeneral from "./SearchBarResultListGeneral.vue";
 import SearchBarResultListTopicTree from "./SearchBarResultListTopicTree.vue";
+import {mapState} from "pinia";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 /**
  * Searchbar result list to show the categorized overview or single search results.
@@ -38,7 +40,7 @@ export default {
             "currentSide",
             "addLayerButtonSearchActive"
         ]),
-        ...mapGetters("Menu", [
+        ...mapState(useMenuStore, [
             "currentComponent"
         ]),
 
@@ -47,11 +49,13 @@ export default {
          * @returns {Object[]} The result items.
          */
         resultItems () {
-            if (this.currentComponent(this.currentSide).type === "layerSelection") {
-                return this.limitedSortedSearchResults?.currentShowAllList;
+            const items = this.limitedSortedSearchResults?.currentShowAllList ?? [];
+
+            if (this.addLayerButtonSearchActive) {
+                return items;
             }
 
-            return this.limitedSortedSearchResults?.currentShowAllList.filter(item => this.currentAvailableCategories.startsWith(item.category));
+            return items.filter(item => this.currentAvailableCategories?.startsWith(item.category));
         },
 
         /**

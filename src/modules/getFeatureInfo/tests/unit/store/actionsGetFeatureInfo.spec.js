@@ -5,6 +5,7 @@ import VectorSource from "ol/source/Vector.js";
 import actions from "@modules/getFeatureInfo/store/actionsGetFeatureInfo.js";
 import layerCollection from "@core/layers/js/layerCollection.js";
 import addons from "@plugins/addons.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import {secondaryMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/getFeatureInfo/store/actionsGetFeatureInfo.js", () => {
@@ -12,11 +13,13 @@ describe("src/modules/getFeatureInfo/store/actionsGetFeatureInfo.js", () => {
         rootGetters,
         dispatch,
         commit,
+        menuStore,
         addEventListenerSpy,
         clickPixel,
         consoleWarnSpy;
 
     beforeEach(() => {
+        ({menuStore} = initTestPinia());
         addEventListenerSpy = sinon.spy();
         clickPixel = [300, 400];
         mapCollection.clear();
@@ -266,28 +269,39 @@ describe("src/modules/getFeatureInfo/store/actionsGetFeatureInfo.js", () => {
                 },
                 componentName = "GetFeatureInfo";
 
-            getters.menuSide = secondaryMenu;
+            sinon.stub(menuStore, "handleModulesConfiguredMultipleTimes");
+            getters.menuSide = "secondaryMenu";
+            const activateSpy = sinon.spy(menuStore, "activateCurrentComponent"),
+                updateSpy = sinon.spy(menuStore, "updateComponentState");
 
             actions.restoreGFI({getters, commit, dispatch}, {attributes, componentName, clickCoordinates, clickPixel});
+            expect(activateSpy.calledOnceWithExactly({
+                currentComponent: {type: getters.type},
+                type: componentName,
+                side: getters.menuSide
+            })).to.be.true;
+
+            expect(updateSpy.calledOnceWithExactly({
+                type: componentName,
+                attributes
+            })).to.be.true;
             expect(commit.firstCall.args[0]).to.equal("Maps/setClickCoordinate");
             expect(commit.firstCall.args[1]).to.be.deep.equals(clickCoordinates);
             expect(commit.secondCall.args[0]).to.equal("Maps/setClickPixel");
             expect(commit.secondCall.args[1]).to.be.deep.equals(clickPixel);
             expect(commit.thirdCall.args[0]).to.equal("setClickCoordinates");
             expect(commit.thirdCall.args[1]).to.be.deep.equals(clickCoordinates);
-            expect(dispatch.calledThrice).to.be.true;
+            expect(dispatch.calledOnce).to.be.true;
             expect(dispatch.firstCall.args[0]).to.equal("Modules/GetFeatureInfo/collectGfiFeatures");
             expect(dispatch.firstCall.args[1]).to.be.null;
-            expect(dispatch.secondCall.args[0]).to.equal("Menu/activateCurrentComponent");
-            expect(dispatch.secondCall.args[1]).to.be.deep.equals({currentComponent: {type: getters.type}, componentName, side: getters.menuSide});
-            expect(dispatch.thirdCall.args[0]).to.equal("Menu/updateComponentState");
-            expect(dispatch.thirdCall.args[1]).to.be.deep.equals({type: componentName, attributes});
         });
     });
     describe("collectGfiFeatures", () => {
         let gfiFeaturesAtPixelStub;
 
         beforeEach(() => {
+            menuStore.secondaryMenu.expanded = true;
+            menuStore.secondaryMenu.navigation.currentComponent = {type: "getFeatureInfo"};
             gfiFeaturesAtPixelStub = sinon.stub().returns([]);
             getters = {
                 gfiFeaturesAtPixel: gfiFeaturesAtPixelStub,
@@ -302,9 +316,7 @@ describe("src/modules/getFeatureInfo/store/actionsGetFeatureInfo.js", () => {
                 "Maps/mode": "2D",
                 layerConfigById: () => ({zIndex: 0}),
                 visibleSubjectDataLayerConfigs: [],
-                visibleBaselayerConfigs: [],
-                "Menu/expanded": sinon.stub().returns(true),
-                "Menu/currentComponent": sinon.stub().returns({type: "getFeatureInfo"})
+                visibleBaselayerConfigs: []
             };
             sinon.stub(layerCollection, "getLayerById");
         });
@@ -344,20 +356,30 @@ describe("src/modules/getFeatureInfo/store/actionsGetFeatureInfo.js", () => {
         it("switches to previous component but does not close menu if it was expanded before", async () => {
             getters.menuExpandedBeforeGfi = true;
 
+            menuStore.secondaryMenu.expanded = true;
+            menuStore.secondaryMenu.navigation.currentComponent = {type: "getFeatureInfo"};
+
+            const switchSpy = sinon.spy(menuStore, "switchToPreviousComponent");
+
             await actions.collectGfiFeatures({getters, commit, dispatch, rootGetters});
 
-            expect(commit.calledWith("Menu/switchToPreviousComponent", getters.menuSide, {root: true})).to.be.true;
-            expect(commit.calledWith("Menu/setExpandedBySide")).to.be.false;
+            expect(switchSpy.calledWith(getters.menuSide)).to.be.true;
+            expect(menuStore.secondaryMenu.expanded).to.be.true;
             expect(commit.calledWith("setMenuExpandedBeforeGfi", null)).to.be.true;
         });
 
         it("switches to previous component and closes menu if it was not expanded before", async () => {
             getters.menuExpandedBeforeGfi = false;
 
+            menuStore.secondaryMenu.expanded = true;
+            menuStore.secondaryMenu.navigation.currentComponent = {type: "getFeatureInfo"};
+
+            const switchSpy = sinon.spy(menuStore, "switchToPreviousComponent");
+
             await actions.collectGfiFeatures({getters, commit, dispatch, rootGetters});
 
-            expect(commit.calledWith("Menu/switchToPreviousComponent", getters.menuSide, {root: true})).to.be.true;
-            expect(commit.calledWith("Menu/setExpandedBySide", {expanded: false, side: getters.menuSide}, {root: true})).to.be.true;
+            expect(switchSpy.calledWith(getters.menuSide)).to.be.true;
+            expect(menuStore.secondaryMenu.expanded).to.be.false;
             expect(commit.calledWith("setMenuExpandedBeforeGfi", null)).to.be.true;
         });
 

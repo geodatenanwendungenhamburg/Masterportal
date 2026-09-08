@@ -2,6 +2,7 @@ import {expect} from "chai";
 import Feature from "ol/Feature.js";
 import Polygon from "ol/geom/Polygon.js";
 import sinon from "sinon";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 import actions from "@core/maps/store/actionsMapsMarker.js";
 import mapMarker from "@core/maps/js/mapMarker.js";
@@ -23,6 +24,7 @@ describe("src/core/maps/store/actionsMapsMarker.js", () => {
         state;
 
     beforeEach(() => {
+        initTestPinia();
         dispatch = sinon.spy();
         commit = sinon.spy();
 

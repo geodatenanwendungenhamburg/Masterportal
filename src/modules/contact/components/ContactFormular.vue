@@ -5,6 +5,8 @@ import FlatButton from "@shared/modules/buttons/components/FlatButton.vue";
 import IconButton from "@shared/modules/buttons/components/IconButton.vue";
 import FileUpload from "@shared/modules/inputs/components/FileUpload.vue";
 import AccordionItem from "@shared/modules/accordion/components/AccordionItem.vue";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
+import {mapActions as mapPiniaActions, mapState} from "pinia";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 /**
@@ -54,7 +56,7 @@ export default {
             "configuredFileExtensions",
             "infoMessage"
         ]),
-        ...mapGetters("Menu", [
+        ...mapState(useMenuStore, [
             "mainMenu",
             "secondaryMenu"
         ]),
@@ -92,7 +94,7 @@ export default {
         ]),
         ...mapActions("Modules/Contact", ["send", "importFile"]),
         ...mapActions("Alerting", ["addSingleAlert"]),
-        ...mapMutations("Menu", [
+        ...mapPiniaActions(useMenuStore, [
             "setNavigationHistoryBySide"
         ]),
         onInputChange (e) {

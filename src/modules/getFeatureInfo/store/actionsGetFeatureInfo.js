@@ -10,6 +10,7 @@ import get3DHighlightColor from "@shared/js/utils/get3DHighlightColor.js";
 import applyTileStyle from "@shared/js/utils/applyTileStyle.js";
 import remove3DFeatureHighlight from "@shared/js/utils/remove3DFeatureHighlight.js";
 import {waitForFeatureReady, waitForRenderComplete, getClickPixel} from "@shared/js/utils/sceneRenderUtils.js";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 /**
  * The actions for the getFeatureInfo.
@@ -108,7 +109,7 @@ export default {
         }
 
         if (getters.menuExpandedBeforeGfi === null) {
-            commit("setMenuExpandedBeforeGfi", rootGetters["Menu/expanded"](getters.menuSide));
+            commit("setMenuExpandedBeforeGfi", useMenuStore().expanded(getters.menuSide));
         }
 
         const windowState = {};
@@ -186,17 +187,17 @@ export default {
                 else {
                     commit("setGfiFeatures", null);
 
-                    const currentComponent = rootGetters["Menu/currentComponent"](getters.menuSide),
+                    const currentComponent = useMenuStore().currentComponent(getters.menuSide),
                         isGfiActive = currentComponent?.type === "getFeatureInfo";
 
                     if (!isGfiActive) {
                         return;
                     }
 
-                    commit("Menu/switchToPreviousComponent", getters.menuSide, {root: true});
+                    useMenuStore().switchToPreviousComponent(getters.menuSide);
 
                     if (!getters.menuExpandedBeforeGfi) {
-                        commit("Menu/setExpandedBySide", {expanded: false, side: getters.menuSide}, {root: true});
+                        useMenuStore()[getters.menuSide].expanded = false;
                     }
 
                     commit("setMenuExpandedBeforeGfi", null);
@@ -368,7 +369,7 @@ export default {
         commit("Maps/setClickPixel", clickPixel, {root: true});
         commit("setClickCoordinates", clickCoordinates);
         dispatch("Modules/GetFeatureInfo/collectGfiFeatures", null, {root: true});
-        dispatch("Menu/activateCurrentComponent", {currentComponent: {type: getters.type}, componentName, side: getters.menuSide}, {root: true});
-        dispatch("Menu/updateComponentState", {type: componentName, attributes}, {root: true});
+        useMenuStore().activateCurrentComponent({currentComponent: {type: getters.type}, type: componentName, side: getters.menuSide});
+        useMenuStore().updateComponentState({type: componentName, attributes});
     }
 };

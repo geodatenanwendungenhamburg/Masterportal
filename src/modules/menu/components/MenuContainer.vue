@@ -1,5 +1,7 @@
 <script>
-import {mapActions, mapGetters, mapMutations} from "vuex";
+import {mapGetters, mapMutations} from "vuex";
+import {mapActions, mapState} from "pinia";
+import {useMenuStore} from "../menu-store/menuStore.js";
 import MenuContainerBody from "./MenuContainerBody.vue";
 import ResizeHandle from "@shared/modules/resize/components/ResizeHandle.vue";
 import MenuContainerBodyRootLogo from "./MenuContainerBodyRootLogo.vue";
@@ -36,14 +38,13 @@ export default {
             "uiStyle"
         ]),
         ...mapGetters("Modules", ["componentMap"]),
-        ...mapGetters("Menu", [
+        ...mapState(useMenuStore, [
             "mainMenu",
             "secondaryMenu",
             "currentMenuWidth",
             "mainExpanded",
             "secondaryExpanded",
             "titleBySide",
-            "currentComponent",
             "defaultComponent",
             "secondaryMenuEnabled"
         ]),
@@ -101,10 +102,10 @@ export default {
         isMobile (isMobile) {
             if (isMobile) {
                 this.collapseMenues();
-                this.setCurrentMenuWidth({side: this.side, width: "100%"});
+                this.setCurrentMenuWidth({type: this.side, attributes: {width: "100%"}});
             }
             else {
-                this.setCurrentMenuWidth({side: this.side, width: "25%"});
+                this.setCurrentMenuWidth({type: this.side, attributes: {width: "25%"}});
             }
         }
     },
@@ -112,21 +113,34 @@ export default {
         this.mergeMenuState({menu: this.menuFromConfig(this.side), side: this.side});
         if (this.isMobile) {
             this.collapseMenues();
-            this.setCurrentMenuWidth({side: this.side, width: "100%"});
+            this.setCurrentMenuWidth({type: this.side, attributes: {width: "100%"}});
         }
     },
     methods: {
-        ...mapMutations("Menu", [
-            "collapseMenues",
-            "mergeMenuState",
-            "setCurrentMenuWidth",
-            "setCurrentMainMenuOffsetWidth",
-            "setCurrentSecondaryMenuWidth",
-            "setCurrentSecondaryMenuOffsetWidth",
-            "setCurrentMainMenuWidth"
-        ]),
+        collapseMenues () {
+            const menuStore = useMenuStore();
+
+            menuStore.mainMenu.expanded = false;
+            menuStore.secondaryMenu.expanded = false;
+        },
+        mergeMenuState ({menu, side}) {
+            Object.assign(useMenuStore()[side], menu);
+        },
+        setCurrentMainMenuOffsetWidth (value) {
+            useMenuStore().currentMainMenuOffsetWidth = value;
+        },
+        setCurrentSecondaryMenuWidth (value) {
+            useMenuStore().currentSecondaryMenuWidth = value;
+        },
+        setCurrentSecondaryMenuOffsetWidth (value) {
+            useMenuStore().currentSecondaryMenuOffsetWidth = value;
+        },
+        setCurrentMainMenuWidth (value) {
+            useMenuStore().currentMainMenuWidth = value;
+        },
         ...mapMutations("Modules/LayerPills", {setLayerPillsHidden: "setHidden"}),
-        ...mapActions("Menu", ["clickedMenuElement", "toggleMenu", "closeMenu"]),
+        ...mapActions(useMenuStore, ["clickedMenuElement", "toggleMenu", "closeMenu", "setCurrentMenuWidth"]),
+
         /**
          * Opens the searchbar module.
          * @returns {void}
@@ -246,11 +260,10 @@ export default {
             :id="'mp-resize-handle-' + side"
             class="mp-menu-container-handle"
             :handle-position="handlePosition"
-            :mutation="setCurrentMenuWidth"
             :min-width="0"
             :max-width="0.95"
             :side="side"
-            @resizing="eventData => onResize(eventData)"
+            @resizing="onResize"
         >
             &#8942;
         </ResizeHandle>

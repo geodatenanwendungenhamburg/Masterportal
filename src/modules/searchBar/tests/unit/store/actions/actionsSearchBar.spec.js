@@ -1,7 +1,8 @@
 import actions from "@modules/searchBar/store/actions/actionsSearchBar.js";
 import {expect} from "chai";
 import sinon from "sinon";
-import {mainMenu} from "@shared/js/utils/constants.js";
+import {createPinia, setActivePinia} from "pinia";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 const {
     startLayerSelectionSearch,
@@ -12,35 +13,43 @@ const {
 
 describe("src/modules/searchBar/store/actions/actionsSearchBar.js", () => {
     let commit,
-        dispatch,
         rootGetters,
         rootState;
 
     beforeEach(() => {
+        setActivePinia(createPinia());
         rootGetters = {};
         rootState = {};
         commit = sinon.spy();
-        dispatch = sinon.spy();
+    });
+    afterEach(() => {
+        sinon.restore();
     });
 
     describe("startLayerSelectionSearch", () => {
         it("it updates the search navigation", () => {
+            const menuStore = useMenuStore();
 
-            startLayerSelectionSearch({dispatch, commit}, mainMenu);
+            sinon.stub(menuStore, "handleModulesConfiguredMultipleTimes");
 
-            expect(dispatch.calledOnce).to.be.true;
-            expect(dispatch.firstCall.args[0]).to.eql("Menu/clickedMenuElement");
-            expect(dispatch.firstCall.args[1]).to.be.deep.eql({name: "common:modules.searchBar.searchResultList", side: mainMenu, type: "searchBar"});
+            startLayerSelectionSearch({commit}, "mainMenu");
 
-            expect(commit.callCount).to.equal(4);
+            expect(commit.calledOnce).to.be.true;
             expect(commit.firstCall.args[0]).to.eql("setShowAllResults");
             expect(commit.firstCall.args[1]).to.be.true;
-            expect(commit.secondCall.args[0]).to.eql("Menu/setCurrentComponent");
-            expect(commit.secondCall.args[1]).to.deep.eql({type: "layerSelection", side: mainMenu, props: []});
-            expect(commit.thirdCall.args[0]).to.eql("Menu/setCurrentComponentPropsName");
-            expect(commit.thirdCall.args[1]).to.deep.eql({side: mainMenu, name: "common:modules.searchBar.searchResults"});
-            expect(commit.args[3][0]).to.equal("Menu/setNavigationHistoryBySide");
-            expect(commit.args[3][1]).to.deep.equal({side: mainMenu, newHistory: [{type: "root", props: []}, {type: "layerSelection", props: {name: "common:modules.layerSelection.addSubject"}}, {type: "layerSelection", props: {name: "common:modules.searchBar.searchResultList"}}]});
+
+            expect(menuStore.mainMenu.currentComponent).to.eql("layerSelection");
+            expect(menuStore.mainMenu.navigation.currentComponent).to.deep.eql({
+                type: "searchBar",
+                props: {
+                    name: "common:modules.searchBar.searchResults"
+                }
+            });
+            expect(menuStore.mainMenu.navigation.history).to.deep.eql([
+                {type: "root", props: []},
+                {type: "layerSelection", props: {name: "common:modules.layerSelection.addSubject"}},
+                {type: "layerSelection", props: {name: "common:modules.searchBar.searchResultList"}}
+            ]);
         });
     });
     describe("checkLayerSelectionSearchConfig", () => {
