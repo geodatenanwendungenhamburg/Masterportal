@@ -82,6 +82,7 @@
 - Statistic Dashboard: Recreating a table or opening it in a modal no longer resets the selected column.
 - Statistic Dashboard: The map stays colored after removing the year shown on the map from the time period; the first selected year is shown instead.
 - ModalItem: The close button is positioned in the upper right corner again.
+- Issue \#1636: BufferAnalysis: Fix error and remove result layer with reset.
 - Issue \#1653: AddWMS: Layers with identical titles in different groups or imported services now have distinct internal IDs, so selecting a layer requests the correct WMS layer.
 - Issue \#1667: Respect map rotation when displaying user moving direction.
 - Issue \#1672: Correct `fitCapabilitiesExtent` matching of WFS feature type names and namespaces and exact WMS names, including comma-separated layer lists and unnamed parent layers.

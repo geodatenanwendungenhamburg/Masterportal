@@ -3,6 +3,8 @@ import {Vector as VectorLayer} from "ol/layer.js";
 import {GeoJSON} from "ol/format.js";
 import Feature from "ol/Feature.js";
 import {BufferOp} from "jsts/org/locationtech/jts/operation/buffer";
+import RelateOp from "jsts/org/locationtech/jts/operation/relate/RelateOp.js";
+import OverlayOp from "jsts/org/locationtech/jts/operation/overlay/OverlayOp.js";
 import {ResultType} from "./enums.js";
 import * as setters from "./settersBufferAnalysis.js";
 import * as initializers from "./initializersBufferAnalysis.js";
@@ -61,21 +63,30 @@ const actions = {
         dispatch("Maps/addLayer", bufferLayer, {root: true});
     },
     /**
+     * Removes a layer from the map based on its OpenLayers unique ID (ol_uid)
+     * @param {module:ol/layer/Vector} layer The layer to be removed.
+     */
+    removeGeneratedLayer ({rootState}, layer) {
+        mapCollection.getMap(rootState.Maps.mode).getLayers().forEach(l => {
+            if (l?.ol_uid === layer.ol_uid) {
+                mapCollection.getMap(rootState.Maps.mode).removeLayer(l);
+            }
+        });
+    },
+    /**
      * Removes generated result layer and buffer layer
      * Also unsets the intersections and result features arrays
      *
      * @return {void}
      */
-    removeGeneratedLayers ({commit, rootState, getters: {bufferLayer}}) {
-
-        commit("setResultLayer", {});
+    removeGeneratedLayers ({commit, dispatch, getters: {bufferLayer, resultLayer}}) {
         if (bufferLayer?.ol_uid) {
-            mapCollection.getMap(rootState.Maps.mode).getLayers().forEach(layer => {
-                if (layer?.ol_uid === bufferLayer.ol_uid) {
-                    mapCollection.getMap(rootState.Maps.mode).removeLayer(layer);
-                }
-            });
+            dispatch("removeGeneratedLayer", bufferLayer);
         }
+        if (resultLayer?.ol_uid) {
+            dispatch("removeGeneratedLayer", resultLayer);
+        }
+        commit("setResultLayer", {});
         commit("setBufferLayer", {});
         commit("setIntersections", []);
         commit("setResultFeatures", []);
@@ -129,7 +140,7 @@ const actions = {
                         return true;
                     }
 
-                    if (sourcePoly?.intersects(targetPoly) && !sameFeature) {
+                    if (sourcePoly && targetPoly && RelateOp.intersects(sourcePoly, targetPoly) && !sameFeature) {
                         dispatch("generateIntersectionPolygon", {
                             properties: targetFeature.getProperties(),
                             sourcePoly,
@@ -161,7 +172,7 @@ const actions = {
      * @returns {void}
      */
     generateIntersectionPolygon ({commit, getters: {resultType}}, {sourcePoly, targetPoly, properties = {}}) {
-        const subsetPoly = resultType === ResultType.WITHIN ? sourcePoly.intersection(targetPoly) : targetPoly.difference(sourcePoly);
+        const subsetPoly = resultType === ResultType.WITHIN ? OverlayOp.intersection(sourcePoly, targetPoly) : OverlayOp.difference(targetPoly, sourcePoly);
 
         subsetPoly.properties = properties;
         commit("addIntersectionPolygon", subsetPoly);
@@ -180,7 +191,7 @@ const actions = {
                 const sourceGeometry = buffer.getGeometry(),
                     sourcePoly = jstsParser.read(sourceGeometry);
 
-                if (sourcePoly.intersects(intersection)) {
+                if (RelateOp.intersects(sourcePoly, intersection)) {
                     dispatch("generateIntersectionPolygon", {properties: intersection.properties, sourcePoly, targetPoly: intersection});
                 }
             });
@@ -223,6 +234,7 @@ const actions = {
             const vectorSource = new VectorSource(),
                 gfiAttributes = selectedTargetLayer.gfiAttributes,
                 resultLayer = new VectorLayer({
+                    name: selectedTargetLayer.name,
                     id: "result_layer",
                     source: vectorSource,
                     style: selectedTargetLayer.style,

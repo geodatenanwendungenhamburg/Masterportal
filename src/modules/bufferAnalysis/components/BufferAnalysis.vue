@@ -115,15 +115,9 @@ export default {
             this.applyValuesFromSavedUrlBuffer();
         });
     },
-    unmounted () {
-        this.removeGeneratedLayers();
-        this.resetModule();
-    },
     methods: {
-        ...mapMutations("Modules/BufferAnalysis", ["setSelectOptions", "setInputBufferRadius", "setTimerId", "setResultType", "setSelectedTargetLayer"]),
-        ...mapActions("Modules/BufferAnalysis", ["applyValuesFromSavedUrlBuffer", "applySelectedSourceLayer", "applyBufferRadius", "applySelectedTargetLayer", "initJSTSParser", "loadSelectOptions", "resetModule", "removeGeneratedLayers"]),
-        ...mapActions("Map", ["toggleLayerVisibility"]),
-
+        ...mapMutations("Modules/BufferAnalysis", ["setSelectOptions", "setInputBufferRadius", "setTimerId", "setResultType"]),
+        ...mapActions("Modules/BufferAnalysis", ["applyValuesFromSavedUrlBuffer", "applySelectedSourceLayer", "applyBufferRadius", "applySelectedTargetLayer", "initJSTSParser", "loadSelectOptions", "resetModule"]),
         /**
          * Sets the focus to the first control
          * @returns {void}
