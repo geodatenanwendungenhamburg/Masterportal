@@ -87,6 +87,8 @@
     - The categories, statistics and region dropdowns are sorted alphabetically and show the selected entries first, which are sorted alphabetically as well. The chips of the selected entries, including the year dropdown, are shown in alphabetical order.
     - A loading spinner is shown while the module code and the initial data are loaded, and an error message if the module cannot be loaded. Requests for multiple layers are now sent in parallel to speed up loading.
 - Changed Node.js support: Minimum supported versions are now Node.js **22.23.4** (LTS) and **24.22.1** (LTS). This update is required to address known security vulnerabilities in older Node.js versions.
+- Shared Component:
+    - TableComponent: allow sorting the data and highlighting rows from outside the component
 
 ### Deprecated
 - WMTS: The `services.json` parameter `transparent` is deprecated and has no effect. Use `transparency` instead.

@@ -271,6 +271,26 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
 
             expect(wrapper.find(".fixed-row").exists()).to.be.true;
         });
+        it("should mark rows whose ids are included in selectedRowIds as selected", async () => {
+            wrapper = createWrapper({
+                data: {
+                    headers: [{name: "foo", index: 0}],
+                    items: [
+                        {id: "row-1", foo: "selected row"},
+                        {id: "row-2", foo: "ordinary row"}
+                    ]
+                },
+                selectedRowIds: ["row-1"]
+            });
+
+            await wrapper.vm.$nextTick();
+
+            const selectedRow = wrapper.findAll("tr").find(row => row.text().includes("selected row")),
+                ordinaryRow = wrapper.findAll("tr").find(row => row.text().includes("ordinary row"));
+
+            expect(selectedRow.classes()).to.include("selected");
+            expect(ordinaryRow.classes()).not.to.include("selected");
+        });
     });
     describe("column visibility", () => {
         it("should render all checkboxes and include them in 'visibleHeaders'", async () => {
@@ -702,6 +722,58 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                 });
                 wrapper.vm.runSorting("foo");
                 expect(wrapper.vm.currentSorting.order).to.be.equal("origin");
+            });
+        });
+        describe("sorting props", () => {
+            it("should use the sorting prop as actualSorting", () => {
+                wrapper = createWrapper({
+                    sorting: {columnName: "foo", order: "asc"}
+                });
+
+                expect(wrapper.vm.actualSorting).to.deep.equal({columnName: "foo", order: "asc"});
+                expect(wrapper.vm.getIconClassByOrder("foo")).to.equal("bi-arrow-up");
+            });
+
+            it("should emit the next sorting without changing currentSorting when sorting is controlled externally", () => {
+                wrapper = createWrapper({
+                    sorting: {columnName: "foo", order: "origin"},
+                    data: {
+                        headers: [{name: "foo", index: 0}],
+                        items: [{foo: "bar"}]
+                    }
+                });
+
+                wrapper.vm.runSorting("foo");
+
+                expect(wrapper.emitted("update:sorting")).to.exist;
+                expect(wrapper.emitted("update:sorting")[wrapper.emitted("update:sorting").length - 1]).to.deep.equal([{columnName: "foo", order: "desc"}]);
+                expect(wrapper.vm.currentSorting).to.deep.equal({columnName: "", order: "origin"});
+            });
+        });
+        describe("manualSorting", () => {
+            const data = {
+                headers: [{name: "foo", index: 0}],
+                items: [{foo: "b"}, {foo: "a"}]
+            };
+
+            it("should sort rows locally when manualSorting is false", () => {
+                wrapper = createWrapper({
+                    data,
+                    sorting: {columnName: "foo", order: "asc"},
+                    manualSorting: false
+                });
+
+                expect(wrapper.vm.editedTable.items.map(item => item.foo)).to.deep.equal(["a", "b"]);
+            });
+
+            it("should preserve the provided row order when manualSorting is true", () => {
+                wrapper = createWrapper({
+                    data,
+                    sorting: {columnName: "foo", order: "asc"},
+                    manualSorting: true
+                });
+
+                expect(wrapper.vm.editedTable.items.map(item => item.foo)).to.deep.equal(["b", "a"]);
             });
         });
         describe("isHeaderVisible", () => {

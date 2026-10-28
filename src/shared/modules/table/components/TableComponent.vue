@@ -47,6 +47,9 @@ import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
  * @vue-prop {String|Number} maxAttributesToShow - limits the amount of attributes shown in the tableComponent, it defaults to 30.
  * @vue-prop {Boolean} runSelectRowOnMount - if set to true, the first row of the table will be selected on mounting of tableComponent. Defaults to true.
  * @vue-prop {Boolean} runSelectOnHover - if set to true, tableComponent emits rowOnHover event on hover over row, only if selectMode is "row".
+ * @vue-prop {Object} sorting - can be used to set the sorting of the table externally (e.g. {columnName: street, order: asc}). [order can be origin, desc or asc]
+ * @vue-prop {Boolean} manualSorting - if set to true, the sorting of the table is handled externally. Setting this to true requires the sorting prop to be set and the update:sorting event to be handled externally.
+ * @vue-prop {Array} selectedRowIds - array of data item ids; rows that match the item.id are styled as selected.
  */
 export default {
     name: "TableComponent",
@@ -203,9 +206,24 @@ export default {
             type: Boolean,
             required: false,
             default: false
+        },
+        sorting: {
+            type: Object,
+            required: false,
+            default: undefined
+        },
+        manualSorting: {
+            type: Boolean,
+            required: false,
+            default: false
+        },
+        selectedRowIds: {
+            type: Array,
+            required: false,
+            default: () => []
         }
     },
-    emits: ["columnSelected", "rowSelected", "setSortedRows", "removeItem", "rowOnHover"],
+    emits: ["columnSelected", "rowSelected", "setSortedRows", "removeItem", "rowOnHover", "update:sorting"],
     data () {
         return {
             currentSorting: {
@@ -249,7 +267,12 @@ export default {
                   items = Object.keys(this.filterObject).length === 0 ? this.data?.items : this.editedTable?.items;
 
             table.headers = this.visibleHeaders;
-            table.items = this.getSortedItems(items, this.currentSorting.columnName, this.currentSorting.order);
+            if (this.manualSorting) {
+                table.items = items;
+            }
+            else {
+                table.items = this.getSortedItems(items, this.actualSorting.columnName, this.actualSorting.order);
+            }
 
             table.items = table.items.map(item => {
                 const newItem = {};
@@ -276,10 +299,13 @@ export default {
             return this.data.items;
         },
         isSorted: function () {
-            return this.currentSorting.order !== "origin";
+            return this.actualSorting.order !== "origin";
         },
         totalRow () {
             return this.getTotalData(this.totalProp, this.editedTable);
+        },
+        actualSorting () {
+            return this.sorting ?? this.currentSorting;
         }
     },
     watch: {
@@ -354,8 +380,8 @@ export default {
                 const filteredRows = this.getFilteredRows(this.filterObject, this.originRows);
 
                 this.originFilteredRows = filteredRows;
-                if (this.isSorted) {
-                    this.editedTable.items = this.getSortedItems(this.originFilteredRows ? this.originFilteredRows : this.editedTable.items, this.currentSorting.columnName, this.currentSorting.order);
+                if (this.isSorted && !this.manualSorting) {
+                    this.editedTable.items = this.getSortedItems(this.originFilteredRows ? this.originFilteredRows : this.editedTable.items, this.actualSorting.columnName, this.actualSorting.order);
                 }
                 else {
                     this.editedTable.items = filteredRows;
@@ -629,13 +655,13 @@ export default {
          * @returns {String} The icon css class for the given order.
          */
         getIconClassByOrder (column) {
-            if (this.currentSorting?.columnName !== column) {
+            if (this.actualSorting?.columnName !== column) {
                 return "bi-arrow-down-up origin-order";
             }
-            if (this.currentSorting.order === "asc") {
+            if (this.actualSorting.order === "asc") {
                 return "bi-arrow-up";
             }
-            if (this.currentSorting.order === "desc") {
+            if (this.actualSorting.order === "desc") {
                 return "bi-arrow-down";
             }
             return "bi-arrow-down-up origin-order";
@@ -666,14 +692,18 @@ export default {
                 order: null
             };
 
-            if (newSorting.columnName === this.currentSorting.columnName) {
-                newSorting.order = this.getNextSortOrder(this.currentSorting.order);
+            if (newSorting.columnName === this.actualSorting.columnName) {
+                newSorting.order = this.getNextSortOrder(this.actualSorting.order);
             }
             else {
                 newSorting.order = this.getNextSortOrder("origin");
             }
 
-            this.currentSorting = newSorting;
+            this.$emit("update:sorting", newSorting);
+
+            if (typeof this.sorting === "undefined") {
+                this.currentSorting = newSorting;
+            }
         },
         /**
          * Returns the edited table data for export. Removes possible id fields from data.
@@ -745,7 +775,11 @@ export default {
                 this.visibleHeadersIndices.push(header.index);
             });
             this.draggableHeader = visibleHeaders;
-            this.currentSorting.order = "origin";
+
+            if (!this.sorting) {
+                this.currentSorting.order = "origin";
+            }
+            this.$emit("update:sorting", {columnName: "", order: "origin"});
 
             if (this.fixedColumn) {
                 this.toggleColumnFix(this.fixedColumn);
@@ -1376,6 +1410,7 @@ export default {
                 <tr
                     v-for="(item, idx) in editedTable.items"
                     :key="idx"
+                    :class="[selectMode === 'row' ? 'selectable' : '', selectedRow === processedRow(item) || selectedRowIds.includes(item.id) ? 'selected' : '']"
                     @click="selectRow(item)"
                     @mouseenter="selectOnHover(item)"
                     @focus="selectOnHover(item)"
@@ -1710,6 +1745,10 @@ table {
 .selected {
     background-color: $primary;
     border-bottom: 1px solid $light_grey_hover;
+
+    td {
+        background-color: $primary !important;
+    }
 }
 
 .total-button {
