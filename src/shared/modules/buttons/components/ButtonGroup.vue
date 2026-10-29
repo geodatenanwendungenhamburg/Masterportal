@@ -13,6 +13,7 @@ import SpinnerItem from "../../../modules/spinner/components/SpinnerItem.vue";
  * @vue-prop {boolean} isGroup is a display-Prop. When false, the buttons will be shown like a toggle between them, when false the buttons are separated more clearly.
  * @vue-prop {string} returnedButtonProperty overrides the button.name that is emitted on button selection, allowing for custom values.
  * @vue-prop {boolean} fullWidth When true, the group fills the parent's width and the buttons share it equally.
+ * @vue-prop {string} label An optional label displayed above the button group.
  */
 export default {
     name: "ButtonGroup",
@@ -57,6 +58,11 @@ export default {
             type: Boolean,
             required: false,
             default: false
+        },
+        label: {
+            type: String,
+            required: false,
+            default: undefined
         }
     },
     data () {
@@ -113,10 +119,16 @@ export default {
 
 </script>
 <template>
-    <div
+    <fieldset
         class="switchRadioButtons mt-0"
         :class="{'full-width': fullWidth}"
     >
+        <legend
+            v-if="label"
+            class="form-label col-form-label-sm"
+        >
+            {{ label }}
+        </legend>
         <div
             :class="isGroup ? 'btn-group' : 'non-group btn-toolbar d-flex align-items-center'"
             role="group"
@@ -163,7 +175,7 @@ export default {
                 </label>
             </div>
         </div>
-    </div>
+    </fieldset>
 </template>
 <style lang="scss" scoped>
 
@@ -235,7 +247,7 @@ export default {
 
 .non-group {
     .btn-check {
-       + label {
+        + label {
             display: block;
             font-size: 0.9rem;
            i {

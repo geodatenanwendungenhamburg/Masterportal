@@ -148,10 +148,10 @@ export default {
         v-if="buttonGroupRegions.length > 1"
         class="mb-4"
     >
-        <h6>{{ $t('common:modules.statisticDashboard.dataSelectionExpanded.level') }}</h6>
         <ButtonGroup
             :buttons="buttonGroupRegions"
             :selected-value="selectedLevel?.levelName"
+            :label="$t('common:modules.statisticDashboard.dataSelectionExpanded.level')"
             full-width
             group="regions"
             @set-selected-button="setSelectedLevelName"
