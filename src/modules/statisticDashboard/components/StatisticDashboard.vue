@@ -12,6 +12,7 @@ import Controls from "./StatisticDashboardControls.vue";
 import {convertColor} from "@shared/js/utils/convertColor.js";
 import dayjs from "dayjs";
 import debounce from "@shared/js/utils/debounce.js";
+import DropdownAutocomplete from "@shared/modules/dropdown/components/DropdownAutocomplete.vue";
 import FeaturesHandler from "../js/handleFeatures.js";
 import FetchDataHandler from "../js/fetchData.js";
 import {GeoJSON} from "ol/format.js";
@@ -25,7 +26,6 @@ import isNumber from "@shared/js/utils/isNumber.js";
 import isObject from "@shared/js/utils/isObject.js";
 import LegendComponent from "./StatisticDashboardLegend.vue";
 import {mapActions, mapGetters, mapMutations} from "vuex";
-import Multiselect from "vue-multiselect";
 import {openSecuredPopup} from "@shared/js/utils/openSecuredPopup.js";
 import Overlay from "ol/Overlay.js";
 import {pointerMove} from "ol/events/condition.js";
@@ -54,10 +54,10 @@ export default {
     name: "StatisticDashboard",
     components: {
         Controls,
+        DropdownAutocomplete,
         GridComponent,
         IconButton,
         LegendComponent,
-        Multiselect,
         SpinnerItem,
         StatisticDashboardDataSelection,
         StatisticDashboardMapSettings,
@@ -1309,17 +1309,26 @@ export default {
         },
         /**
          * Adds the selected region to chart data.
-         * @param {Array} region The selected region.
+         * @param {String[]} regions The selected regions.
          * @returns {void}
          */
-        addSelectedFilteredRegions (region) {
+        addSelectedFilteredRegions (regions) {
+            if (regions.length < this.selectedFilteredRegions.length) {
+                const singleRegion = this.selectedFilteredRegions.filter(item => !regions.includes(item))[0];
+
+                this.removeRegion(singleRegion);
+                return;
+            }
+
             if (this.allFilteredRegions.length > this.barLimit && this.diagramType === "bar") {
                 this.updateChartSize();
             }
 
-            this.selectedFilteredRegions.unshift(region);
-            this.allFilteredRegions = this.allFilteredRegions.filter(item => item !== region);
-            this.allFilteredRegions.unshift(region);
+            const singleRegion = regions.filter(item => !this.selectedFilteredRegions.includes(item))[0];
+
+            this.selectedFilteredRegions.unshift(singleRegion);
+            this.allFilteredRegions = this.allFilteredRegions.filter(item => item !== singleRegion);
+            this.allFilteredRegions.unshift(singleRegion);
             this.numberOfColouredBars = this.selectedFilteredRegions.length;
             this.handleChartData(this.statisticNameOfChart, this.diagramType === "line" ? this.selectedFilteredRegions : this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type);
         },
@@ -2120,40 +2129,16 @@ export default {
                     >
                         {{ $t("common:modules.statisticDashboard.label.area") }}
                     </label>
-                    <Multiselect
-                        id="line-limit-search"
+                    <DropdownAutocomplete
+                        class="mb-2"
+                        :label="$t('common:modules.statisticDashboard.reference.placeholder')"
+                        :items="selectedRegionsValues"
+                        :max-chip-count="3"
+                        multiple
+                        selected-first
                         :model-value="selectedFilteredRegions"
-                        :multiple="true"
-                        :options="selectedRegionsValues"
-                        :searchable="true"
-                        :close-on-select="false"
-                        :clear-on-select="true"
-                        class="col col-12"
-                        :show-labels="false"
-                        :limit="3"
-                        :limit-text="count => count + ' ' + $t('common:modules.statisticDashboard.label.more')"
-                        :allow-empty="false"
-                        :placeholder="$t('common:modules.statisticDashboard.reference.placeholder')"
-                        @select="addSelectedFilteredRegions"
-                        @remove="removeRegion"
-                    >
-                        <template #clear>
-                            <div class="multiselect__clear">
-                                <i class="bi bi-search" />
-                            </div>
-                        </template>
-                        <template #tag="{ option, remove }">
-                            <button
-                                class="multiselect__tag"
-                                :class="option"
-                                @click="remove(option)"
-                                @keypress="remove(option)"
-                            >
-                                {{ option }}
-                                <i class="bi bi-x" />
-                            </button>
-                        </template>
-                    </Multiselect>
+                        @update:model-value="addSelectedFilteredRegions"
+                    />
                 </div>
             </div>
             <div
@@ -2227,8 +2212,6 @@ export default {
         />
     </div>
 </template>
-
-<style src="vue-multiselect/dist/vue-multiselect.css"></style>
 
 <style lang="scss" scoped>
 

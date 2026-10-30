@@ -402,6 +402,17 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
             expect(wrapper.findAllComponents({name: "IconButton"}).length).to.equal(1);
         });
+
+        it("should render a DropdownAutocomplete component", async () => {
+            wrapper = createWrapper();
+
+            await wrapper.setData({
+                showLimitView: true,
+                showChart: true
+            });
+
+            expect(wrapper.findComponent({name: "DropdownAutocomplete"}).exists()).to.be.true;
+        });
     });
 
     describe("computed properties", () => {
@@ -1473,7 +1484,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 wrapper.vm.selectedFilteredRegions = ["aaaa", "bbbb", "ccccc"];
                 wrapper.vm.allFilteredRegions = ["aaaa", "bbbb", "ccccc", "ddddd"];
-                wrapper.vm.addSelectedFilteredRegions("ddddd");
+                wrapper.vm.addSelectedFilteredRegions(["aaaa", "bbbb", "ccccc", "ddddd"]);
                 await wrapper.vm.$nextTick();
 
                 expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["ddddd", "aaaa", "bbbb", "ccccc"]);
