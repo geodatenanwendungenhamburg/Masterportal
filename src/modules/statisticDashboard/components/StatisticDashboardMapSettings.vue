@@ -29,13 +29,13 @@ export default {
 </script>
 
 <template>
-    <div class="map-settings px-2">
-        <h5 class="mb-3 mt-3 map-settings-heading">
+    <div class="map-settings">
+        <h5 class="mb-2">
             {{ $t("common:modules.statisticDashboard.legend.additionalInformation") }}
         </h5>
         <SwitchInput
             id="map-settings-labels"
-            class="mb-2"
+            class="mb-2 ml-3"
             label="common:modules.statisticDashboard.legend.showLabels"
             :aria="$t('common:modules.statisticDashboard.legend.showLabels')"
             :model-value="showLabels"
@@ -43,7 +43,7 @@ export default {
         />
         <SwitchInput
             id="map-settings-tooltips"
-            class="mb-4"
+            class="mb-2 ml-3"
             label="common:modules.statisticDashboard.legend.showTooltips"
             :aria="$t('common:modules.statisticDashboard.legend.showTooltips')"
             :model-value="showTooltips"
@@ -51,11 +51,3 @@ export default {
         />
     </div>
 </template>
-
-<style lang="scss" scoped>
-.map-settings {
-    .map-settings-heading {
-        font-family: $font_family_accent;
-    }
-}
-</style>

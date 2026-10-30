@@ -1,7 +1,78 @@
 import {expect} from "chai";
+import {vi} from "vitest";
 import chartProcessor from "@modules/statisticDashboard/js/chartProcessor.js";
 
+vi.mock("chart.js/auto", () => ({
+    default: class {
+        /**
+         * Stores the given arguments for the assertions.
+         * @param {Object} context The canvas context.
+         * @param {Object} config The chart configuration.
+         * @returns {void}
+         */
+        constructor (context, config) {
+            this.context = context;
+            this.config = config;
+        }
+    }
+}));
+
 describe("src/modules/statisticDashboard/utils/chartProcessor.js", () => {
+    describe("createGroupedBarChart", () => {
+        const canvas = {getContext: () => "context"},
+            colors = [[255, 0, 0, 1], [0, 255, 0, 1]],
+            data = {
+                Male: {Hamburg: {1990: 6}, Bremen: {1990: 5}},
+                Female: {Hamburg: {1990: 4}, Bremen: {1990: 3}}
+            };
+
+        it("should create one dataset per statistic and one label per region", () => {
+            const {config} = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors);
+
+            expect(config.type).to.equal("bar");
+            expect(config.data.labels).to.deep.equal(["Hamburg", "Bremen"]);
+            expect(config.data.datasets.map(dataset => dataset.label)).to.deep.equal(["Male", "Female"]);
+            expect(config.data.datasets.map(dataset => dataset.data)).to.deep.equal([[6, 5], [4, 3]]);
+        });
+        it("should use the given colors per dataset and start again if there are more datasets than colors", () => {
+            const {config} = chartProcessor.createGroupedBarChart("Population", {...data, Other: data.Male}, "vertical", canvas, colors);
+
+            expect(config.data.datasets.map(dataset => dataset.backgroundColor)).to.deep.equal([
+                "rgba(255, 0, 0, 1)",
+                "rgba(0, 255, 0, 1)",
+                "rgba(255, 0, 0, 1)"
+            ]);
+        });
+        it("should set the title with the year of the data", () => {
+            const {config} = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors);
+
+            expect(config.options.plugins.title.text).to.equal("Population 1990");
+        });
+        it("should render vertical bars with the x axis at the bottom", () => {
+            const {config} = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors);
+
+            expect(config.options.indexAxis).to.equal("x");
+            expect(config.options.scales.x.position).to.equal("bottom");
+        });
+        it("should render horizontal bars with the x axis at the top", () => {
+            const {config} = chartProcessor.createGroupedBarChart("Population", data, "horizontal", canvas, colors);
+
+            expect(config.options.indexAxis).to.equal("y");
+            expect(config.options.scales.x.position).to.equal("top");
+        });
+        it("should use undefined for regions without data", () => {
+            const {config} = chartProcessor.createGroupedBarChart("Population", {Male: data.Male, Female: {Hamburg: {1990: 4}}}, "vertical", canvas, colors);
+
+            expect(config.data.datasets[1].data).to.deep.equal([4, undefined]);
+        });
+        it("should create a chart without labels and datasets if no data is given", () => {
+            const {config} = chartProcessor.createGroupedBarChart("Population", {}, "vertical", canvas, colors);
+
+            expect(config.data.labels).to.deep.equal([]);
+            expect(config.data.datasets).to.deep.equal([]);
+            expect(config.options.plugins.title.text).to.equal("Population ");
+        });
+    });
     describe("parsePreparedDataToLineChartFormat", () => {
         it("should return an empty object if given param is not an object", () => {
             expect(chartProcessor.parsePreparedDataToLineChartFormat(null)).to.be.an("object").that.is.empty;
@@ -61,6 +132,24 @@ describe("src/modules/statisticDashboard/utils/chartProcessor.js", () => {
                 expected = [1, 2];
 
             expect(chartProcessor.parsePreparedDataToBarChartFormat(param)).to.be.deep.equal(expected);
+        });
+    });
+    describe("mergeStatisticsForLineChart", () => {
+        it("should return an empty object if no statistics are given", () => {
+            expect(chartProcessor.mergeStatisticsForLineChart({})).to.be.an("object").that.is.empty;
+        });
+        it("should return one entry per statistic and region", () => {
+            const param = {
+                    Male: {Hamburg: {1990: 6}, Bremen: {1990: 5}},
+                    Female: {Hamburg: {1990: 4}}
+                },
+                expected = {
+                    "Male (Hamburg)": {1990: 6},
+                    "Male (Bremen)": {1990: 5},
+                    "Female (Hamburg)": {1990: 4}
+                };
+
+            expect(chartProcessor.mergeStatisticsForLineChart(param)).to.deep.equal(expected);
         });
     });
     describe("getYearFromPreparedData", () => {

@@ -8,7 +8,6 @@ import {and as andFilter, equalTo as equalToFilter, or as orFilter} from "ol/for
 import {CanceledError} from "axios";
 import ChartProcessor from "../js/chartProcessor.js";
 import {colorbrewer} from "../js/colorbrewer.js";
-import Controls from "./StatisticDashboardControls.vue";
 import {convertColor} from "@shared/js/utils/convertColor.js";
 import dayjs from "dayjs";
 import debounce from "@shared/js/utils/debounce.js";
@@ -26,12 +25,12 @@ import isNumber from "@shared/js/utils/isNumber.js";
 import isObject from "@shared/js/utils/isObject.js";
 import LegendComponent from "./StatisticDashboardLegend.vue";
 import {mapActions, mapGetters, mapMutations} from "vuex";
-import {openSecuredPopup} from "@shared/js/utils/openSecuredPopup.js";
 import Overlay from "ol/Overlay.js";
 import {pointerMove} from "ol/events/condition.js";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
 import Select from "ol/interaction/Select.js";
 import SpinnerItem from "@shared/modules/spinner/components/SpinnerItem.vue";
+import StatisticDashboardControls from "./StatisticDashboardControls.vue";
 import StatisticDashboardDataSelection from "./StatisticDashboardDataSelection.vue";
 import StatisticDashboardMapSettings from "./StatisticDashboardMapSettings.vue";
 import TableComponent from "@shared/modules/table/components/TableComponent.vue";
@@ -53,12 +52,12 @@ const filterMap = {
 export default {
     name: "StatisticDashboard",
     components: {
-        Controls,
         DropdownAutocomplete,
         GridComponent,
         IconButton,
         LegendComponent,
         SpinnerItem,
+        StatisticDashboardControls,
         StatisticDashboardDataSelection,
         StatisticDashboardMapSettings,
         TableComponent
@@ -75,7 +74,6 @@ export default {
             showHeader: true,
             sortable: true,
             loadedFilterData: false,
-            loadedReferenceData: false,
             regions: [],
             allRegions: [],
             selectedLevelRegionNameAttribute: [],
@@ -108,7 +106,8 @@ export default {
             overlay: null,
             maxDecimalPlaces: 2,
             showMapLabels: true,
-            showMapTooltips: true
+            showMapTooltips: true,
+            specificOption: "total"
         };
     },
     computed: {
@@ -149,7 +148,8 @@ export default {
             "subtitle",
             "addTotalCount",
             "isFeatureLoaded",
-            "downloadFilename"
+            "downloadFilename",
+            "specificStatisticKeys"
         ]),
         ...mapGetters("Maps", ["projection"]),
 
@@ -186,16 +186,7 @@ export default {
         selectedStatisticsNames () {
             return Object.values(this.selectedStatistics).map(statistic => statistic?.name);
         },
-        /**
-         * Gets the Descriptions of the selected statistics.
-         * @returns {Object[]} The Descriptions.
-         */
-        controlDescription () {
-            if (!this.hasDescription(this.selectedStatistics)) {
-                return [];
-            }
-            return this.setDescriptionsOfSelectedStatistics(this.selectedStatistics);
-        },
+
         /**
          * Checks if the chart should be shown.
          * @returns {Boolean} true if it should shows the chart, false otherwise.
@@ -223,6 +214,25 @@ export default {
          */
         statisticNameOfChart () {
             return typeof this.chosenStatisticName === "string" && this.chosenStatisticName !== "" ? [this.chosenStatisticName] : this.selectedStatisticsNames;
+        },
+
+        /**
+         * Gets the names of the selected specific statistics of the chosen statistic for the chosen specific option.
+         * @returns {String[]} The names, empty if the total statistic is shown.
+         */
+        specificsChartNames () {
+            const statistic = Object.values(this.selectedStatistics).find(({name}) => name === this.chosenStatisticName),
+                  keys = statistic?.specifics?.[this.specificOption] ?? [];
+
+            return keys.filter(key => key in this.selectedStatistics).map(key => this.selectedStatistics[key].name);
+        },
+
+        /**
+         * Checks if the chart is rendered as line chart, which is the case for at least two selected dates.
+         * @returns {Boolean} true for a line chart, false for a bar chart.
+         */
+        isLineChart () {
+            return this.selectedDatesValues.length >= 2;
         }
     },
     watch: {
@@ -306,6 +316,7 @@ export default {
          * @param {String} statisticName - The new value of `chosenStatisticName`.
          */
         chosenStatisticName (statisticName) {
+            this.specificOption = "total";
             this.$nextTick(() => {
                 this.chosenTableData = this.getTableData(this.statisticsData, statisticName);
                 if (!this.statisticsData) {
@@ -405,7 +416,7 @@ export default {
         },
 
         opacity () {
-            this.updateAfterLegendChange();
+            this.updateFeatureStyle(this.selectedColumn, this.selectedReferenceData);
         },
 
         /**
@@ -419,13 +430,13 @@ export default {
 
         stepValues (val, oldVal) {
             if (val?.length !== oldVal?.length || val.some((value, index) => value !== oldVal[index])) {
-                this.updateAfterLegendChange();
+                this.updateFeatureStyle(this.selectedColumn, this.selectedReferenceData);
             }
         },
 
         colorPalette (value, oldValue) {
             if (oldValue.length) {
-                this.updateAfterLegendChange();
+                this.updateFeatureStyle(this.selectedColumn, this.selectedReferenceData);
             }
         },
         chartTableToggle (val) {
@@ -438,7 +449,7 @@ export default {
          * @returns {void}
          */
         showMapLabels () {
-            this.updateAfterLegendChange();
+            this.updateFeatureStyle(this.selectedColumn, this.selectedReferenceData);
         },
         /**
          * Activates or deactivates the hover tooltip on the map.
@@ -502,7 +513,6 @@ export default {
     methods: {
         .../** @type {StatisticDashboardMapMutations} */ (mapMutations)("Modules/StatisticDashboard", [
             "setLegendData",
-            "setDescriptionsOfSelectedStatistics",
             "setChosenStatisticName",
             "setStepValues",
             "setColorPalette",
@@ -526,7 +536,6 @@ export default {
             "setIsFeatureLoaded"
         ]),
         ...mapActions("Maps", ["addNewLayerIfNotExists"]),
-        ...mapActions("Menu", ["changeCurrentComponent"]),
         thousandsSeparator,
 
         /**
@@ -613,18 +622,6 @@ export default {
             elements = Object.entries(csv).map(([area, values]) => [area, ...values]);
 
             onsuccess([csvHeader, csvSubHeader, ...elements]);
-        },
-
-        /**
-         * Performs necessary updates after the user has made changes in legend settings.
-         * @returns {void}
-         */
-        updateAfterLegendChange () {
-            if (this.selectedStatisticsNames?.length) {
-                this.updateFeatureStyle(
-                    this.selectedColumn,
-                    this.selectedReferenceData);
-            }
         },
 
         /**
@@ -830,7 +827,7 @@ export default {
             if (this.classificationMode === "custom") {
                 this.noDataInColumn =
                     FeaturesHandler.getStatisticValuesByDate(this.statisticsData[this.chosenStatisticName], this.selectedColumn).length === 0;
-                this.updateAfterLegendChange();
+                this.updateFeatureStyle(this.selectedColumn, this.selectedReferenceData);
                 return;
             }
 
@@ -975,13 +972,12 @@ export default {
                     this.chartData = this.statisticsData;
                 }
             }
-            this.setIsFeatureLoaded(true);
 
             if (differenceMode) {
                 this.referenceFeatures = {};
             }
             this.prepareData(regions, dates, differenceMode);
-
+            this.setIsFeatureLoaded(true);
         },
 
         /**
@@ -1176,13 +1172,22 @@ export default {
 
             this.showGrid = false;
 
+            if (this.specificsChartNames.length > 0) {
+                const specificsData = this.getSpecificsChartData(preparedData, this.specificsChartNames);
+
+                this.$nextTick(() => {
+                    this.prepareSpecificsChart(specificsData, directionBarChart);
+                });
+                return;
+            }
+
             if (filteredStatistics.length > 1) {
-                this.prepareGridCharts(filteredStatistics, preparedData, directionBarChart, differenceMode, dates.length >= 2 && !differenceMode || dates.length >= 3 || dates.length === 2 && differenceMode === "region");
+                this.prepareGridCharts(filteredStatistics, preparedData, directionBarChart, differenceMode, this.isLineChart);
             }
 
             else if (regions.length >= 1 && preparedData?.[filteredStatistics[0]]) {
                 this.$nextTick(() => {
-                    if (dates.length >= 2 && !differenceMode || dates.length >= 3 || dates.length === 2 && differenceMode === "region") {
+                    if (this.isLineChart) {
                         this.prepareChartData(filteredStatistics[0], preparedData[filteredStatistics[0]], undefined, "line", differenceMode);
                         return;
                     }
@@ -1292,6 +1297,36 @@ export default {
                 }
             }
         },
+
+        /**
+         * Renders all given specific statistics in one chart, as grouped bars for one date or as lines for several dates.
+         * @param {Object} dataByStatistic The prepared data per specific statistic.
+         * @param {String} direction The direction of the bar chart.
+         * @returns {void}
+         */
+        prepareSpecificsChart (dataByStatistic, direction) {
+            const chartContainer = this.$refs.chartContainer,
+                  canvas = document.createElement("canvas"),
+                  asLine = this.isLineChart;
+
+            if (!chartContainer || !dataByStatistic) {
+                return;
+            }
+            if (chartContainer.hasChildNodes()) {
+                chartContainer.childNodes[0].remove();
+            }
+            chartContainer.style.height = "";
+            chartContainer.appendChild(canvas);
+
+            this.showLimitView = false;
+            this.diagramType = asLine ? "line" : "bar";
+            this.currentChart[this.chosenStatisticName] = {
+                chart: asLine
+                    ? ChartProcessor.createLineChart(this.chosenStatisticName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts)
+                    : ChartProcessor.createGroupedBarChart(this.chosenStatisticName, dataByStatistic, direction, canvas, this.colorScheme.lineCharts)
+            };
+        },
+
         /**
          * Limiting the number of data for charts.
          * @param {Object} data The data.
@@ -1413,7 +1448,7 @@ export default {
                 for (let i = 0; i < tmpFlattenedRegions.length; i++) {
                     const nextRegion = tmpFlattenedRegions[i];
 
-                    if (nextRegion.selectedValues.length !== nextRegion.values.length) {
+                    if (!nextRegion.selectedValues.some(selectedValue => selectedValue.title === i18next.t("common:modules.statisticDashboard.button.allAreas"))) {
                         return andFilter(this.getFilterForList(dates, dateAttrName), this.getFilterForList(nextRegion.selectedValues.map(selectedValue => selectedValue.title), nextRegion.attrName[0]));
                     }
                 }
@@ -1762,73 +1797,13 @@ export default {
             this.canvasSize = undefined;
             this.numberOfColouredBars = 3;
         },
-        /**
-         * Checks if at least one description is present in the statistics.
-         * @param {Object} statistics - The selected statistics.
-         * @returns {Boolean} true if a description is present.
-         */
-        hasDescription (statistics) {
-            let isDescriptionAvailable = false;
 
-            Object.values(statistics).forEach(stat => {
-                if (Object.prototype.hasOwnProperty.call(stat, "description")) {
-                    isDescriptionAvailable = true;
-                }
-            });
-            return isDescriptionAvailable;
-        },
-        /**
-         * Sets the title and the content of the descriptions of the selected statistics.
-         * @param {Object} statistics - The selected statistics.
-         * @returns {Object[]} The descriptions.
-         */
-        setDescriptionsOfSelectedStatistics (statistics) {
-            const descriptions = [];
-
-            Object.values(statistics).map(statistic => {
-                return descriptions.push({"title": statistic?.name, "content": statistic?.description !== undefined ? statistic?.description : "Diese Satistik enthält keine Beschreibung."});
-            });
-            return descriptions;
-        },
-        /**
-         * Gets the metadata link.
-         * @returns {String} Empty if no metadata was found - otherwise it returns the url.
-         */
-        getMetadataLink () {
-            if (!isObject(this.selectedLevel)) {
-                return "";
-            }
-            const currentLayer = this.getRawLayerByLayerId(this.selectedLevel.layerId);
-
-            if (!isObject(currentLayer) || !Array.isArray(currentLayer.datasets) || !isObject(currentLayer.datasets[0])
-                || !currentLayer.datasets[0].show_doc_url || typeof currentLayer.datasets[0].md_id === "undefined") {
-                return "";
-            }
-
-            return `${currentLayer.datasets[0].show_doc_url}${currentLayer.datasets[0].md_id}`;
-        },
-        /**
-         * Opens the metadata in a new tab.
-         * @returns {void}
-         */
-        openMetadata () {
-            const metadataUrl = this.getMetadataLink();
-
-            if (!metadataUrl) {
-                return;
-            }
-            openSecuredPopup(metadataUrl, "_blank");
-        },
         /**
          * Initializes the data from selected level.
          * @param {StatisticDashboardLevel} selectedLevel - The selected level object
          * @returns {void}
          */
         async initializeData (selectedLevel) {
-            if (!isObject(selectedLevel)) {
-                return;
-            }
-
             this.setLevelTitle(selectedLevel.levelTitle
                 ?? this.getRawLayerByLayerId(selectedLevel.layerId?.[0])?.datasets?.[0]?.md_name);
 
@@ -1850,7 +1825,6 @@ export default {
             }
 
             this.loadedFilterData = true;
-            this.loadedReferenceData = true;
 
             if (!this.flattenedRegions.length) {
                 this.flattenRegionHierarchy(this.selectedLevelRegionNameAttribute);
@@ -1939,7 +1913,6 @@ export default {
          */
         resetLevel () {
             this.loadedFilterData = false;
-            this.loadedReferenceData = false;
             this.regions = [];
             this.allRegions = [];
             this.dates = [];
@@ -2002,6 +1975,36 @@ export default {
          */
         handleGrid (val) {
             this.showGrid = val;
+        },
+
+        /**
+         * Gets the prepared data of the specific statistics to show together in one chart.
+         * @param {Object} preparedData The prepared data.
+         * @param {Array} specificsChartNames - the names of the specific statistics to include in the chart.
+         * @returns {Object|null} The prepared data per specific statistic or null if the chart shows the chosen statistic itself.
+         */
+        getSpecificsChartData (preparedData, specificsChartNames) {
+            const data = Object.fromEntries(specificsChartNames
+                .filter(name => isObject(preparedData?.[name]))
+                .map(name => [name, preparedData[name]]));
+
+            return Object.keys(data).length ? data : null;
+        },
+
+        /**
+         * Prepares the chart data for the chosen specific option.
+         * @param {String} sign The value of the chosen option, "total" or a specifics tag.
+         * @returns {void}
+         */
+        updateSpecificOption (sign) {
+            this.specificOption = sign;
+            this.handleChartData(
+                this.statisticNameOfChart,
+                this.selectedRegionsValues,
+                this.selectedDatesValues,
+                this.chartData,
+                this.selectedReferenceData?.type
+            );
         }
 
     }
@@ -2009,56 +2012,22 @@ export default {
 </script>
 
 <template lang="html">
-    <div
-        id="modules-statisticDashboard"
-        class="static-dashboard"
-    >
+    <div id="statistic-dashboard">
         <h5 class="mb-3">
             {{ $t(levelTitle ?? subtitle) }}
         </h5>
-        <StatisticDashboardDataSelection
-            class
-            @reset-all="resetAll"
-        />
-        <div class="row justify-content-between">
-            <div class="col-md-12 d-flex align-items-center">
-                <IconButton
-                    v-if="getMetadataLink()"
-                    :aria="$t('common:modules.statisticDashboard.headings.mrhstatisticsTooltip')"
-                    :title="$t('common:modules.statisticDashboard.headings.mrhstatisticsTooltip')"
-                    icon="bi-info-circle"
-                    :interaction="() => openMetadata()"
-                    :class-array="['info', 'btn', 'btn-light', 'btn-sm', 'ms-1', 'mt-0']"
-                />
-            </div>
-        </div>
-        <hr class="mt-3 mb-0">
-        <Controls
-            v-if="loadedReferenceData"
-            :descriptions="controlDescription"
-            class="mb-3"
-            @show-chart-table="toggleChartTable"
-            @set-table-subtitle="setTableSubtitle"
-            @show-charts-in-grid="handleGrid"
-        />
         <div
-            v-else
-            class="statistic-dashboard-loading d-flex flex-column align-items-center my-4"
-        >
-            <SpinnerItem />
-            <span class="mt-2">
-                {{ $t('common:modules.statisticDashboard.loadingData') }}
-            </span>
-        </div>
-
-        <div
-            v-if="!isFeatureLoaded"
+            v-if="!loadedFilterData"
             class="text-center"
         >
             <SpinnerItem />
         </div>
+        <StatisticDashboardDataSelection
+            class="mb-3"
+            @reset-all="resetAll"
+        />
         <div
-            v-if="!statisticsData && isFeatureLoaded"
+            v-if="!areAllFilterSettingsSet"
             class="row justify-content-center my-3"
         >
             <div
@@ -2069,141 +2038,164 @@ export default {
                 {{ $t("common:modules.statisticDashboard.infoTextNoData") }}
             </div>
         </div>
-        <div v-show="showTable">
-            <div
-                v-if="tableData.length === 1 && referenceSubTitle !== ''"
-                class="statistic-name col col-auto mb-3 text-center"
-            >
-                <span>{{ chosenStatisticName }}</span>
-                <span class="text-center">
-                    <span> - {{ $t('common:modules.statisticDashboard.reference.difference') }}</span>
-                    <br>
-                    <span class="statistic-name-subtitle col col-auto">{{ referenceSubTitle }}</span>
-                </span>
-            </div>
-            <TableComponent
-                v-for="(data, index) in chosenTableData"
-                :key="index"
-                :title="tableData.length <= 1 && referenceSubTitle === '' ? chosenStatisticName : ''"
-                :export-data="exportTableData"
-                :export-file-name="downloadFilename"
-                :downloadable="true"
-                :data="data"
-                :fixed-column-with-order="fixedColumn"
-                :fixed-row="fixedRow"
-                :fixed-bottom-data="testFixedData"
-                :total-prop="getTotalProp(addTotalCount, chosenStatisticName)"
-                :select-mode="selectMode"
-                :show-header="showHeader"
-                :dynamic-column-table="true"
-                :font-size="'small'"
-                :sortable="sortable"
-                :enable-settings="true"
-                :max-decimal-places="maxDecimalPlaces"
-                sort-by-numeric-value
-                @set-sorted-rows="setSortedRows"
-                @column-selected="setSelectedColumn"
-            />
-        </div>
         <div
-            v-show="showChart"
-            class="position-relative"
+            v-if="!isFeatureLoaded && areAllFilterSettingsSet"
+            class="statistic-dashboard-loading d-flex flex-column align-items-center my-4"
         >
-            <div
-                v-if="showLimitView"
-                class="filtered-areas"
-            >
-                <div class="row justify-content-center my-3">
-                    <div
-                        class="col col-md-9 d-flex align-items-center justify-content-center mt-2 alert alert-secondary info-text"
-                        role="alert"
-                    >
-                        <i class="bi bi-info-circle me-4" />
-                        {{ $t("common:modules.statisticDashboard.infoText") }}
-                    </div>
+            <SpinnerItem />
+            <span class="mt-2">
+                {{ $t('common:modules.statisticDashboard.loadingData') }}
+            </span>
+        </div>
+        <template v-if="isFeatureLoaded && areAllFilterSettingsSet">
+            <StatisticDashboardControls
+                class="mb-3"
+                :specific-option="specificOption"
+                @show-chart-table="toggleChartTable"
+                @set-table-subtitle="setTableSubtitle"
+                @show-charts-in-grid="handleGrid"
+                @update-specific-option="updateSpecificOption"
+            />
+            <div v-show="showTable">
+                <div
+                    v-if="tableData.length === 1 && referenceSubTitle !== ''"
+                    class="statistic-name col col-auto mb-3 text-center"
+                >
+                    <span>{{ chosenStatisticName }}</span>
+                    <span class="text-center">
+                        <span> - {{ $t('common:modules.statisticDashboard.reference.difference') }}</span>
+                        <br>
+                        <span class="statistic-name-subtitle col col-auto">{{ referenceSubTitle }}</span>
+                    </span>
                 </div>
-                <div class="row justify-content-center mb-4 mx-4">
-                    <label
-                        class="col-form-label-sm"
-                        for="line-limit-search"
-                    >
-                        {{ $t("common:modules.statisticDashboard.label.area") }}
-                    </label>
-                    <DropdownAutocomplete
-                        class="mb-2"
-                        :label="$t('common:modules.statisticDashboard.reference.placeholder')"
-                        :items="selectedRegionsValues"
-                        :max-chip-count="3"
-                        multiple
-                        selected-first
-                        :model-value="selectedFilteredRegions"
-                        @update:model-value="addSelectedFilteredRegions"
-                    />
-                </div>
-            </div>
-            <div
-                v-if="!showGrid"
-                class="position-absolute donwload-icon end-0 mt-2 me-2"
-            >
-                <IconButton
-                    :aria="$t('common:modules.statisticDashboard.downloadDiagram')"
-                    icon="bi bi-download"
-                    :interaction="() => downloadCurrentChart()"
-                    :class-array="['btn-light', 'mb-0']"
+                <TableComponent
+                    v-for="(data, index) in chosenTableData"
+                    :key="index"
+                    :title="tableData.length <= 1 && referenceSubTitle === '' ? chosenStatisticName : ''"
+                    :export-data="exportTableData"
+                    :export-file-name="downloadFilename"
+                    :downloadable="true"
+                    :data="data"
+                    :fixed-column-with-order="fixedColumn"
+                    :fixed-row="fixedRow"
+                    :fixed-bottom-data="testFixedData"
+                    :total-prop="getTotalProp(addTotalCount, chosenStatisticName)"
+                    :select-mode="selectMode"
+                    :show-header="showHeader"
+                    :dynamic-column-table="true"
+                    :font-size="'small'"
+                    :sortable="sortable"
+                    :enable-settings="true"
+                    :max-decimal-places="maxDecimalPlaces"
+                    sort-by-numeric-value
+                    @set-sorted-rows="setSortedRows"
+                    @column-selected="setSelectedColumn"
                 />
             </div>
             <div
-                v-if="!showGrid"
-                ref="chartContainer"
-                class="chart-container"
-            />
-            <GridComponent
-                v-else
-                :charts-count="chartCounts"
-                :titles="selectedStatisticsNames"
-                @show-charts-in-grid="handleGrid"
+                v-show="showChart"
+                class="position-relative"
             >
-                <template
-                    #chartContainers="props"
+                <div
+                    v-if="showLimitView"
+                    class="filtered-areas"
                 >
-                    <div
-                        :id="'chart' + props.chartId"
-                        :ref="'chart' + props.chartId"
+                    <div class="row justify-content-center my-3">
+                        <div
+                            class="col col-md-9 d-flex align-items-center justify-content-center mt-2 alert alert-secondary info-text"
+                            role="alert"
+                        >
+                            <i class="bi bi-info-circle me-4" />
+                            {{ $t("common:modules.statisticDashboard.infoText") }}
+                        </div>
+                    </div>
+                    <div class="row justify-content-center mb-4 mx-4">
+                        <label
+                            class="col-form-label-sm"
+                            for="line-limit-search"
+                        >
+                            {{ $t("common:modules.statisticDashboard.label.area") }}
+                        </label>
+                        <DropdownAutocomplete
+                            class="mb-2"
+                            :label="$t('common:modules.statisticDashboard.reference.placeholder')"
+                            :items="selectedRegionsValues"
+                            :max-chip-count="3"
+                            multiple
+                            selected-first
+                            :model-value="selectedFilteredRegions"
+                            @update:model-value="addSelectedFilteredRegions"
+                        />
+                    </div>
+                </div>
+                <div
+                    v-if="!showGrid"
+                    class="position-absolute donwload-icon end-0 mt-2 me-2"
+                >
+                    <IconButton
+                        :aria="$t('common:modules.statisticDashboard.downloadDiagram')"
+                        icon="bi bi-download"
+                        :interaction="() => downloadCurrentChart()"
+                        :class-array="['btn-light', 'mb-0']"
                     />
-                </template>
-            </GridComponent>
-        </div>
-        <template v-if="showMap && statisticsData">
-            <StatisticDashboardMapSettings
-                v-model:show-labels="showMapLabels"
-                v-model:show-tooltips="showMapTooltips"
-            />
-            <div v-if="classificationMode !== 'custom'">
-                <h5 class="mb-3 mt-3">
-                    {{ $t('common:modules.statisticDashboard.legend.previewLegend') + ' - ' + chosenStatisticName }}
-                </h5>
-                <div class="row mb-2 ms-2">
-                    <div
-                        v-for="legendObj in legendValue"
-                        :key="legendObj.name"
-                        class="row layer"
+                </div>
+                <div
+                    v-if="!showGrid"
+                    ref="chartContainer"
+                    class="chart-container"
+                />
+                <GridComponent
+                    v-else
+                    :charts-count="chartCounts"
+                    :titles="selectedStatisticsNames"
+                    @show-charts-in-grid="handleGrid"
+                >
+                    <template
+                        #chartContainers="props"
                     >
-                        <div class="col">
-                            <img
-                                :alt="legendObj.name"
-                                :src="legendObj.graphic"
-                                class="legend-img col-3 col-xs px-0 py-0 left"
-                            >
-                            <span
-                                class="col col-xs legend-names px-0 ms-1"
-                            >
-                                {{ legendObj.name }}
-                            </span>
+                        <div
+                            :id="'chart' + props.chartId"
+                            :ref="'chart' + props.chartId"
+                        />
+                    </template>
+                </GridComponent>
+            </div>
+            <template v-if="showMap">
+                <StatisticDashboardMapSettings
+                    v-model:show-labels="showMapLabels"
+                    v-model:show-tooltips="showMapTooltips"
+                    class="mb-4"
+                />
+                <div v-if="classificationMode !== 'custom'">
+                    <h5 class="mb-0">
+                        {{ $t('common:modules.statisticDashboard.legend.legend') }}
+                    </h5>
+                    <div class="mb-2">
+                        {{ chosenStatisticName }} - {{ selectedColumn }}
+                    </div>
+                    <div class="row mb-2 ms-2">
+                        <div
+                            v-for="legendObj in legendValue"
+                            :key="legendObj.name"
+                            class="row layer"
+                        >
+                            <div class="col">
+                                <img
+                                    :alt="legendObj.name"
+                                    :src="legendObj.graphic"
+                                    class="legend-img col-3 col-xs px-0 py-0 left"
+                                >
+                                <span
+                                    class="col col-xs legend-names px-0 ms-1"
+                                >
+                                    {{ legendObj.name }}
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            <LegendComponent class="mt-3" />
+                <LegendComponent class="mt-3" />
+            </template>
         </template>
         <div
             id="tooltip"
@@ -2279,15 +2271,6 @@ img {
     font-family: $font_family_accent;
     font-size: $font_size_sm;
     display: block;
-}
-
-.static-dashboard .multiselect__tags {
-    padding-left: 25px;
-}
-.static-dashboard .multiselect__clear {
-    position: absolute;
-    top: 12px;
-    left:20px;
 }
 
 .donwload-icon {

@@ -140,6 +140,8 @@ export default {
             border: none;
             border-bottom: 3px solid $dark_blue;
             font-family: $font_family_accent;
+            color: $secondary;
+            border-bottom-color: $secondary;
             &.nav-link--blue {
                 color: $link-color;
                 border-bottom-color: $link-color;

@@ -179,6 +179,92 @@ function createBarChart (topic, preparedData, direction, canvas, differenceMode,
     return new Chart(chart.getContext("2d"), barChartConfig);
 }
 /**
+ * Creates a bar chart with one dataset per statistic, grouped by region, and returns the reference.
+ * @param {String} topic The topic of the chart.
+ * @param {Object} dataByStatistic The prepared data per statistic, in the format {statistic: {region: {date: value}}}.
+ * @param {String} direction The direction to render the bars.
+ * @param {HTMLElement} canvas The canvas to render the chart on.
+ * @param {Object[]} [colors] The colors of the datasets.
+ * @returns {Chart} The chart.
+ */
+function createGroupedBarChart (topic, dataByStatistic, direction, canvas, colors) {
+    const allColors = colors !== undefined ? colors : Object.values(getCssColorMap()),
+        firstData = Object.values(dataByStatistic)[0],
+        regions = isObject(firstData) ? Object.keys(firstData) : [],
+        datasets = Object.entries(dataByStatistic).map(([statistic, data], idx) => {
+            const color = convertToRgbaString(allColors[idx % allColors.length]);
+
+            return {
+                label: statistic,
+                data: regions.map(region => Object.values(data[region] ?? {})[0]),
+                borderColor: color,
+                backgroundColor: color
+            };
+        }),
+        year = regions.length ? getYearFromPreparedData(firstData) : "";
+
+    return new Chart(canvas.getContext("2d"), {
+        type: "bar",
+        data: {
+            labels: regions,
+            datasets
+        },
+        options: {
+            indexAxis: direction === "horizontal" ? "y" : "x",
+            responsive: true,
+            maintainAspectRatio: false,
+            aspectRatio: 2,
+            plugins: {
+                legend: {
+                    position: "bottom"
+                },
+                title: {
+                    display: true,
+                    text: topic + " " + year,
+                    font: {
+                        size: 16,
+                        family: "MasterPortalFont Bold",
+                        style: "normal"
+                    },
+                    color: "rgb(0, 0, 0)",
+                    padding: 10
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    position: direction === "horizontal" ? "top" : "bottom",
+                    ticks: {
+                        color: "rgb(0, 0, 0)"
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: "rgb(0, 0, 0)"
+                    }
+                }
+            }
+        }
+    });
+}
+/**
+ * Merges the prepared data of several statistics into one object with a line per statistic and region.
+ * @param {Object} dataByStatistic The prepared data per statistic, in the format {statistic: {region: {date: value}}}.
+ * @returns {Object} The data in the format {"statistic (region)": {date: value}}.
+ */
+function mergeStatisticsForLineChart (dataByStatistic) {
+    const merged = {};
+
+    Object.entries(dataByStatistic).forEach(([statistic, regions]) => {
+        Object.entries(regions).forEach(([region, values]) => {
+            merged[`${statistic} (${region})`] = values;
+        });
+    });
+
+    return merged;
+}
+/**
  * Parses data to line chart format and returns it.
  * @param {Object} preparedData The data.
  * @param {Object[]} colors The colors.
@@ -392,6 +478,8 @@ const simpleChartOptions = {
 export default {
     createLineChart,
     createBarChart,
+    createGroupedBarChart,
+    mergeStatisticsForLineChart,
     setTooltips,
     removeTooltips,
     parsePreparedDataToLineChartFormat,

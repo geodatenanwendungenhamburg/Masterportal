@@ -10,6 +10,8 @@
 ### Added
 - Issue \#1666: Routing: Added optional config-parameters to geographically limit bkg-search, including documentation in config.json.md.
 - ButtonGroup: Added an optional 'label' property to the component.
+- Statistic Dashboard:
+    - Statistics can now be displayed in charts based on configured attributes  (e.g., gender, age).
 
 ### Changed
 - TableComponent: The column filter uses the shared component DropdownAutocomplete instead of vue-multiselect. The values can be searched and the selected values are shown as chips in the column header.

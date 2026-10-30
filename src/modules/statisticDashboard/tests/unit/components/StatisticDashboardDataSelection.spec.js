@@ -48,17 +48,18 @@ describe("StatisticDashboardDataSelection.vue", () => {
     }
 
 
-    it("renders the edit button and is collapsed by default", () => {
+    it("is expanded by default and renders no edit button", () => {
         const wrapper = createWrapper();
 
-        expect(wrapper.vm.isExpanded).toBe(false);
-        expect(wrapper.find("button.btn-text").exists()).toBe(true);
-        expect(wrapper.find("#close-filter-button").isVisible()).toBe(false);
+        expect(wrapper.vm.isExpanded).toBe(true);
+        expect(wrapper.find("button.btn-text").exists()).toBe(false);
+        expect(wrapper.find("#close-filter-button").isVisible()).toBe(true);
     });
 
     it("sets isExpanded to true when the edit button is clicked", async () => {
         const wrapper = createWrapper();
 
+        await wrapper.setData({isExpanded: false});
         await wrapper.find("button.btn-text").trigger("click");
 
         expect(wrapper.vm.isExpanded).toBe(true);
@@ -89,17 +90,21 @@ describe("StatisticDashboardDataSelection.vue", () => {
         expect(wrapper.find("button.btn-text").exists()).toBe(true);
     });
 
-    it("shows the filter badges when all required filters are selected", () => {
+    it("shows the filter badges when all required filters are selected", async () => {
         const wrapper = createWrapper();
+
+        await wrapper.setData({isExpanded: false});
 
         expect(wrapper.findAll(".filter-count-badge")).to.have.lengthOf(4);
         expect(wrapper.find("small").exists()).to.be.false;
     });
 
-    it("shows the info text when the selection is incomplete", () => {
+    it("shows the info text when the selection is incomplete", async () => {
         store.commit("Modules/StatisticDashboard/setSelectedDates", []);
 
         const wrapper = createWrapper();
+
+        await wrapper.setData({isExpanded: false});
 
         expect(wrapper.find("small").exists()).to.be.true;
     });

@@ -1357,6 +1357,8 @@
         "specificsCount": "{{available}} statistics",
         "specificsBadge": "active",
         "specificsEmpty": "The selected statistics cannot be broken down further.",
+        "totalOption": "Total statistics",
+        "viewByPrefix": "View by ",
         "showAll": "show all",
         "showLess": "show less"
       },
@@ -1427,7 +1429,7 @@
         "between": "between {{minimum}} and {{maximum}}",
         "from": "From",
         "nodata": "Visualization of data from multiple statistics on the map is not available.",
-        "legend": "Map legend",
+        "legend": "Legend",
         "additionalInformation": "Additional map information",
         "numberOfClasses": "Number of classes: {{count}}",
         "showTooltips": "Show tooltips on map",

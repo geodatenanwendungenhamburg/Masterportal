@@ -230,6 +230,7 @@ export default {
             :buttons="buttonGroupRegions"
             :selected-value="selectedLevel?.levelName"
             :label="$t('common:modules.statisticDashboard.dataSelectionExpanded.level')"
+            :size="'small'"
             full-width
             group="regions"
             @set-selected-button="setSelectedLevelName"

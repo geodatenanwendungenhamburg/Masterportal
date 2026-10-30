@@ -111,16 +111,6 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
     });
 
     describe("Computed Properties", () => {
-        it("should set isStatisticsSelected to true", () => {
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [store]
-                }
-            });
-
-            expect(wrapper.vm.isStatisticsSelected).to.be.true;
-        });
-
         it("should set referenceSubTitle to true", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {

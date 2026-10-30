@@ -23,10 +23,6 @@ export default {
             "selectedStatistics"
         ]),
 
-        isStatisticsSelected () {
-            return this.selectedDatesValues.length > 0 && this.selectedRegionsValues.length > 0 && Object.keys(this.selectedStatistics)?.length > 1;
-        },
-
         /**
          * Gets if the reference subtitle is defined.
          * @returns {Boolean} true if the reference subtitle is defined, false otherwise.
@@ -124,10 +120,7 @@ export default {
 </script>
 
 <template>
-    <div
-        v-if="isStatisticsSelected"
-        class="container static-name mt-3 mb-3 border-1 border rounded-2 p-3"
-    >
+    <div class="container static-name mb-4 border-1 border rounded-2 p-3">
         <div class="statistic-name d-flex flex-row justify-content-between align-items-center">
             <IconButton
                 class="slider-control btn-light bg-transparent mx-3"

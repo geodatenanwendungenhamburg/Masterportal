@@ -1,4 +1,5 @@
 <script>
+import ButtonGroup from "@shared/modules/buttons/components/ButtonGroup.vue";
 import {mapGetters, mapMutations} from "vuex";
 import NavTab from "@shared/modules/tabs/components/NavTab.vue";
 import StatisticDashboardCarousel from "./StatisticDashboardCarousel.vue";
@@ -6,25 +7,25 @@ import StatisticDashboardCarousel from "./StatisticDashboardCarousel.vue";
 export default {
     name: "StatisticDashboardControls",
     components: {
+        ButtonGroup,
         NavTab,
         StatisticDashboardCarousel
     },
     props: {
-        descriptions: {
-            type: Array,
-            required: false,
-            default: () => []
-        },
         showGrid: {
             type: Boolean,
             required: false,
             default: false
+        },
+        specificOption: {
+            type: String,
+            required: false,
+            default: "total"
         }
     },
-    emits: ["showChartTable", "showChartsInGrid"],
+    emits: ["showChartTable", "showChartsInGrid", "updateSpecificOption"],
     data () {
         return {
-            currentDescriptionIndex: 0,
             tabs: [
                 {id: "tab-table", view: "table", label: "common:modules.statisticDashboard.tabs.table", icon: "bi-table", target: "#table-pane"},
                 {id: "tab-diagram", view: "chart", label: "common:modules.statisticDashboard.tabs.diagram", icon: "bi-bar-chart", target: "#diagram-pane"},
@@ -33,77 +34,83 @@ export default {
         };
     },
     computed: {
-        ...mapGetters("Maps", ["projection"]),
         ...mapGetters("Modules/StatisticDashboard", [
             "chartTableToggle",
             "chosenStatisticName",
             "selectedDates",
             "selectedDatesValues",
+            "selectedLevel",
             "selectedStatistics",
             "selectedReferenceData",
             "selectedRegions",
-            "selectedRegionsValues"
+            "selectedRegionsValues",
+            "selectedSpecificsTags"
         ]),
+
+
         /**
-         * Checks if there is at least one description
-         * @returns {Boolean} True if there is one otherwise false.
+         * Gets the currently chosen statistic.
+         * @returns {Object|undefined} The current statistic or undefined if none is chosen.
          */
-        hasDescription () {
-            if (this.descriptions.length === 0) {
+        currentStatistic () {
+            if (!this.chosenStatisticName) {
+                return undefined;
+            }
+
+            return Object.values(this.selectedStatistics).find(stat => stat.name === this.chosenStatisticName);
+        },
+
+
+        /**
+         * Checks if the currently chosen statistic is broken down.
+         * @returns {Boolean} true if the statistic is broken down, false otherwise.
+         */
+        isStatisticBrokenDown () {
+            if (!this.currentStatistic) {
                 return false;
             }
-            return true;
+
+            return typeof this.currentStatistic.specifics !== "undefined";
         },
-        /**
-         * Gets the title of the current description.
-         * @returns {void}
-         */
-        titleDescription () {
-            return this.descriptions[this.currentDescriptionIndex].title;
-        },
-        /**
-         * Gets the content of the current description.
-         * @returns {void}
-         */
-        contentDescription () {
-            return this.descriptions[this.currentDescriptionIndex].content;
-        },
+
         isStatisticsSelected () {
             return this.selectedDatesValues.length > 0 && this.selectedRegionsValues.length > 0 && Object.keys(this.selectedStatistics)?.length > 1;
         },
         showStatisticnameInChart () {
             return this.isStatisticsSelected && typeof this.chosenStatisticName === "string" && this.chosenStatisticName !== "" && this.chartTableToggle === "chart";
+        },
+
+        /**
+         * Gets the specific options for the current statistic, limited to its active tags.
+         * @returns {Array} An array of specific options including the total option.
+         */
+        specificOptions () {
+            const localesPath = "common:modules.statisticDashboard.dataSelectionExpanded.specificsTag",
+                  activeTags = this.selectedSpecificsTags[this.currentStatistic.key] ?? [],
+                  items = Object.keys(this.currentStatistic.specifics)
+                      .filter(key => activeTags.includes(key))
+                      .map(key => {
+                          return {
+                              value: key,
+                              name: this.$t("common:modules.statisticDashboard.dataSelectionExpanded.viewByPrefix") + this.$t(localesPath, {context: key, defaultValue: key})
+                          };
+                      });
+
+            return [{value: "total", name: this.$t("common:modules.statisticDashboard.dataSelectionExpanded.totalOption")}, ...items];
         }
     },
     methods: {
         ...mapMutations("Modules/StatisticDashboard", [
             "setChosenStatisticName"
         ]),
+
         /**
-         * Sets the description index one higher.
-         * If the index reaches the end of the descriptions,it is set back to the beginning.
+         * Emits the chosen specific option.
+         * @param {String} sign The value of the chosen option, "total" or a specifics tag.
          * @returns {void}
          */
-        nextDescription () {
-            if (this.currentDescriptionIndex < this.descriptions.length - 1) {
-                this.currentDescriptionIndex++;
-            }
-            else {
-                this.currentDescriptionIndex = 0;
-            }
-        },
-        /**
-         * Sets the description index one lower.
-         * If the index reaches the beginning of the descriptions, it is set to the end again.
-         * @returns {void}
-         */
-        prevDescription () {
-            if (this.currentDescriptionIndex > 0) {
-                this.currentDescriptionIndex--;
-            }
-            else {
-                this.currentDescriptionIndex = this.descriptions.length - 1;
-            }
+        setSpecificOption (sign) {
+            this.$emit("updateSpecificOption", sign);
         }
     }
 };
@@ -111,54 +118,36 @@ export default {
 
 <template>
     <div class="align-items-center justify-content-between mb-3 dashboard-controls">
-        <!-- Descriptions -->
-        <div
-            v-if="hasDescription"
-            class="flex-grow-1 pb-1 description"
-        >
-            <div class="hstack gap-1">
-                <button
-                    class="p-2 fs-5 lh-1 border-0 bg-transparent description-icons"
-                    @click="prevDescription"
-                    @keydown="prevDescription"
-                >
-                    <i class="bi bi-chevron-left" />
-                </button>
-                <p class="pe-2 fs-6 description-content">
-                    {{ titleDescription }}<br>{{ contentDescription }}
-                </p>
-                <button
-                    class="p-2 fs-5 lh-1 border-0 bg-transparent description-icons"
-                    @click="nextDescription"
-                    @keydown="nextDescription"
-                >
-                    <i class="bi bi-chevron-right" />
-                </button>
-            </div>
-        </div>
-        <div
-            v-else
-            class="flex-grow-1 pb-1 descriptions-placeholder"
-        >
-            <div
-                class="gap-1 empty"
-            />
-        </div>
         <ul
-            class="nav nav-tabs border-bottom-0 btn-table-diagram"
+            class="nav nav-tabs nav-justified border-bottom-0 fs-5 mb-4"
             role="tablist"
         >
             <NavTab
                 v-for="tab in tabs"
                 :id="tab.id"
                 :key="tab.id"
-                :label="$t(tab.label)"
-                :icon="tab.icon"
                 :active="chartTableToggle === tab.view"
+                :icon="tab.icon"
+                :label="$t(tab.label)"
                 :target="tab.target"
                 @click="$emit('showChartTable', tab.view)"
             />
         </ul>
+        <StatisticDashboardCarousel v-if="!showGrid && chartTableToggle !== 'map'" />
+        <div
+            v-if="isStatisticBrokenDown && showStatisticnameInChart"
+            class="row justify-content-center mb-4"
+        >
+            <ButtonGroup
+                :buttons="specificOptions"
+                :returned-button-property="'value'"
+                :selected-value="specificOption"
+                :size="'small'"
+                full-width
+                group="sign-selection-buttons"
+                @set-selected-button="setSpecificOption"
+            />
+        </div>
         <div
             v-if="showStatisticnameInChart"
             class="back-overview"
@@ -176,85 +165,10 @@ export default {
                 {{ $t('common:modules.statisticDashboard.backToOverview') }}
             </span>
         </div>
-        <StatisticDashboardCarousel v-if="!showGrid && chartTableToggle !== 'map'" />
     </div>
 </template>
 
 <style lang="scss" scoped>
-.dashboard-controls {
-    .description {
-        margin-top: 25px;
-        .description-content {
-            width: 350px;
-        }
-        .description-icons {
-            opacity: 0.5;
-        }
-        .description-icons:hover {
-            opacity: 1;
-        }
-    }
-    .descriptions-placeholder {
-         margin-top: 10px;
-        .empty {
-            width: 350px;
-        }
-    }
-}
-
-.btn-table-diagram {
-    margin-top: 25px;
-}
-
-.difference-button {
-    display: inline-block;
-}
-
-.toolbar-button-icon {
-    font-size: $font_size_sm;
-}
-
-.vertical-divider {
-    border-left: 1px solid $dark_grey;
-    height: 35px;
-}
-
-.dropdown-menu {
-    width: calc(60 * 47vw / 100);
-    --bs-dropdown-zindex: 1100;
-}
-
-.btn-light {
-    background-color: $light_grey;
-    color: $light_grey_inactive_contrast;
-    border-color: $light_grey;
-}
-.btn-light:hover {
-    background-color: $primary;
-    color: $black;
-    border-color: $primary;
-}
-
-.btn {
-    &.activated {
-        background-color: $dark_blue;
-        &:hover {
-            background-color: $primary;
-            color: $black;
-            .badge {
-            background-color: $secondary;
-            color: $white;
-            }
-        }
-    }
-}
-
-.badge {
-    background-color: $primary;
-    color: $black;
-    --bs-badge-padding-y: 0.2rem;
-    --bs-badge-padding-x: 0.7rem;
- }
 
 .back-overview {
     font-size: 12px;

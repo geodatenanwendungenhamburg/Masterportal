@@ -1,24 +1,20 @@
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import {createStore} from "vuex";
+import ButtonGroup from "@shared/modules/buttons/components/ButtonGroup.vue";
+import NavTab from "@shared/modules/tabs/components/NavTab.vue";
+import StatisticDashboardCarousel from "@modules/statisticDashboard/components/StatisticDashboardCarousel.vue";
 import StatisticDashboardControls from "@modules/statisticDashboard/components/StatisticDashboardControls.vue";
 import indexStatisticDashboard from "@modules/statisticDashboard/store/indexStatisticDashboard.js";
 
 
 describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.vue", () => {
-    const descriptions = [{
-            title: "TitleOne",
-            content: "ContentOne"
-        },
-        {
-            title: "TitleTwo",
-            content: "ContentTwo"
-        },
-        {
-            title: "TitleThree",
-            content: "ContentThree"
-        }],
-        showGrid = false;
+    const specificsStatistics = {
+        popTotal: {name: "Population", category: "Category", specifics: {gender: ["popM", "popF"], age: ["popOld"]}},
+        popM: {name: "Male", category: "Category"},
+        popF: {name: "Female", category: "Category"},
+        popOld: {name: "Old", category: "Category"}
+    };
 
     let store;
 
@@ -36,14 +32,43 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
                 Modules: {
                     namespaced: true,
                     modules: {
-                        StatisticDashboard: indexStatisticDashboard
+                        StatisticDashboard: {
+                            ...indexStatisticDashboard,
+                            state: structuredClone(indexStatisticDashboard.state)
+                        }
                     }
                 }
             }});
     });
 
     /**
-     * Sets up two selected statistics and the filters required for their display.
+     * Mounts the component with the test store.
+     * @param {Object} [props] The props of the component.
+     * @returns {Object} The wrapper.
+     */
+    function createWrapper (props = {}) {
+        return shallowMount(StatisticDashboardControls, {
+            props,
+            global: {
+                plugins: [store]
+            }
+        });
+    }
+
+    /**
+     * Shows the chart of the statistic "Population", which has the active specifics tag "gender".
+     * @returns {void}
+     */
+    function showSpecificsChart () {
+        setSelectedStatistics(specificsStatistics);
+        store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+        store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+        store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+    }
+
+    /**
+     * Sets up the selected statistics and the filters required for their display.
+     * @param {Object} [statistics] The statistics of the level.
      * @returns {void}
      */
     function setSelectedStatistics (statistics = {
@@ -65,67 +90,15 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
     describe("Component DOM", () => {
         it("should exist", () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                global: {
-                    plugins: [store]
-                }
-            });
-
-            expect(wrapper.exists()).to.be.true;
-        });
-
-        it("should find no description", () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
-            });
-
-            expect(wrapper.find(".description").exists()).to.be.false;
-        });
-
-        it("should find a description", () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
-            });
-
-            expect(wrapper.find(".description p").text()).to.be.equal("TitleOneContentOne");
-
+            expect(createWrapper().exists()).to.be.true;
         });
 
         it("should not find a back-overview element", () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
-            });
-
-            expect(wrapper.find(".back-overview").exists()).to.be.false;
+            expect(createWrapper().find(".back-overview").exists()).to.be.false;
         });
 
         it("should find a back to overview element", async () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
-            });
+            const wrapper = createWrapper();
 
             wrapper.vm.setChosenStatisticName("name");
             store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
@@ -135,155 +108,162 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             expect(wrapper.find(".back-overview").exists()).to.be.true;
         });
 
-        it("should not find a statistic-name-subtitle element", async () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
-            });
+        it("should emit showChartsInGrid if the back to overview element is clicked", async () => {
+            const wrapper = createWrapper();
 
+            wrapper.vm.setChosenStatisticName("name");
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            setSelectedStatistics();
+            await wrapper.vm.$nextTick();
+            await wrapper.find(".back-overview").trigger("click");
+
+            expect(wrapper.emitted("showChartsInGrid")).to.deep.equal([[true]]);
+        });
+
+        it("should not find a statistic-name-subtitle element", () => {
             store.commit("Modules/StatisticDashboard/setSelectedReferenceData", undefined);
 
-            expect(wrapper.find(".statistic-name-subtitle").exists()).to.be.false;
+            expect(createWrapper().find(".statistic-name-subtitle").exists()).to.be.false;
         });
 
         it("should find a StatisticDashboardCarousel component", () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
-            });
+            const wrapper = createWrapper({showGrid: false});
 
-            expect(wrapper.find(".description p").text()).to.be.equal("TitleOneContentOne");
+            expect(wrapper.findComponent(StatisticDashboardCarousel).exists()).to.be.true;
         });
 
-        it("should not find a StatisticDashboardCarousel component", () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
-            });
+        it("should not find a StatisticDashboardCarousel component if the grid is shown", () => {
+            const wrapper = createWrapper({showGrid: true});
 
-            expect(wrapper.find(".description p").text()).to.be.equal("TitleOneContentOne");
+            expect(wrapper.findComponent(StatisticDashboardCarousel).exists()).to.be.false;
+        });
+
+        it("should not find a StatisticDashboardCarousel component for the map tab", () => {
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
+
+            expect(createWrapper().findComponent(StatisticDashboardCarousel).exists()).to.be.false;
+        });
+
+        it("should find the button group for a statistic with specifics shown as chart", () => {
+            showSpecificsChart();
+
+            expect(createWrapper().findComponent(ButtonGroup).exists()).to.be.true;
+        });
+
+        it("should not find the button group for the table view", () => {
+            showSpecificsChart();
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+
+            expect(createWrapper().findComponent(ButtonGroup).exists()).to.be.false;
+        });
+
+        it("should not find the button group for a statistic without specifics", () => {
+            setSelectedStatistics();
+            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Statistic one");
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+
+            expect(createWrapper().findComponent(ButtonGroup).exists()).to.be.false;
+        });
+
+        it("should emit updateSpecificOption if a button of the button group is selected", () => {
+            showSpecificsChart();
+            const wrapper = createWrapper();
+
+            wrapper.findComponent(ButtonGroup).vm.$emit("set-selected-button", "gender");
+
+            expect(wrapper.emitted("updateSpecificOption")).to.deep.equal([["gender"]]);
         });
     });
 
     describe("Computed Properties", () => {
-        it("should set hasDescription to false", () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
+        describe("currentStatistic", () => {
+            it("should return undefined if no statistic is chosen", () => {
+                setSelectedStatistics(specificsStatistics);
+
+                expect(createWrapper().vm.currentStatistic).to.be.undefined;
             });
 
-            expect(wrapper.vm.hasDescription).to.be.false;
+            it("should return undefined if the chosen statistic is not selected", () => {
+                setSelectedStatistics(specificsStatistics);
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Unknown");
+
+                expect(createWrapper().vm.currentStatistic).to.be.undefined;
+            });
+
+            it("should return the chosen statistic", () => {
+                setSelectedStatistics(specificsStatistics);
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+
+                expect(createWrapper().vm.currentStatistic.key).to.equal("popTotal");
+            });
         });
 
-        it("should set hasDescription to true", () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
+        describe("isStatisticBrokenDown", () => {
+            it("should be false if no statistic is chosen", () => {
+                setSelectedStatistics(specificsStatistics);
+
+                expect(createWrapper().vm.isStatisticBrokenDown).to.be.false;
             });
 
-            expect(wrapper.vm.hasDescription).to.be.true;
+            it("should be false if the chosen statistic has no specifics", () => {
+                setSelectedStatistics(specificsStatistics);
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Male");
+
+                expect(createWrapper().vm.isStatisticBrokenDown).to.be.false;
+            });
+
+            it("should be true if the chosen statistic has specifics", () => {
+                setSelectedStatistics(specificsStatistics);
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+
+                expect(createWrapper().vm.isStatisticBrokenDown).to.be.true;
+            });
         });
 
-        it("should set init description content and title", () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
+        describe("specificOptions", () => {
+            it("should only contain the total option if no tag is active", () => {
+                setSelectedStatistics(specificsStatistics);
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+
+                const options = createWrapper().vm.specificOptions;
+
+                expect(options.map(option => option.value)).to.deep.equal(["total"]);
+                expect(options[0].name).to.equal("common:modules.statisticDashboard.dataSelectionExpanded.totalOption");
             });
 
-            expect(wrapper.vm.contentDescription).to.be.equal("ContentOne");
-            expect(wrapper.vm.titleDescription).to.be.equal("TitleOne");
+            it("should contain the total option and the active tags only", () => {
+                setSelectedStatistics(specificsStatistics);
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+
+                expect(createWrapper().vm.specificOptions.map(option => option.value)).to.deep.equal(["total", "gender"]);
+            });
+
+            it("should ignore active tags of other statistics", () => {
+                setSelectedStatistics(specificsStatistics);
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {other: ["age"]});
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+
+                expect(createWrapper().vm.specificOptions.map(option => option.value)).to.deep.equal(["total"]);
+            });
         });
 
-        it("should set description content and title by the current index", async () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
-            });
-
-            await wrapper.setData({
-                currentDescriptionIndex: 1
-            });
-
-            expect(wrapper.vm.contentDescription).to.be.equal("ContentTwo");
-            expect(wrapper.vm.titleDescription).to.be.equal("TitleTwo");
-        });
-        it("should set showStatisticnameInChart to be false", () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
-            });
+        it("should set showStatisticnameInChart to be false for an empty statistic name", () => {
+            const wrapper = createWrapper();
 
             wrapper.vm.setChosenStatisticName("");
             store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
             expect(wrapper.vm.showStatisticnameInChart).to.be.false;
         });
-        it("should set showStatisticnameInChart to be false", () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
-            });
+        it("should set showStatisticnameInChart to be false for the table view", () => {
+            const wrapper = createWrapper();
 
             wrapper.vm.setChosenStatisticName("name");
             store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
             expect(wrapper.vm.showStatisticnameInChart).to.be.false;
-            wrapper.vm.setChosenStatisticName("");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
-            expect(wrapper.vm.showStatisticnameInChart).to.be.false;
         });
-        it("should set showStatisticnameInChart to be true", async () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                propsData: {
-                    descriptions,
-                    showGrid
-                },
-                global: {
-                    plugins: [store]
-                }
-            });
+        it("should set showStatisticnameInChart to be true", () => {
+            const wrapper = createWrapper();
 
             wrapper.vm.setChosenStatisticName("name");
             store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
@@ -293,119 +273,24 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
     });
 
     describe("Methods", () => {
-        describe("nextDescription", () => {
-            it("should set currentDescriptionIndex always to 0 if only one description is available", () => {
-                const wrapper = shallowMount(StatisticDashboardControls, {
-                    propsData: {
-                        descriptions: [descriptions[0]],
-                        showGrid
-                    },
-                    global: {
-                        plugins: [store]
-                    }
-                });
+        describe("setSpecificOption", () => {
+            it("should emit updateSpecificOption with the given sign", () => {
+                const wrapper = createWrapper();
 
-                wrapper.vm.nextDescription();
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(0);
-                wrapper.vm.nextDescription();
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(0);
+                wrapper.vm.setSpecificOption("age");
 
-            });
-
-            it("should set currentDescriptionIndex in the correct order", () => {
-                const wrapper = shallowMount(StatisticDashboardControls, {
-                    propsData: {
-                        descriptions,
-                        showGrid
-                    },
-                    global: {
-                        plugins: [store]
-                    }
-                });
-
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(0);
-                wrapper.vm.nextDescription();
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(1);
-                wrapper.vm.nextDescription();
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(2);
-                wrapper.vm.nextDescription();
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(0);
-
-            });
-        });
-        describe("prevDescription", () => {
-            it("should set currentDescriptionIndex always to 0 if only one description is available", () => {
-                const wrapper = shallowMount(StatisticDashboardControls, {
-                    propsData: {
-                        descriptions: [descriptions[0]],
-                        showGrid
-                    },
-                    global: {
-                        plugins: [store]
-                    }
-                });
-
-                wrapper.vm.prevDescription();
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(0);
-                wrapper.vm.prevDescription();
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(0);
-
-            });
-
-            it("should set currentDescriptionIndex in the correct order", () => {
-                const wrapper = shallowMount(StatisticDashboardControls, {
-                    propsData: {
-                        descriptions,
-                        showGrid
-                    },
-                    global: {
-                        plugins: [store]
-                    }
-                });
-
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(0);
-                wrapper.vm.prevDescription();
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(2);
-                wrapper.vm.prevDescription();
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(1);
-                wrapper.vm.prevDescription();
-                expect(wrapper.vm.currentDescriptionIndex).to.be.equal(0);
-
+                expect(wrapper.emitted("updateSpecificOption")).to.deep.equal([["age"]]);
             });
         });
     });
 
     describe("User Interaction", () => {
-        it("should set the description index if the user click the left chevron button", async () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                    propsData: {
-                        descriptions,
-                        showGrid
-                    },
-                    global: {
-                        plugins: [store]
-                    }
-                }),
-                chevronLeftButton = wrapper.findAll("button.description-icons").at(0);
+        it("should emit showChartTable with the view of the clicked tab", () => {
+            const wrapper = createWrapper();
 
-            await chevronLeftButton.trigger("click");
-            expect(wrapper.vm.currentDescriptionIndex).to.be.equal(2);
-        });
+            wrapper.findAllComponents(NavTab)[1].vm.$emit("click");
 
-        it("should set the description index if the user click the right chevron button ", async () => {
-            const wrapper = shallowMount(StatisticDashboardControls, {
-                    propsData: {
-                        descriptions,
-                        showGrid
-                    },
-                    global: {
-                        plugins: [store]
-                    }
-                }),
-                chevronRightButton = wrapper.findAll("button.description-icons").at(1);
-
-            await chevronRightButton.trigger("click");
-            expect(wrapper.vm.currentDescriptionIndex).to.be.equal(1);
+            expect(wrapper.emitted("showChartTable")).to.deep.equal([["chart"]]);
         });
     });
 });

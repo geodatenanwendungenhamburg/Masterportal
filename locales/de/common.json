@@ -1360,6 +1360,8 @@
         "specificsCount": "{{available}} Statistiken",
         "specificsBadge": "aktiv",
         "specificsEmpty": "Für die gewählten Statistiken gibt es keine weiteren Aufschlüsselungen.",
+        "totalOption": "Gesamtstatistik",
+        "viewByPrefix": "Ansicht nach ",
         "showAll": "alle anzeigen",
         "showLess": "weniger anzeigen"
       },
@@ -1432,7 +1434,7 @@
         "between": "{{minimum}} bis unter {{maximum}}",
         "from": "Ab",
         "nodata": "Die Visualisierung der Daten von mehreren Statistiken auf der Karte steht nicht zur Verfügung.",
-        "legend": "Kartenlegende",
+        "legend": "Legende",
         "additionalInformation": "Zusätzliche Karteninformationen",
         "numberOfClasses": "Anzahl der Klassen: {{count}}",
         "showTooltips": "Tooltips auf der Karte anzeigen",

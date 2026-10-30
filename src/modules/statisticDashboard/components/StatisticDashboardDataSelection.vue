@@ -13,7 +13,7 @@ export default {
     emits: ["resetAll"],
     data () {
         return {
-            isExpanded: false
+            isExpanded: true
         };
     },
     computed: {

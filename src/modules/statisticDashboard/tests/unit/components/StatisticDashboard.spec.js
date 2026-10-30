@@ -163,6 +163,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         // eslint-disable-next-line no-empty-function
         getOAFFeatureStreamStub = sinon.stub(getOAFFeature, "getOAFFeatureStream").returns((async function* () {})());
         initializeDataStub = sinon.stub(StatisticDashboard.methods, "initializeData");
+        sinon.stub(StatisticDashboard.methods, "handleFilterSettings");
     });
 
     afterEach(() => {
@@ -288,9 +289,15 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         it("The legend component should exist", async () => {
             wrapper = createWrapper();
 
+            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
             store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
-            await wrapper.setData({statisticsData: {"Statistik": {}}});
-
+            await wrapper.setData({
+                statisticsData: {"Statistik": {}}
+            });
+            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
+            await wrapper.vm.$nextTick();
             expect(wrapper.findComponent(LegendComponent).exists()).to.be.true;
         });
 
@@ -303,8 +310,15 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         it("The StatisticDashboardMapSettings component should exist", async () => {
             wrapper = createWrapper();
 
+            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
             store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
-            await wrapper.setData({statisticsData: {"Statistik": {}}});
+            await wrapper.setData({
+                statisticsData: {"Statistik": {}}
+            });
+            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
+            await wrapper.vm.$nextTick();
 
             expect(wrapper.findComponent(StatisticDashboardMapSettings).exists()).to.be.true;
         });
@@ -312,24 +326,33 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         it("should render filter search field if showLimitView is true", async () => {
             wrapper = createWrapper();
 
+            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
             await wrapper.setData({
-                showLimitView: true,
-                showChart: true
+                showLimitView: true
             });
+            await wrapper.vm.$nextTick();
 
             expect(wrapper.find(".filtered-areas").exists()).to.be.true;
         });
         it("should render the loading spinner while the reference data is not loaded", async () => {
             wrapper = createWrapper();
 
-            await wrapper.setData({loadedReferenceData: false});
+            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
+            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", false);
+            await wrapper.vm.$nextTick();
 
             expect(wrapper.find(".statistic-dashboard-loading").exists()).to.be.true;
         });
         it("should not render the loading spinner if the reference data is loaded", async () => {
             wrapper = createWrapper();
 
-            await wrapper.setData({loadedReferenceData: true});
+            await wrapper.setData({loadedFilterData: true});
 
             expect(wrapper.find(".statistic-dashboard-loading").exists()).to.be.false;
         });
@@ -382,14 +405,15 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         });
 
         it("should find a statistic-name-subtitle element", async () => {
-            // eslint-disable-next-line no-shadow
-            const wrapper = shallowMount(StatisticDashboard, {
-                global: {
-                    plugins: [store]
-                }
-            });
+            wrapper = createWrapper();
 
             await wrapper.setData({tableData: [{foo: {}}], referenceSubTitle: "title"});
+            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
+            await wrapper.vm.$nextTick();
 
             expect(wrapper.find(".statistic-name-subtitle").exists()).to.be.true;
         });
@@ -398,6 +422,11 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             wrapper = createWrapper();
 
             await wrapper.setData({showGrid: false});
+            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
             await wrapper.vm.$nextTick();
 
             expect(wrapper.findAllComponents({name: "IconButton"}).length).to.equal(1);
@@ -406,9 +435,13 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         it("should render a DropdownAutocomplete component", async () => {
             wrapper = createWrapper();
 
+            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
+            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
             await wrapper.setData({
-                showLimitView: true,
-                showChart: true
+                showLimitView: true
             });
 
             expect(wrapper.findComponent({name: "DropdownAutocomplete"}).exists()).to.be.true;
@@ -447,8 +480,80 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(wrapper.vm.selectedStatisticsNames).to.deep.equal(["Bevölkerung maennlich", "Bevölkerung weiblich"]);
             });
         });
+        describe("specificsChartNames", () => {
+            beforeEach(() => {
+                setLevel({mappingFilter: {statisticsAttributes: {
+                    popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM", "popF", "popX"]}},
+                    popM: {name: "Male", category: "Pop"},
+                    popF: {name: "Female", category: "Pop"},
+                    popX: {name: "Unselected", category: "Pop"}
+                }}});
+                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM", "popF"]);
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+            });
+
+            it("should return the names of the selected specific statistics for the chosen option", () => {
+                wrapper = createWrapper();
+                wrapper.vm.specificOption = "gender";
+
+                expect(wrapper.vm.specificsChartNames).to.deep.equal(["Male", "Female"]);
+            });
+            it("should return an empty array for the total option", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.specificsChartNames).to.be.an("array").that.is.empty;
+            });
+            it("should return an empty array if the chosen statistic has no such option", () => {
+                wrapper = createWrapper();
+                wrapper.vm.specificOption = "age";
+
+                expect(wrapper.vm.specificsChartNames).to.be.an("array").that.is.empty;
+            });
+            it("should return an empty array if no statistic is chosen", () => {
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "");
+                wrapper = createWrapper();
+                wrapper.vm.specificOption = "gender";
+
+                expect(wrapper.vm.specificsChartNames).to.be.an("array").that.is.empty;
+            });
+        });
+
+        describe("isLineChart", () => {
+            it("should be false for less than two selected dates", () => {
+                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "date1", value: "date1"}]);
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.isLineChart).to.be.false;
+            });
+            it("should be true for two selected dates", () => {
+                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "date1", value: "date1"}, {title: "date2", value: "date2"}]);
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.isLineChart).to.be.true;
+            });
+        });
     });
     describe("watchers", () => {
+        it("should reset the specific option to total if chosenStatisticName is changed", async () => {
+            wrapper = createWrapper();
+            sinon.stub(wrapper.vm, "getTableData");
+            sinon.stub(wrapper.vm, "handleChartData");
+
+            await wrapper.setData({statisticsData: {foo: {}}, specificOption: "gender"});
+            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "foo");
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.vm.specificOption).to.equal("total");
+        });
+
+        it("should not change the specific option if chosenStatisticName is not changed", async () => {
+            wrapper = createWrapper();
+
+            await wrapper.setData({specificOption: "gender"});
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.vm.specificOption).to.equal("gender");
+        });
         it("should not call 'checkFilterSettings' if selectedReferenceData is changed", async () => {
             wrapper = createWrapper();
             const spyCheckFilterSettings = sinon.stub(wrapper.vm, "checkFilterSettings");
@@ -1167,6 +1272,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(prepareGridChartsStub.calledWith(["foo", "bar"], undefined, "vertical", false)).to.be.true;
             });
             it("should call prepareChartData with expected params for line chart", async () => {
+                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "date1", value: "date1"}, {title: "date2", value: "date2"}]);
                 wrapper = createWrapper();
                 const prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
 
@@ -1192,6 +1298,85 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 await wrapper.vm.$nextTick();
 
                 expect(prepareChartDataStub.calledWith("foo", "bar", undefined, "bar", "horizontal")).to.be.true;
+            });
+            it("isLineChart should be true for at least two selected dates and false otherwise", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.isLineChart).to.be.false;
+                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "date1", value: "date1"}]);
+                expect(wrapper.vm.isLineChart).to.be.false;
+                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "date1", value: "date1"}, {title: "date2", value: "date2"}]);
+                expect(wrapper.vm.isLineChart).to.be.true;
+            });
+        });
+        describe("specifics chart", () => {
+            const preparedData = {
+                Population: {Hamburg: {1990: 10}},
+                Male: {Hamburg: {1990: 6}},
+                Female: {Hamburg: {1990: 4}}
+            };
+
+            beforeEach(() => {
+                setLevel({mappingFilter: {statisticsAttributes: {
+                    popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM", "popF"]}},
+                    popM: {name: "Male", category: "Pop"},
+                    popF: {name: "Female", category: "Pop"}
+                }}});
+                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM", "popF"]);
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                wrapper = createWrapper();
+            });
+
+            it("getSpecificsChartData should return the data of the given specific statistics", () => {
+                expect(wrapper.vm.getSpecificsChartData(preparedData, ["Male", "Female"])).to.deep.equal({
+                    Male: preparedData.Male,
+                    Female: preparedData.Female
+                });
+            });
+            it("getSpecificsChartData should return null if no names are given", () => {
+                expect(wrapper.vm.getSpecificsChartData(preparedData, [])).to.be.null;
+            });
+            it("getSpecificsChartData should return null if no data of the specific statistics exists", () => {
+                expect(wrapper.vm.getSpecificsChartData({Population: preparedData.Population}, ["Male", "Female"])).to.be.null;
+                expect(wrapper.vm.getSpecificsChartData(undefined, ["Male", "Female"])).to.be.null;
+            });
+            it("handleChartData should call prepareSpecificsChart instead of prepareChartData for a specific option", async () => {
+                const prepareSpecificsChartStub = sinon.stub(wrapper.vm, "prepareSpecificsChart"),
+                    prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
+
+                wrapper.vm.specificOption = "gender";
+                wrapper.vm.handleChartData(["Population"], ["Hamburg"], ["1990"], preparedData, false);
+                await wrapper.vm.$nextTick();
+
+                expect(prepareSpecificsChartStub.calledOnceWith({Male: preparedData.Male, Female: preparedData.Female}, "vertical")).to.be.true;
+                expect(prepareChartDataStub.notCalled).to.be.true;
+            });
+            it("handleChartData should call prepareChartData for the total option", async () => {
+                const prepareSpecificsChartStub = sinon.stub(wrapper.vm, "prepareSpecificsChart"),
+                    prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
+
+                wrapper.vm.handleChartData(["Population"], ["Hamburg"], ["1990"], preparedData, false);
+                await wrapper.vm.$nextTick();
+
+                expect(prepareChartDataStub.calledOnce).to.be.true;
+                expect(prepareSpecificsChartStub.notCalled).to.be.true;
+            });
+
+            it("prepareSpecificsChart should create no chart without data", () => {
+                const createGroupedBarChartStub = sinon.stub(ChartProcessor, "createGroupedBarChart").returns(null);
+
+                wrapper.vm.prepareSpecificsChart(null, "vertical");
+
+                expect(createGroupedBarChartStub.notCalled).to.be.true;
+            });
+
+            it("updateSpecificOption should set the option and recreate the chart", () => {
+                const handleChartDataStub = sinon.stub(wrapper.vm, "handleChartData");
+
+                wrapper.vm.updateSpecificOption("gender");
+
+                expect(wrapper.vm.specificOption).to.equal("gender");
+                expect(handleChartDataStub.calledOnce).to.be.true;
             });
         });
         describe("prepareChartData", () => {
@@ -1239,35 +1424,6 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.prepareChartData(topic, undefined, undefined, "line");
 
                 expect(wrapper.vm.currentChart).to.deep.equal(expected);
-            });
-        });
-        describe("hasDescription", () => {
-            it("should return true if a description is present", () => {
-                wrapper = createWrapper();
-                const statistics = {statistik: {name: "Statistik1", description: "StatistikTest1"}};
-
-                expect(wrapper.vm.hasDescription(statistics)).to.be.true;
-            });
-            it("should return false if no description is present", () => {
-                wrapper = createWrapper();
-                const statistics = {statistik: {name: "Statistik1"}};
-
-                expect(wrapper.vm.hasDescription(statistics)).to.be.false;
-            });
-            it("should return true if at least one description is present", () => {
-                wrapper = createWrapper();
-                const statistics = {statistik: {name: "Statistik1"}, statitsik2: {name: "Statistik2", description: "StatistikTest2"}};
-
-                expect(wrapper.vm.hasDescription(statistics)).to.be.true;
-            });
-        });
-        describe("setDescriptionsOfSelectedStatistics", () => {
-            it("should return a description with title and content", () => {
-                wrapper = createWrapper();
-                const statistics = {statistik: {name: "Statistik1", description: "StatistikTest1"}},
-                    expected = [{content: "StatistikTest1", title: "Statistik1"}];
-
-                expect(wrapper.vm.setDescriptionsOfSelectedStatistics(statistics)).to.deep.equal(expected);
             });
         });
         describe("formatFilterExpression", () => {

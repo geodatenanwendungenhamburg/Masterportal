@@ -1,6 +1,5 @@
 <script>
-import SpinnerItem from "../../../modules/spinner/components/SpinnerItem.vue";
-
+import SpinnerItem from "@shared/modules/spinner/components/SpinnerItem.vue";
 
 /**
  * Shared component to display an array of buttons.
@@ -25,42 +24,48 @@ export default {
             type: Array,
             required: true
         },
-        group: {
-            type: String,
-            required: true
-        },
-        isLoadSpinnerEnable: {
+        fullWidth: {
             type: Boolean,
             required: false,
             default: false
         },
-        selectedValue: {
+        group: {
             type: String,
-            required: false,
-            default: undefined
-        },
-        subText: {
-            type: Array,
-            required: false,
-            default: undefined
+            required: true
         },
         isGroup: {
             type: Boolean,
             required: false,
             default: true
         },
+        isLoadSpinnerEnable: {
+            type: Boolean,
+            required: false,
+            default: false
+        },
         returnedButtonProperty: {
             type: String,
             required: false,
             default: "name"
         },
-        fullWidth: {
-            type: Boolean,
+        selectedValue: {
+            type: String,
             required: false,
-            default: false
+            default: ""
         },
         label: {
             type: String,
+            required: false,
+            default: undefined
+        },
+        size: {
+            type: String,
+            required: false,
+            default: "medium",
+            validator: (value) => ["small", "medium"].includes(value)
+        },
+        subText: {
+            type: Array,
             required: false,
             default: undefined
         }
@@ -102,7 +107,7 @@ export default {
                 return 0;
             }
 
-            const index = buttons.findIndex((button) => button?.name === precheckedValue);
+            const index = buttons.findIndex((button) => button?.[this.returnedButtonProperty] === precheckedValue);
 
             return index !== -1 ? index : 0;
         },
@@ -148,8 +153,8 @@ export default {
                     :checked="idx === precheckedIndex"
                 >
                 <label
-                    :class="isGroup ? 'btn px-3' : ''"
-                    class="text-nowrap py-2"
+                    class="text-nowrap"
+                    :class="[isGroup ? 'btn px-3' : '', size === 'small' ? 'py-1' : 'py-2']"
                     :for="`btnradio${idx}${button.name}`"
                     role="button"
                     tabindex="0"
