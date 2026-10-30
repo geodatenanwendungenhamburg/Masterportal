@@ -24,7 +24,7 @@
  * @property {Object[]} flattenedRegions - An array in which the region hierarchy is flattened.
  * @property {Object[]} selectedRegions - The selected regions.
  * @property {DropdownItem[]} timeStepsFilter - The available time steps for filtering.
- * @property {Object[]} selectedDates - The selected dates.
+ * @property {DropdownItem[]} selectedDates - The selected dates.
  * @property {String} classificationMode - Method of dividing values into classes: "quantiles" or "equalIntervals".
  * @property {Boolean} allowPositiveNegativeClasses - If classification may contain classes like "from -1 to 1".
  * @property {Number} minNumberOfClasses - Minimum Number of classes selectable when editing the legend.

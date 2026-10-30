@@ -79,6 +79,24 @@ export default {
         },
 
         /**
+         * Gets the single dates of the time steps, without the configured time periods like "last 5 years".
+         * @returns {DropdownItem[]} The single dates.
+         */
+        dateItems () {
+            return this.timeStepsFilter.filter(timeStep => !Array.isArray(timeStep?.value));
+        },
+
+        /**
+         * Gets the configured time periods like "last 5 years" or "all years", the longest period first.
+         * @returns {Array<DropdownItem<unknown[]>>} The time periods, each with a list of dates as value.
+         */
+        datePeriods () {
+            const periods = /** @type {Array<DropdownItem<unknown[]>>} */ (this.timeStepsFilter.filter(timeStep => Array.isArray(timeStep?.value)));
+
+            return periods.sort((a, b) => b.value.length - a.value.length);
+        },
+
+        /**
          * Gets the selected dates sorted alphabetically by their titles for the chips.
          * The dates dropdown itself keeps the chronological order of the time steps.
          * @returns {DropdownItem[]} The sorted selected dates.
@@ -124,6 +142,66 @@ export default {
             "setSelectedStatisticsKeys",
             "updateSelectedCategories"
         ]),
+
+        /**
+         * Gets the single dates belonging to the given time period.
+         * @param {DropdownItem<unknown[]>} period The time period with a list of dates as value.
+         * @returns {DropdownItem[]} The dates of the time period.
+         */
+        getPeriodDates (period) {
+            if (!Array.isArray(period?.value)) {
+                return [];
+            }
+            return this.dateItems.filter(date => period.value.includes(date.value));
+        },
+
+        /**
+         * Counts how many dates of the given time period are selected.
+         * @param {DropdownItem<unknown[]>} period The time period with a list of dates as value.
+         * @returns {Number} The number of selected dates of the time period.
+         */
+        countSelectedPeriodDates (period) {
+            return this.getPeriodDates(period)
+                .filter(date => this.selectedDates.some(selectedDate => selectedDate.value === date.value))
+                .length;
+        },
+
+        /**
+         * Checks whether all dates of the given time period are selected.
+         * @param {DropdownItem<unknown[]>} period The time period with a list of dates as value.
+         * @returns {Boolean} True if the time period has dates and all of them are selected.
+         */
+        isPeriodSelected (period) {
+            const periodDatesCount = this.getPeriodDates(period).length;
+
+            return periodDatesCount > 0 && this.countSelectedPeriodDates(period) === periodDatesCount;
+        },
+
+        /**
+         * Checks whether only some dates of the given time period are selected.
+         * @param {DropdownItem<unknown[]>} period The time period with a list of dates as value.
+         * @returns {Boolean} True if at least one but not all dates of the time period are selected.
+         */
+        isPeriodPartiallySelected (period) {
+            return this.countSelectedPeriodDates(period) > 0 && !this.isPeriodSelected(period);
+        },
+
+        /**
+         * Selects all dates of the given time period or deselects them if all are already selected.
+         * @param {DropdownItem<unknown[]>} period The time period with a list of dates as value.
+         * @returns {void}
+         */
+        togglePeriod (period) {
+            if (this.isPeriodSelected(period)) {
+                this.setSelectedDates(this.selectedDates.filter(selectedDate => !period.value.includes(selectedDate.value)));
+                return;
+            }
+
+            const missingDates = this.getPeriodDates(period)
+                .filter(date => !this.selectedDates.some(selectedDate => selectedDate.value === date.value));
+
+            this.setSelectedDates([...this.selectedDates, ...missingDates]);
+        },
 
         /**
          * Sets the selected statistics from the statistics dropdown.
@@ -221,13 +299,32 @@ export default {
         <DropdownAutocomplete
             class="my-2"
             :label="$t('common:modules.statisticDashboard.label.year')"
-            :items="timeStepsFilter"
+            :items="dateItems"
             return-object
             multiple
             :placeholder="$t('common:modules.statisticDashboard.reference.placeholder')"
             :model-value="selectedDatesSorted"
             @update:model-value="setSelectedDates"
-        />
+        >
+            <template
+                v-if="datePeriods.length"
+                #prepend-item
+            >
+                <v-list-item
+                    v-for="period in datePeriods"
+                    :key="period.title"
+                    :title="period.title"
+                    @click="togglePeriod(period)"
+                >
+                    <template #prepend>
+                        <v-checkbox-btn
+                            :indeterminate="isPeriodPartiallySelected(period)"
+                            :model-value="isPeriodSelected(period)"
+                        />
+                    </template>
+                </v-list-item>
+            </template>
+        </DropdownAutocomplete>
     </BaseCard>
     <div class="d-flex mb-3">
         <i class="mr-3 fs-5bi bi-exclude" />

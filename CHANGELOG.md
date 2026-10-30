@@ -13,6 +13,8 @@
 
 ### Changed
 - TableComponent: The column filter uses the shared component DropdownAutocomplete instead of vue-multiselect. The values can be searched and the selected values are shown as chips in the column header.
+- StatisticDashboard:
+    - The time periods of the year dropdown (e.g. "Last 5 years", "All years") are now entries above the list: selecting one checks all of its years, and selecting these years manually checks it as well.
 
 ### Deprecated
 
@@ -37,7 +39,6 @@
 ## 2026-11-04 v3.28.0
 
 ### Added
-=======
 - Statistic Dashboard: The map view shows the values of the selected statistic on the map.
   Labels and tooltips can be switched on and off.
 - CustomMenuElement: Added HTML sanitation with DOMPurify to prevent XSS vulnerabilities.
@@ -72,6 +73,7 @@
 - StatisticDashboard:
     - The categories, statistics and region dropdowns are sorted alphabetically and show the selected entries first, which are sorted alphabetically as well. The chips of the selected entries, including the year dropdown, are shown in alphabetical order.
     - A loading spinner is shown while the module code and the initial data are loaded, and an error message if the module cannot be loaded. Requests for multiple layers are now sent in parallel to speed up loading.
+- TableComponent: The column filter uses the shared component DropdownAutocomplete instead of vue-multiselect. The values can be searched and the selected values are shown as chips in the column header.
 - Changed Node.js support: Minimum supported versions are now Node.js **22.23.4** (LTS) and **24.22.1** (LTS). This update is required to address known security vulnerabilities in older Node.js versions.
 
 ### Deprecated

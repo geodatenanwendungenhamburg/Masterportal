@@ -160,6 +160,88 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
         });
     });
 
+    describe("date periods", () => {
+        const date2020 = {value: "2020", title: "2020"},
+            date2021 = {value: "2021", title: "2021"},
+            date2022 = {value: "2022", title: "2022"},
+            lastTwoYears = {value: ["2021", "2022"], title: "Last 2 years"},
+            allYears = {value: ["2020", "2021", "2022"], title: "All years"};
+
+        beforeEach(() => {
+            store.commit("Modules/StatisticDashboard/setTimeStepsFilter", [date2022, lastTwoYears, date2021, allYears, date2020]);
+        });
+
+        it("passes only the single dates as items to the date dropdown", () => {
+            const wrapper = createWrapper(),
+                dateDropdown = wrapper.findAllComponents(DropdownAutocomplete)[2];
+
+            expect(dateDropdown.props("items")).to.deep.equal([date2022, date2021, date2020]);
+        });
+
+        it("returns the time periods with the longest period first", () => {
+            const wrapper = createWrapper();
+
+            expect(wrapper.vm.datePeriods).to.deep.equal([allYears, lastTwoYears]);
+        });
+
+        it("returns no time periods if none are configured", () => {
+            store.commit("Modules/StatisticDashboard/setTimeStepsFilter", [date2022, date2021]);
+            const wrapper = createWrapper();
+
+            expect(wrapper.vm.datePeriods).to.deep.equal([]);
+        });
+
+        it("returns no period dates for invalid periods", () => {
+            const wrapper = createWrapper();
+
+            [undefined, null, "", [], {}].forEach(value => {
+                expect(wrapper.vm.getPeriodDates(value)).to.deep.equal([]);
+            });
+        });
+
+        it("returns the single dates of a period", () => {
+            const wrapper = createWrapper();
+
+            expect(wrapper.vm.getPeriodDates(lastTwoYears)).to.deep.equal([date2022, date2021]);
+        });
+
+        it("marks a period as selected if all of its dates are selected", () => {
+            store.commit("Modules/StatisticDashboard/setSelectedDates", [date2021, date2022]);
+            const wrapper = createWrapper();
+
+            expect(wrapper.vm.isPeriodSelected(lastTwoYears)).to.be.true;
+            expect(wrapper.vm.isPeriodPartiallySelected(lastTwoYears)).to.be.false;
+            expect(wrapper.vm.isPeriodSelected(allYears)).to.be.false;
+            expect(wrapper.vm.isPeriodPartiallySelected(allYears)).to.be.true;
+        });
+
+        it("marks no period as selected if no dates are selected", () => {
+            const wrapper = createWrapper();
+
+            expect(wrapper.vm.isPeriodSelected(lastTwoYears)).to.be.false;
+            expect(wrapper.vm.isPeriodPartiallySelected(lastTwoYears)).to.be.false;
+            expect(wrapper.vm.isPeriodSelected({})).to.be.false;
+        });
+
+        it("selects the missing dates of a period", () => {
+            store.commit("Modules/StatisticDashboard/setSelectedDates", [date2020, date2021]);
+            const wrapper = createWrapper();
+
+            wrapper.vm.togglePeriod(lastTwoYears);
+
+            expect(store.state.Modules.StatisticDashboard.selectedDates).to.deep.equal([date2020, date2021, date2022]);
+        });
+
+        it("deselects the dates of a period if all of them are selected", () => {
+            store.commit("Modules/StatisticDashboard/setSelectedDates", [date2020, date2021, date2022]);
+            const wrapper = createWrapper();
+
+            wrapper.vm.togglePeriod(lastTwoYears);
+
+            expect(store.state.Modules.StatisticDashboard.selectedDates).to.deep.equal([date2020]);
+        });
+    });
+
     it("updates the selected categories and removes statistics outside them", async () => {
         const wrapper = createWrapper(),
             categoryDropdown = wrapper.findAllComponents(DropdownAutocomplete)[0];
