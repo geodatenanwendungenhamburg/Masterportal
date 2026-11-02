@@ -2,7 +2,8 @@
 import IconButton from "@shared/modules/buttons/components/IconButton.vue";
 import isObject from "@shared/js/utils/isObject.js";
 import {mapGetters, mapMutations} from "vuex";
-import {Popover} from "bootstrap";
+import {openSecuredPopup} from "@shared/js/utils/openSecuredPopup.js";
+import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
 
 export default {
     name: "StatisticDashboardCarousel",
@@ -18,6 +19,7 @@ export default {
         ...mapGetters("Modules/StatisticDashboard", [
             "chosenStatisticName",
             "selectedDatesValues",
+            "selectedLevel",
             "selectedReferenceData",
             "selectedRegionsValues",
             "selectedStatistics"
@@ -41,6 +43,20 @@ export default {
          */
         totalStatistics () {
             return Object.keys(this.selectedStatistics)?.length;
+        },
+
+        /**
+         * Gets the metadata link of the layer containing the chosen statistic.
+         * @returns {String} The metadata url or an empty string if no metadata was found.
+         */
+        metadataLink () {
+            const dataset = this.getLayerOfChosenStatistic()?.datasets?.[0];
+
+            if (!isObject(dataset) || !dataset.show_doc_url || !dataset.md_id) {
+                return "";
+            }
+
+            return `${dataset.show_doc_url}${dataset.md_id}`;
         }
     },
     watch: {
@@ -56,24 +72,35 @@ export default {
             immediate: true
         }
     },
-    mounted () {
-        this.initializePopovers();
-    },
     methods: {
         ...mapMutations("Modules/StatisticDashboard", [
             "setChosenStatisticName"
         ]),
 
         /**
-         * Initializes Bootstrap popovers after their trigger elements are rendered.
+         * Gets the raw layer of the selected level which contains the chosen statistic.
+         * Falls back to the first layer of the selected level.
+         * @returns {Object|undefined} The raw layer or undefined if none was found.
+         */
+        getLayerOfChosenStatistic () {
+            if (!isObject(this.selectedLevel) || typeof this.selectedLevel.layerId === "undefined") {
+                return undefined;
+            }
+            const layers = [].concat(this.selectedLevel.layerId).map(id => rawLayerList.getLayerWhere({id})).filter(isObject),
+                  statisticKey = Object.values(this.selectedStatistics).find(statistic => statistic.name === this.chosenStatisticName)?.key;
+
+            return layers.find(layer => Object.prototype.hasOwnProperty.call(layer.gfiAttributes || {}, statisticKey)) || layers[0];
+        },
+
+        /**
+         * Opens the metadata of the chosen statistic in a new tab.
          * @returns {void}
          */
-        initializePopovers () {
-            const popoverTriggerList = document.querySelectorAll(
-                "[data-bs-toggle='popover']"
-            );
-
-            popoverTriggerList.forEach((element) => Popover.getOrCreateInstance(element));
+        openMetadata () {
+            if (!this.metadataLink) {
+                return;
+            }
+            openSecuredPopup(this.metadataLink, "_blank");
         },
 
         /**
@@ -135,17 +162,13 @@ export default {
                 <span
                     class="d-flex align-items-center justify-content-center name"
                 >
-                    <button
-                        type="button"
-                        class="btn btn-link p-0 text-dark border-0 me-2"
-                        tabindex="0"
-                        data-bs-toggle="popover"
-                        data-bs-placement="bottom"
-                        data-bs-trigger="focus"
-                        :data-bs-content="$t('common:modules.statisticDashboard.label.chooseSatistics')"
-                    >
-                        <i class="bi bi-info-circle" />
-                    </button>
+                    <IconButton
+                        class="metadata-button flex-shrink-0 me-2"
+                        :aria="$t('common:modules.layerTree.infosAndLegend')"
+                        :class-array="['btn-light', 'bg-transparent', 'p-0', 'border-0']"
+                        icon="bi bi-info-circle"
+                        @click="openMetadata"
+                    />
                     <select
                         id="statistic-list"
                         ref="statistic-list"
@@ -198,6 +221,12 @@ select {
         border: inherit;
         outline: inherit;
     }
+}
+
+.metadata-button :deep(.btn) {
+    width: 1rem;
+    height: 1.5rem;
+    font-size: $btn-font-size;
 }
 
 .badge {

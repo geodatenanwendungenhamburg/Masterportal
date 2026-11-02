@@ -1,10 +1,14 @@
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import {createStore} from "vuex";
+import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
+import sinon from "sinon";
 import StatisticDashboardCarousel from "@modules/statisticDashboard/components/StatisticDashboardCarousel.vue";
 
 describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.vue", () => {
-    let store;
+    let openStub,
+        originalOpen,
+        store;
 
     beforeAll(() => {
         i18next.init({
@@ -14,6 +18,9 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
     });
 
     beforeEach(() => {
+        originalOpen = global.window.open;
+        openStub = sinon.stub();
+        global.window.open = openStub;
         store = createStore({
             namespaced: true,
             modules: {
@@ -30,6 +37,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
                             getters: {
                                 chosenStatisticName: (state) => state.chosenStatisticName,
                                 selectedDatesValues: () => [""],
+                                selectedLevel: () => ({layerId: ["layer1", "layer2"]}),
                                 selectedReferenceData: () => "",
                                 selectedRegionsValues: () => [""],
                                 selectedStatistics: () => {
@@ -53,6 +61,11 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
                     }
                 }
             }});
+    });
+
+    afterEach(() => {
+        global.window.open = originalOpen;
+        sinon.restore();
     });
 
 
@@ -89,14 +102,19 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             expect(wrapper.find(".static-name").exists()).to.be.true;
         });
 
-        it("should find a button element", () => {
+        it("should open the metadata by clicking the info IconButton", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [store]
-                }
-            });
+                    global: {
+                        plugins: [store]
+                    }
+                }),
+                infoButton = wrapper.findAllComponents({name: "IconButton"}).find(button => button.props("icon") === "bi bi-info-circle");
 
-            expect(wrapper.find("button").exists()).to.be.true;
+            sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: [{show_doc_url: "https://meta.de/?id=", md_id: "123"}]});
+            wrapper.vm.setChosenStatisticName("Arbeitslose");
+            infoButton.vm.$emit("click");
+
+            expect(openStub.calledOnceWith("https://meta.de/?id=123", "_blank")).to.be.true;
         });
 
         it("should find a statistic-list element", async () => {
@@ -129,6 +147,39 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             });
 
             expect(wrapper.vm.totalStatistics).to.equal(2);
+        });
+
+        it("should return the metadata link if show_doc_url and md_id are set", () => {
+            sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: [{show_doc_url: "https://meta.de/?id=", md_id: "123"}]});
+
+            const wrapper = shallowMount(StatisticDashboardCarousel, {
+                global: {
+                    plugins: [store]
+                }
+            });
+
+            expect(wrapper.vm.metadataLink).to.equal("https://meta.de/?id=123");
+        });
+
+        [
+            {show_doc_url: "https://meta.de/?id="},
+            {show_doc_url: "https://meta.de/?id=", md_id: null},
+            {show_doc_url: "https://meta.de/?id=", md_id: ""},
+            {md_id: "123"},
+            {show_doc_url: null, md_id: "123"},
+            {show_doc_url: "", md_id: "123"}
+        ].forEach(dataset => {
+            it(`should return an empty metadata link for dataset ${JSON.stringify(dataset)}`, () => {
+                sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: [dataset]});
+
+                const wrapper = shallowMount(StatisticDashboardCarousel, {
+                    global: {
+                        plugins: [store]
+                    }
+                });
+
+                expect(wrapper.vm.metadataLink).to.equal("");
+            });
         });
     });
 
@@ -187,6 +238,78 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
                 await wrapper.vm.$nextTick();
 
                 expect(wrapper.vm.chosenStatisticName).to.be.equal("Arbeitslose");
+            });
+        });
+
+        describe("getLayerOfChosenStatistic", () => {
+            it("should return the layer containing the chosen statistic", () => {
+                const layer1 = {id: "layer1", gfiAttributes: {foo: "Foo"}},
+                    layer2 = {id: "layer2", gfiAttributes: {arbeitslose_jahresdurchschnitt: "Arbeitslose"}},
+                    wrapper = shallowMount(StatisticDashboardCarousel, {
+                        global: {
+                            plugins: [store]
+                        }
+                    });
+
+                sinon.stub(rawLayerList, "getLayerWhere").callsFake(({id}) => ({layer1, layer2})[id]);
+                wrapper.vm.setChosenStatisticName("Arbeitslose");
+
+                expect(wrapper.vm.getLayerOfChosenStatistic()).to.deep.equal(layer2);
+            });
+
+            it("should return the first layer if no layer contains the chosen statistic", () => {
+                const layer1 = {id: "layer1"},
+                    wrapper = shallowMount(StatisticDashboardCarousel, {
+                        global: {
+                            plugins: [store]
+                        }
+                    });
+
+                sinon.stub(rawLayerList, "getLayerWhere").callsFake(({id}) => id === "layer1" ? layer1 : undefined);
+                wrapper.vm.setChosenStatisticName("Arbeitslose");
+
+                expect(wrapper.vm.getLayerOfChosenStatistic()).to.deep.equal(layer1);
+            });
+
+            it("should return undefined if no layer was found", () => {
+                const wrapper = shallowMount(StatisticDashboardCarousel, {
+                    global: {
+                        plugins: [store]
+                    }
+                });
+
+                sinon.stub(rawLayerList, "getLayerWhere").returns(undefined);
+
+                expect(wrapper.vm.getLayerOfChosenStatistic()).to.be.undefined;
+            });
+        });
+
+        describe("openMetadata", () => {
+            it("should open the metadata link of the chosen statistic", () => {
+                const wrapper = shallowMount(StatisticDashboardCarousel, {
+                    global: {
+                        plugins: [store]
+                    }
+                });
+
+                sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: [{show_doc_url: "https://meta.de/?id=", md_id: "123"}]});
+                wrapper.vm.setChosenStatisticName("Arbeitslose");
+                wrapper.vm.openMetadata();
+
+                expect(openStub.calledOnceWith("https://meta.de/?id=123", "_blank")).to.be.true;
+            });
+
+            it("should not open anything if no metadata was found", () => {
+                const wrapper = shallowMount(StatisticDashboardCarousel, {
+                    global: {
+                        plugins: [store]
+                    }
+                });
+
+                sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: []});
+                wrapper.vm.openMetadata();
+
+                expect(openStub.notCalled).to.be.true;
             });
         });
     });
