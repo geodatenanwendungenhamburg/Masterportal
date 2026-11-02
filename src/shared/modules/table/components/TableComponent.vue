@@ -1,12 +1,12 @@
 <script>
 import {mapGetters, mapActions} from "vuex";
 import draggable from "vuedraggable";
+import DropdownAutocomplete from "@shared/modules/dropdown/components/DropdownAutocomplete.vue";
 import localeCompare from "@shared/js/utils/localeCompare.js";
 import FlatButton from "@shared/modules/buttons/components/FlatButton.vue";
 import ExportButtonCSV from "@shared/modules/buttons/components/ExportButtonCSV.vue";
 import IconButton from "@shared/modules/buttons/components/IconButton.vue";
 import isObject from "@shared/js/utils/isObject.js";
-import Multiselect from "vue-multiselect";
 import thousandsSeparator from "@shared/js/utils/thousandsSeparator.js";
 import {isPhoneNumber, getPhoneNumberAsWebLink} from "@shared/js/utils/isPhoneNumber.js";
 import {isWebLink} from "@shared/js/utils/urlHelper.js";
@@ -51,11 +51,11 @@ export default {
     name: "TableComponent",
     components: {
         Draggable: draggable,
+        DropdownAutocomplete,
         FlatButton,
         ExportButtonCSV,
         ExportButtonGeoJSON,
-        IconButton,
-        Multiselect
+        IconButton
     },
     props: {
         additionalColumnsForDownload: {
@@ -590,44 +590,24 @@ export default {
             return Object.keys(result).sort((a, b) => localeCompare(a, b, this.currentLocale, {ignorePunctuation: true}));
         },
         /**
-         * Adds a filter to the filterObject property.
-         * @param {String} selectedOption The selected option.
+         * Sets the filter of a column in the filterObject property. Removes the column filter if no option is selected.
+         * @param {String[]} selectedOptions The selected options.
          * @param {String} columnName The name of the column.
          * @returns {void}
          */
-        addFilter (selectedOption, columnName) {
-            if (typeof selectedOption !== "string" || typeof columnName !== "string") {
+        setFilter (selectedOptions, columnName) {
+            if (!Array.isArray(selectedOptions) || typeof columnName !== "string") {
                 return;
             }
+            const filterObject = JSON.parse(JSON.stringify(this.filterObject));
 
-            const value = selectedOption.toLowerCase(),
-                  filterObject = JSON.parse(JSON.stringify(this.filterObject));
-
-            if (!Object.prototype.hasOwnProperty.call(filterObject, columnName)) {
-                filterObject[columnName] = {};
-            }
-            filterObject[columnName][value] = true;
-            this.filterObject = filterObject;
-        },
-        /**
-         * Removes a filter from the filterObject property.
-         * @param {String} removedOption The selected option.
-         * @param {String} columnName The name of the column.
-         * @returns {void}
-         */
-        removeFilter (removedOption, columnName) {
-            if (typeof removedOption !== "string" || typeof columnName !== "string") {
-                return;
-            }
-            const value = removedOption.toLowerCase(),
-                  filterObject = JSON.parse(JSON.stringify(this.filterObject));
-
-            if (Object.keys(filterObject[columnName]).length === 1) {
+            if (selectedOptions.length === 0) {
                 delete filterObject[columnName];
             }
             else {
-                delete filterObject[columnName][value];
+                filterObject[columnName] = Object.fromEntries(selectedOptions.map(option => [String(option).toLowerCase(), true]));
             }
+            this.dropdownSelected[columnName] = selectedOptions;
             this.filterObject = filterObject;
         },
         /**
@@ -1018,8 +998,6 @@ export default {
         fullView (unmounted = false) {
             const footer = document.getElementById("module-portal-footer"),
                   layerPills = document.getElementById("layer-pills"),
-                  select = document.querySelectorAll("#mp-menu-secondaryMenu .multiselect > .multiselect__select"),
-                  tags = document.querySelectorAll("#mp-menu-secondaryMenu .multiselect > .multiselect__tags"),
                   tableRow = this.$refs.headerRow,
                   clientWidth = document.body.clientWidth;
 
@@ -1044,12 +1022,6 @@ export default {
                     }
                     for (let i = 0; i < tableRow.cells.length; i++) {
                         tableRow.cells[i].classList.add("fixedWidth");
-                        if (tags[i]) {
-                            tags[i].classList.remove("fullscreen_view");
-                        }
-                        if (select[i]) {
-                            select[i].style.display = "";
-                        }
                     }
                 }
                 this.fullViewActivated = false;
@@ -1070,12 +1042,6 @@ export default {
                 this.setCurrentMenuWidth({type: "secondaryMenu", attributes: {width: 95}});
                 for (let i = 0; i < tableRow.cells.length; i++) {
                     tableRow.cells[i].classList.remove("fixedWidth");
-                    if (tags[i]) {
-                        tags[i].classList.add("fullscreen_view");
-                    }
-                    if (select[i]) {
-                        select[i].style.display = "none";
-                    }
                 }
                 this.fullViewActivated = true;
             }
@@ -1337,32 +1303,19 @@ export default {
                         >
                             <span
                                 v-if="filterable"
-                                class="multiselect-dropdown w-100"
+                                class="filter-dropdown w-100"
                             >
-                                <Multiselect
-                                    id="multiselect"
-                                    v-model="dropdownSelected[column.name]"
-                                    :options="getUniqueValuesByColumnName(column.name, data.items)"
+                                <DropdownAutocomplete
+                                    :model-value="dropdownSelected[column.name] || []"
+                                    :items="getUniqueValuesByColumnName(column.name, data.items)"
+                                    :label="column.name"
                                     :multiple="true"
-                                    :show-labels="false"
-                                    open-direction="auto"
-                                    :close-on-select="true"
-                                    :clear-on-select="false"
-                                    :searchable="false"
-                                    placeholder=""
-                                    :taggable="true"
-                                    class="multiselect-dropdown my-1"
-                                    @select="(selectedOption) => addFilter(selectedOption, column.name)"
-                                    @remove="(removedOption) => removeFilter(removedOption, column.name)"
-                                >
-                                    <template
-                                        #selection
-                                    >
-                                        <span
-                                            class="multiselect__single"
-                                        >{{ column.name }}</span>
-                                    </template>
-                                </Multiselect>
+                                    :max-chip-count="1"
+                                    density="compact"
+                                    hide-details
+                                    class="my-1"
+                                    @update:model-value="(selectedOptions) => setFilter(selectedOptions, column.name)"
+                                />
                             </span>
                             <span
                                 v-else
@@ -1817,48 +1770,13 @@ table {
 
 
 .filter-select-box-wrapper {
-    .multiselect__single {
-        background: $light_blue;
-    }
-    .multiselect__tags {
-        background: $light_blue;
-        border: none;
-        height: 2.5rem;
-        padding: 10px 40px 0 8px;
-        &.fullscreen_view {
-            padding: 5px 0px 0 5px;
-        }
-    }
     border: none;
-    .multiselect-dropdown {
+    .filter-dropdown {
         cursor: pointer;
-    }
-    .multiselect__single {
-        font-family: inherit;
-        font-size: $font-size-sm;
-        margin: 0;
-        padding: 0;
-        vertical-align: baseline;
-    }
-    .multiselect__option--highlight {
-        background: $secondary;
-        outline: none;
-        color: #fff;
-    }
-    .multiselect__option {
-        display: block;
-        padding: 10px;
-        min-height: 2rem;
-        line-height: 1rem;
-        font-size: $font-size-sm;
-        text-decoration: none;
-        text-transform: none;
-        position: relative;
-        cursor: pointer;
-        white-space: nowrap;
-    }
-    .multiselect__select {
-        transition: transform .2s ease;
+        .v-field {
+            background: $light_blue;
+            font-size: $font-size-sm;
+        }
     }
 }
 .remove-row {

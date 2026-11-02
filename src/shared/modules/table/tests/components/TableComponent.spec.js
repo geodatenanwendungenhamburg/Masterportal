@@ -157,7 +157,7 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
             await wrapper.vm.$nextTick();
             expect(wrapper.findAll("#table-settings").length).to.be.equal(1);
         });
-        it("should render table with multiselect", async () => {
+        it("should render table with filter dropdown", async () => {
             wrapper = createWrapper({
                 data: {
                     headers: [{name: "foo", index: 0}, {name: "bar", index: 1}, {name: "buz", index: 2}],
@@ -169,9 +169,9 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
             });
 
             await wrapper.vm.$nextTick();
-            expect(wrapper.find(".multiselect-dropdown").exists()).to.be.true;
+            expect(wrapper.find(".filter-dropdown").exists()).to.be.true;
         });
-        it("should render table without multiselect, when filterable is false", async () => {
+        it("should render table without filter dropdown, when filterable is false", async () => {
             wrapper = createWrapper({
                 data: {
                     headers: [{name: "foo", index: 0}, {name: "bar", index: 1}, {name: "buz", index: 2}],
@@ -183,9 +183,9 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
             });
 
             await wrapper.vm.$nextTick();
-            expect(wrapper.find(".multiselect-dropdown").exists()).to.be.false;
+            expect(wrapper.find(".filter-dropdown").exists()).to.be.false;
         });
-        it("should render table without multiselect, when filterable doesn't exist", async () => {
+        it("should render table without filter dropdown, when filterable doesn't exist", async () => {
             wrapper = createWrapper({
                 data: {
                     headers: [{name: "foo", index: 0}, {name: "bar", index: 1}, {name: "buz", index: 2}],
@@ -196,7 +196,7 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
             });
 
             await wrapper.vm.$nextTick();
-            expect(wrapper.find(".multiselect-dropdown").exists()).to.be.false;
+            expect(wrapper.find(".filter-dropdown").exists()).to.be.false;
         });
         it("should not render hint text", () => {
             wrapper = createWrapper({
@@ -1127,79 +1127,47 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                 expect(wrapper.vm.getUniqueValuesByColumnName(head, rows)).to.deep.equal(["bar"]);
             });
         });
-        describe("addFilter", () => {
-            it("should not update the filterObject property", async () => {
-                wrapper = createWrapper({
-                    data: {
-                        headers: [{name: "foo", index: 0}, {name: "bar", index: 1}, {name: "buz", index: 2}],
-                        items: [
-                            ["foo", "bar", "buz"]
-                        ]
-                    }
-                });
+        describe("setFilter", () => {
+            const data = {
+                headers: [{name: "foo", index: 0}, {name: "bar", index: 1}, {name: "buz", index: 2}],
+                items: [
+                    ["foo", "bar", "buz"]
+                ]
+            };
+
+            it("should not update the filterObject property if params are invalid", async () => {
+                wrapper = createWrapper({data});
                 const copy = JSON.parse(JSON.stringify(wrapper.vm.filterObject));
 
                 await wrapper.vm.$nextTick();
-                wrapper.vm.addFilter();
+                wrapper.vm.setFilter();
+                wrapper.vm.setFilter(null, "foo");
+                wrapper.vm.setFilter("bar", "foo");
+                wrapper.vm.setFilter(["bar"], undefined);
                 expect(wrapper.vm.filterObject).to.deep.equal(copy);
             });
 
-            it("should update the filterObject property", async () => {
-                wrapper = createWrapper({
-                    data: {
-                        headers: [{name: "foo", index: 0}, {name: "bar", index: 1}, {name: "buz", index: 2}],
-                        items: [
-                            ["foo", "bar", "buz"]
-                        ]
-                    }
-                });
-                const result = {foo: {bar: true}};
+            it("should set the filter of the column with lower case values", async () => {
+                wrapper = createWrapper({data});
 
                 await wrapper.vm.$nextTick();
-                wrapper.vm.addFilter("bar", "foo");
-                expect(wrapper.vm.filterObject).to.deep.equal(result);
-            });
-        });
-        describe("removeFilter", () => {
-            it("should not update the filterObject property", async () => {
-                wrapper = createWrapper({
-                    data: {
-                        headers: [{name: "foo", index: 0}, {name: "bar", index: 1}, {name: "buz", index: 2}],
-                        items: [
-                            ["foo", "bar", "buz"]
-                        ]
-                    }
-                });
-                const copy = JSON.parse(JSON.stringify(wrapper.vm.filterObject));
-
-                await wrapper.vm.$nextTick();
-
-                wrapper.vm.removeFilter();
-                expect(wrapper.vm.filterObject).to.deep.equal(copy);
+                wrapper.vm.setFilter(["Bar", "buz"], "foo");
+                expect(wrapper.vm.filterObject).to.deep.equal({foo: {bar: true, buz: true}});
+                expect(wrapper.vm.dropdownSelected.foo).to.deep.equal(["Bar", "buz"]);
             });
 
-            it("should update the filterObject property", async () => {
-                const result = {foo: {bar: true}},
-                    // eslint-disable-next-line no-shadow
-                    wrapper = shallowMount(TableComponent, {
-                        global: {
-                            plugins: [store]
-                        },
-                        props: {
-                            data: {
-                                headers: [{name: "foo", index: 0}, {name: "bar", index: 1}, {name: "buz", index: 2}],
-                                items: [
-                                    ["foo", "bar", "buz"]
-                                ]
-                            }
-                        }
-                    });
-
-                await wrapper.vm.$nextTick();
-
+            it("should replace the filter of the column", () => {
+                wrapper = createWrapper({data});
                 wrapper.vm.filterObject = {foo: {bar: true, buz: true}};
-                wrapper.vm.removeFilter("buz", "foo");
-                expect(wrapper.vm.filterObject).to.deep.equal(result);
+                wrapper.vm.setFilter(["bar"], "foo");
+                expect(wrapper.vm.filterObject).to.deep.equal({foo: {bar: true}});
+            });
+
+            it("should remove the filter of the column if nothing is selected", () => {
+                wrapper = createWrapper({data});
+                wrapper.vm.filterObject = {foo: {bar: true}, bar: {buz: true}};
+                wrapper.vm.setFilter([], "foo");
+                expect(wrapper.vm.filterObject).to.deep.equal({bar: {buz: true}});
             });
         });
         describe("remove row", () => {
@@ -1433,7 +1401,7 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
             });
         });
         describe("fullView", () => {
-            let layerPillsMock, footerMock, tableRowMock, selectMock, tagsMock;
+            let layerPillsMock, footerMock, tableRowMock;
 
             beforeEach(() => {
                 layerPillsMock = {style: {display: ""}};
@@ -1448,14 +1416,6 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                         {classList: {add: sinon.stub(), remove: sinon.stub()}}
                     ]
                 };
-                selectMock = [
-                    {style: {display: ""}},
-                    {style: {display: ""}}
-                ];
-                tagsMock = [
-                    {classList: {add: sinon.stub()}},
-                    {classList: {add: sinon.stub()}}
-                ];
 
                 sinon.stub(document, "getElementById").callsFake((id) => {
                     if (id === "layer-pills") {
@@ -1465,15 +1425,6 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                         return footerMock;
                     }
                     return null;
-                });
-                sinon.stub(document, "querySelectorAll").callsFake((selector) => {
-                    if (selector === "#mp-menu-secondaryMenu .multiselect > .multiselect__select") {
-                        return selectMock;
-                    }
-                    if (selector === "#mp-menu-secondaryMenu .multiselect > .multiselect__tags") {
-                        return tagsMock;
-                    }
-                    return [];
                 });
 
                 wrapper = shallowMount(TableComponent, {
@@ -1559,20 +1510,6 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
 
                     expect(headerRow.classList.contains("fullscreen-tr")).to.be.true;
 
-                });
-                it("should change classes of tags on call of fullView()", () => {
-                    wrapper.vm.fullView();
-                    tagsMock.forEach((tag) => {
-                        expect(tag.classList.add.calledOnce).to.be.true;
-                        expect(tag.classList.add.calledWith("fullscreen_view")).to.be.true;
-                    });
-                });
-                it("should change display style of sorting-select-tags after fullView()", () => {
-                    wrapper.vm.fullView();
-
-                    selectMock.forEach((element) => {
-                        expect(element.style.display).to.equal("none");
-                    });
                 });
                 it("should add 'fullscreen-tr' class to tableRow when clientWidth is <= 1280", () => {
 
