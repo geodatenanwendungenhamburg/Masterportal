@@ -85,7 +85,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
     const sourceStub = {
             clear: sinon.stub(),
             addFeature: sinon.stub(),
-            addFeatures: sinon.stub()
+            addFeatures: sinon.stub(),
+            getFeatures: sinon.stub().returns([])
         },
         featureList = [
             {

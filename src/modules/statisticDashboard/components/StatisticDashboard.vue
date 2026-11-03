@@ -764,6 +764,16 @@ export default {
                 {showLabels: this.showMapLabels, formatValue: this.formatMapValue}
             ));
 
+            this.$nextTick(() => {
+                this.layer?.getSource()?.getFeatures()?.forEach((feature, index) => {
+                    if (this.layer.getStyleFunction().call(this.layer, feature) !== null) {
+                        feature.set("masterportal_attributes", {
+                            styleId: index + 1
+                        });
+                    }
+                });
+            });
+
             if (isObject(this.statisticsData?.[this.chosenStatisticName])) {
                 this.featureWithoutValue = Object.values(this.statisticsData[this.chosenStatisticName]).some(
                     regionValue => !isNumber(regionValue[date])
