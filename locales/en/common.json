@@ -1336,6 +1336,20 @@
         "addArea": "Select areas",
         "addTime": "Select time period"
       },
+      "chartSettings": {
+        "title": "Settings",
+        "scaleYAxis": "Scale Y-axis",
+        "yAxis": {
+          "automatic": "automatic",
+          "manual": "manual"
+        },
+        "valueDisplay": {
+          "title": "Value Display",
+          "absolute": "Absolute",
+          "relative": "Relative (%)",
+          "relativeUnavailable": "No relative data available"
+        }
+      },
       "dataSelectionExpanded": {
         "level": "Level",
         "title": "Statistics selection",

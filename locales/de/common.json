@@ -1339,6 +1339,20 @@
         "addArea": "Gebiete auswählen",
         "addTime": "Zeitraum auswählen"
       },
+      "chartSettings": {
+        "title": "Einstellungen",
+        "scaleYAxis": "Y-Achse skalieren",
+        "yAxis": {
+          "automatic": "automatisch",
+          "manual": "manuell"
+        },
+        "valueDisplay": {
+          "title": "Wertedarstellung",
+          "absolute": "Absolut",
+          "relative": "Relativ (%)",
+          "relativeUnavailable": "Keine relativen Daten verfügbar"
+        }
+      },
       "dataSelectionExpanded": {
         "level": "Ebene",
         "title": "Statistik",

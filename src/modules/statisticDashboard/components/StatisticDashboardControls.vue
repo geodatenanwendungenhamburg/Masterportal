@@ -21,9 +21,41 @@ export default {
             type: String,
             required: false,
             default: "total"
+        },
+        yAxisScale: {
+            type: String,
+            required: false,
+            default: "automatic"
+        },
+        valueDisplay: {
+            type: String,
+            required: false,
+            default: "absolute"
+        },
+        yAxisOptions: {
+            type: Array,
+            required: false,
+            default: () => [
+                {value: "automatic", label: "common:modules.statisticDashboard.chartSettings.yAxis.automatic"},
+                {value: "manual", label: "common:modules.statisticDashboard.chartSettings.yAxis.manual"}
+            ]
+        },
+        valueDisplayOptions: {
+            type: Array,
+            required: false,
+            default: () => [
+                {value: "absolute", label: "common:modules.statisticDashboard.chartSettings.valueDisplay.absolute"},
+                {value: "relative", label: "common:modules.statisticDashboard.chartSettings.valueDisplay.relative"}
+            ]
         }
     },
-    emits: ["showChartTable", "showChartsInGrid", "updateSpecificOption"],
+    emits: [
+        "showChartTable",
+        "showChartsInGrid",
+        "updateSpecificOption",
+        "updateYAxisScale",
+        "updateValueDisplay"
+    ],
     data () {
         return {
             tabs: [
@@ -37,16 +69,11 @@ export default {
         ...mapGetters("Modules/StatisticDashboard", [
             "chartTableToggle",
             "chosenStatisticName",
-            "selectedDates",
             "selectedDatesValues",
-            "selectedLevel",
-            "selectedStatistics",
-            "selectedReferenceData",
-            "selectedRegions",
             "selectedRegionsValues",
+            "selectedStatistics",
             "selectedSpecificsTags"
         ]),
-
 
         /**
          * Gets the currently chosen statistic.
@@ -59,7 +86,6 @@ export default {
 
             return Object.values(this.selectedStatistics).find(stat => stat.name === this.chosenStatisticName);
         },
-
 
         /**
          * Checks if the currently chosen statistic is broken down.
@@ -76,8 +102,17 @@ export default {
         isStatisticsSelected () {
             return this.selectedDatesValues.length > 0 && this.selectedRegionsValues.length > 0 && Object.keys(this.selectedStatistics)?.length > 1;
         },
+
         showStatisticnameInChart () {
             return this.isStatisticsSelected && typeof this.chosenStatisticName === "string" && this.chosenStatisticName !== "" && this.chartTableToggle === "chart";
+        },
+
+        /**
+         * Checks if relative data is available for the current view/statistic.
+         * @returns {Boolean} True if relative data exists.
+         */
+        hasRelativeData () {
+            return true;
         },
 
         /**
@@ -149,6 +184,80 @@ export default {
             />
         </div>
         <div
+            class="d-flex justify-content-end my-3"
+        >
+            <div class="dropdown">
+                <button
+                    id="chart-settings-button"
+                    class="btn btn-primary btn-sm rounded px-3 py-2 dropdown-toggle"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    data-bs-auto-close="outside"
+                    aria-expanded="false"
+                >
+                    <i class="bi bi-sliders me-1" />
+                    {{ $t("common:modules.statisticDashboard.chartSettings.title") }}
+                </button>
+                <div class="dropdown-menu dropdown-menu-end p-3 chart-settings-menu">
+                    <fieldset class="mb-3">
+                        <legend class="fs-6 fw-bold">
+                            {{ $t("common:modules.statisticDashboard.chartSettings.scaleYAxis") }}
+                        </legend>
+                        <div
+                            v-for="option in yAxisOptions"
+                            :key="option.value"
+                            class="form-check"
+                        >
+                            <input
+                                :id="`chart-y-axis-${option.value}`"
+                                class="form-check-input"
+                                type="radio"
+                                name="chart-y-axis"
+                                :value="option.value"
+                                :checked="yAxisScale === option.value"
+                                @change="$emit('updateYAxisScale', option.value)"
+                            >
+                            <label
+                                class="form-check-label"
+                                :for="`chart-y-axis-${option.value}`"
+                            >
+                                {{ $t(option.label) }}
+                            </label>
+                        </div>
+                    </fieldset>
+                    <hr>
+                    <fieldset>
+                        <legend class="fs-6 fw-bold">
+                            {{ $t("common:modules.statisticDashboard.chartSettings.valueDisplay.title") }}
+                        </legend>
+                        <div
+                            v-for="option in valueDisplayOptions"
+                            :key="option.value"
+                            class="form-check"
+                            :title="option.value === 'relative' && !hasRelativeData ? $t('common:modules.statisticDashboard.chartSettings.valueDisplay.relativeUnavailable') : ''"
+                        >
+                            <input
+                                :id="`chart-value-display-${option.value}`"
+                                class="form-check-input"
+                                type="radio"
+                                name="chart-value-display"
+                                :value="option.value"
+                                :checked="valueDisplay === option.value"
+                                :disabled="option.value === 'relative' && !hasRelativeData"
+                                @change="$emit('updateValueDisplay', option.value)"
+                            >
+                            <label
+                                class="form-check-label"
+                                :for="`chart-value-display-${option.value}`"
+                            >
+                                {{ $t(option.label) }}
+                            </label>
+                        </div>
+                    </fieldset>
+                </div>
+            </div>
+        </div>
+        <div
             v-if="showStatisticnameInChart"
             class="back-overview"
             role="button"
@@ -169,9 +278,12 @@ export default {
 </template>
 
 <style lang="scss" scoped>
-
 .back-overview {
     font-size: 12px;
     cursor: pointer;
+}
+
+.chart-settings-menu {
+    min-width: 145px;
 }
 </style>
