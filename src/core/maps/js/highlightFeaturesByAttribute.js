@@ -35,7 +35,7 @@ export default {
      * @param {Object} rawLayer the raw layer
      * @param {Function} dispatch dispatch function
      * @returns {Object} the created VectorLayer
-    */
+     */
     createVectorLayer: async function (styleId, layerId, name, rawLayer, dispatch) {
         await dispatch("addLayerToLayerConfig", {
             layerConfig: {
@@ -68,7 +68,7 @@ export default {
      * @param {Function} dispatch dispatch function
      * @param {Function} rootGetters rootGetters function
      * @returns {void}
-    */
+     */
     highlightPointFeature: function (styleId, layerId, name, rawLayer, features, dispatch, rootGetters) {
         const styleObject = styleList.returnStyleObject(styleId),
             highlightFeatures = [];
@@ -136,7 +136,7 @@ export default {
      * @param {Function} dispatch dispatch function
      * @param {Function} rootGetters rootGetters function
      * @returns {void}
-    */
+     */
     highlightLineOrPolygonFeature: async function (styleId, layerId, name, geometryRequested, rawLayer, features, dispatch, rootGetters) {
         const styleObject = await styleList.returnStyleObject(styleId),
             highlightFeatures = [];
@@ -192,7 +192,7 @@ export default {
      * @param {Function} dispatch dispatch function
      * @param {String} error - the given error
      * @returns {void}
-    */
+     */
     handleGetFeatureError: function (dispatch, error) {
         console.error(error);
         dispatch("Alerting/addSingleAlert", i18next.t("common:core.maps.highlightFeaturesByAttribute.messages.requestFailed"), {root: true});
@@ -205,7 +205,7 @@ export default {
      * @param {String} response - XML to be sent as String
      * @param {Object} highlightFeaturesLayer The configuration for the Layer.
      * @returns {void}
-    */
+     */
     handleGetFeatureResponse: function (dispatch, rootGetters, response, highlightFeaturesLayer) {
         if (response.status !== 200) {
             console.warn(response.status);
@@ -248,7 +248,7 @@ export default {
      * @param {String} propName the property/type-Name
      * @param {String} propValue the value to search for
      * @returns {String} query snippet
-    */
+     */
     getOGCFilterSnippet: function (isEqual, wildCard, singleChar, escapeChar, propPrefix, propName, propValue) {
         const propertyPrefix = propPrefix === undefined ? "" : propPrefix;
         let result = "";
@@ -278,7 +278,7 @@ export default {
      * @param {String} propName the property/type-Name
      * @param {String} propValue the value to search for (,-separated)
      * @returns {String} query snippet
-    */
+     */
     getOGCFilterSnippetIn: function (valueDelimiter, wildCard, singleChar, escapeChar, propPrefix, propName, propValue) {
         let result = "",
             value = "",
@@ -312,7 +312,7 @@ export default {
      * @param {String} version WFS version
      * @param {String} filterSnippet the snippet for the isLike/equalTo-Query
      * @returns {String} WFS request, complete body
-    */
+     */
     getWFSQuery: function (featureType, version, filterSnippet) {
         const result = `<?xml version='1.0' encoding='UTF-8'?>
             <wfs:GetFeature service='WFS' xmlns:wfs='http://www.opengis.net/wfs' xmlns:ogc='http://www.opengis.net/ogc' xmlns:gml='http://www.opengis.net/gml' xmlns:app='http://www.deegree.org/app' traverseXlinkDepth='*' version='${version}'>
@@ -331,7 +331,7 @@ export default {
      * @param {Object} layer the WFS layer to check
      * @param {String} wfsId the wfsId to be checked
      * @returns {Boolean} error occured or not
-    */
+     */
     configHasErrors: function (layer, wfsId) {
         if (!layer) {
             console.error("highlightFeaturesByAttribute: Layer with ID " + wfsId + " not found in Config");
@@ -366,7 +366,7 @@ export default {
      * @param {String} propValue the queried property value
      * @param {String} queryType the query type
      * @returns {void}
-    */
+     */
     highlightFeaturesByAttribute: function (dispatch, rootGetters, wfsId, propName, propValue, queryType) {
         const layer = rootGetters.layerConfigById(wfsId),
             isEqual = queryType && queryType.toLowerCase() === "isequal",

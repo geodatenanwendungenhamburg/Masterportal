@@ -55,12 +55,12 @@ export default class InterfaceStaExtern {
     }
 
     /**
-    * Builds the SensorThings url.
-    * @param {String} url The url to the service.
-    * @param {String} version The version from the service.
-    * @param {Object} urlParams The url parameters.
-    * @returns {String} Url to request the sensorThings with.
-    */
+     * Builds the SensorThings url.
+     * @param {String} url The url to the service.
+     * @param {String} version The version from the service.
+     * @param {Object} urlParams The url parameters.
+     * @returns {String} Url to request the sensorThings with.
+     */
     buildSensorThingsUrl (url, version, urlParams) {
         const root = urlParams?.root || "Things",
             versionAsString = typeof version === "number" ? version.toFixed(1) : version;

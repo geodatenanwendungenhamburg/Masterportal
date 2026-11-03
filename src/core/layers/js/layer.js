@@ -30,7 +30,7 @@ Layer.prototype.createLayer = function () {
  * To be overwritten, does nothing.
  * @abstract
  * @returns {void}
-*/
+ */
 Layer.prototype.createLegend = function () {
     console.warn("Function Layer: 'createLegend' must be overwritten in extended layers!");
 };

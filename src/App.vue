@@ -132,16 +132,16 @@ export default {
         },
 
         /**
-        * Logs an error, if map3D is observed by vue. Only in mode 'development'.
-        * NOTICE: this only works when 3D is enabled once!
-        *
-        * If the map3D is observed, and more information is needed:
-        * Log of the observables in vue:
-        * node_modules\vue\dist\vue.runtime.esm.js
-        * function defineReactive$$1
-        * line 1012: console.log(obj, key, val);
-        * @returns {void}
-        */
+         * Logs an error, if map3D is observed by vue. Only in mode 'development'.
+         * NOTICE: this only works when 3D is enabled once!
+         *
+         * If the map3D is observed, and more information is needed:
+         * Log of the observables in vue:
+         * node_modules\vue\dist\vue.runtime.esm.js
+         * function defineReactive$$1
+         * line 1012: console.log(obj, key, val);
+         * @returns {void}
+         */
         checkVueObservation () {
 
             if (import.meta.env.VITE_NODE_ENV === "development") {

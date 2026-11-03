@@ -35,7 +35,7 @@ import source from "../js/measureSource.js";
  * @property {module:ol/interaction/Select[]} currentSelectInteractions active OL select interactions
  * @property {module:ol/interaction/Modify|null} currentModifyInteraction active OL modify interaction
  * @property {number} geometryUpdateTrigger incremented to force recomputation of geometry-dependent getters
-**/
+ */
 
 const state = {
     description: "common:modules.measure.description",

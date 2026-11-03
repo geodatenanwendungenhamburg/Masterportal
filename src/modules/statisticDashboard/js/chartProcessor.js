@@ -400,7 +400,7 @@ function getYearFromPreparedData (preparedData) {
  * @param {String|Boolean} differenceMode - Indicates the difference mode('date' or 'region') otherwise false.
  * @param {Number|Boolean} numberOfColouredBars - indicates how many bars should be colored
  * @returns {Object[]} The values as array.
-*/
+ */
 function getBarChartColors (data, currentColor, differenceMode, numberOfColouredBars) {
     if (!Array.isArray(data) && !Array.isArray(currentColor)) {
         return "";

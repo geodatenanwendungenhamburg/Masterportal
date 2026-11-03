@@ -30,7 +30,7 @@ import stateRouting from "../stateRouting.js";
  * @property {Boolean} isLoadingIsochrones Determines whether or not isochrones are currently calculated.
  * @property {String[]} routingAvoidFeaturesOptions The selected avoid feature options.
  * @property {Object} settings The routing isochrones parameters.
-*/
+ */
 const state = {
     isochronesPointSource,
     isochronesPointLayer,

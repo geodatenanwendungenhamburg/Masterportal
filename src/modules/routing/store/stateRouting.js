@@ -1,7 +1,6 @@
 /**
  * State of routing
  * @module modules/routing/store/state
- *
  * @typedef {Object} RoutingState
  * @property {String} description The description that should be shown in the button in the menu.
  * @property {String} type The type of the module.
@@ -9,7 +8,6 @@
  * @property {String} icon Icon next to title (config-param).
  * @property {String[]} supportedDevices Devices on which the module is displayed.
  * @property {String[]} supportedMapModes Map mode in which this module can be used.
-
  * @property {String} activeRoutingToolOption Navigation Parameter which raouting mode is actived from begin.
  * @property {String[]} routingToolOptions routingToolOptions: ["DIRECTIONS", "ISOCHRONES"].
  * @property {Object} taskHandler Used to keep Track of the current process of batchProcessing.
@@ -18,7 +16,7 @@
  * @property {Object} geosearchReverse Routing GeosearchReverse Parameters.  // type: "NOMINATIM",serviceId: "nominatim_reverse"type: "BKG",serviceId: "bkg_geosearch".
  * @property {Object} directionsSettings Routing Direction Parameters. // type: "ORS",serviceId: "bkg_ors".
  * @property {Object} isochronesSettings Routing Isochrones Parameters. // type: "ORS",serviceId: "bkg_ors".
-*/
+ */
 const state = {
     // mandatory
     type: "routing",

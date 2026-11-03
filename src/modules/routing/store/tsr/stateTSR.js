@@ -32,7 +32,7 @@ import stateRouting from "../stateRouting.js";
  * @property {Boolean} isLoadingDirections Determines whether or not tsr directions are currently calculated.
  * @property {String} mapInteractionMode The currently active map interaction mode.
  * @property {Object} settings The routing tsr directions parameters.
-*/
+ */
 const state = {
     // Map State
     tsrWaypointsSource,

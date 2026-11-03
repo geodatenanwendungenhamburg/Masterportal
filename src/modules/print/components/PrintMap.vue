@@ -347,9 +347,9 @@ export default {
         },
 
         /**
-        * resets the available attriubtes gfi and legend to the default parameters
-        * @returns {void}
-        */
+         * resets the available attriubtes gfi and legend to the default parameters
+         * @returns {void}
+         */
         resetLayoutParameter () {
             this.setIsGfiAvailable(false);
             this.setIsLegendAvailable(false);

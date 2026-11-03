@@ -65,10 +65,10 @@ export default {
             "setSelectedReferenceData"
         ]),
         /**
-        * Set the dropdown type.
-        * @param {String} value The name of clicked button.
-        * @returns {void}
-        */
+         * Set the dropdown type.
+         * @param {String} value The name of clicked button.
+         * @returns {void}
+         */
         handleReference (value) {
             this.referenceType = value;
         },

@@ -206,9 +206,9 @@ export default {
         },
 
         /**
-        * Checks module visibility and resets menu if not visible.
-        * @returns {Boolean} True if the module and its layers or children are visible; otherwise, false.
-        */
+         * Checks module visibility and resets menu if not visible.
+         * @returns {Boolean} True if the module and its layers or children are visible; otherwise, false.
+         */
         checkIsVisible () {
             const {supportedMapModes, supportedDevices, supportedTreeTypes, elements} = this.properties,
 

@@ -37,11 +37,11 @@ class SensorThingsHttp {
             rootNode: false
         }, optionsOpt);
 
-        /** private **/
+        /** private */
         this.removeIotLinks = options.removeIotLinks;
-        /** private **/
+        /** private */
         this.httpClient = options.httpClient;
-        /** private **/
+        /** private */
         this.rootNode = options.rootNode ? options.rootNode : "Things";
     }
 

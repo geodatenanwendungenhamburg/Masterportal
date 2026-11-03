@@ -7,10 +7,10 @@
  * example: convertHttpLinkToSSL("http://daten.hamburg.de") => "https://daten.hamburg.de"
  */
 /**
-* adds https to the given link if not set already
-* @param {String} link the link to change
-* @returns {String} the changed link
-*/
+ * adds https to the given link if not set already
+ * @param {String} link the link to change
+ * @returns {String} the changed link
+ */
 export default function convertHttpLinkToSSL (link) {
     if (typeof link !== "string") {
         return "";

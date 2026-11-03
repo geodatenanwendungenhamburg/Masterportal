@@ -76,7 +76,7 @@ async function fetchAllDataForWFS (url, featureType, propertyNames) {
  * @param {Object} features The features.
  * @param {Object[]} attributes The attribute names. @see getAttributesWithType The result of this function.
  * @returns {Object} an object with unique values for each attrName.
-*/
+ */
 function getUniqueValuesFromFeatures (features, attributes) {
     if (!Array.isArray(features) || !Array.isArray(attributes)) {
         return {};

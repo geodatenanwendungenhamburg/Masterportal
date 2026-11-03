@@ -67,7 +67,7 @@ import stateRouting from "../stateRouting.js";
  * @property {Boolean} isLoadingDirections Determines whether or not directions are currently calculated.
  * @property {String} mapInteractionMode The currently active map interaction mode.
  * @property {Object} settings The routing directions parameters.
-*/
+ */
 const state = {
     // Map State
     directionsWaypointsSource,

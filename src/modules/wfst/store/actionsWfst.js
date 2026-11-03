@@ -501,11 +501,11 @@ const actions = {
         dispatch("Maps/addInteraction", selectInteraction, {root: true});
     },
     /**
-    * Handles lasso selection.
-    * @param {Object} context the vuex context
-    * @param {Object} context.dispatch the dispatch
-    * @param {Object} context.getters the getters
-    * @returns {void}
+     * Handles lasso selection.
+     * @param {Object} context the vuex context
+     * @param {Object} context.dispatch the dispatch
+     * @param {Object} context.getters the getters
+     * @returns {void}
      */
     handleLassoInteraction ({dispatch, getters}) {
         const lassoSource = new VectorSource(),
@@ -714,7 +714,7 @@ const actions = {
      * @param {Object} context - The context object.
      * @param {Object} payload - The payload object.
      * @returns {void}
-    */
+     */
     async handleMultipolygonCreation (context, payload) {
         const {dispatch} = context,
             {target} = payload;

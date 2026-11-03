@@ -61,7 +61,7 @@ Layer2dRasterGeoTiff.prototype.getRawLayerAttributes = function (attributes) {
 /**
  * Does nothing.
  * @returns {void}
-*/
+ */
 Layer2dRasterGeoTiff.prototype.createLegend = function () {
     // does nothing
 };

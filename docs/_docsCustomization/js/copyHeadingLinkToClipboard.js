@@ -5,9 +5,11 @@ for (let i = 0; i < links.length; i++) {
     links[i].addEventListener("click", onClick);
 }
 
-/** Copies the current URL into the user's clipboard.
- *  This needs to be delayed by a bit since the browser needs to update the URL before it's copied.
- *  @return {void} */
+/**
+ * Copies the current URL into the user's clipboard.
+ * This needs to be delayed by a bit since the browser needs to update the URL before it's copied.
+ * @returns {void}
+ */
 function onClick () {
     setTimeout(() => {
         const url = window.location.href;

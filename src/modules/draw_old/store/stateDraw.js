@@ -114,7 +114,7 @@ const symbol = {
      * @property {String[]} attributesKeyList the attributes' key list
      * @property {Boolean} semicolonCSVDelimiter to decide if semicolon is used as downloaded csv delimiter.
      * @property {Object} oldStyle for saving the old Style.
-    */
+     */
     state = {
         hasMouseMapInteractions: true,
         supportedDevices: ["Desktop", "Mobile", "Table"],

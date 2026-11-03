@@ -109,7 +109,7 @@ function createWfsLoadingStrategyService ({baseUrl, wfsVersion, responseXml, gmd
      * Determines and applies loading strategies for discovered WFS layers.
      * @param {Object[]} entries Array of discovered layer entries.
      * @returns {Promise<void>} Resolves when all strategies are applied.
-    */
+     */
     async function applyDiscoveredWfsLoadingStrategies (entries) {
         let largeLayerCount = 0,
             firstLargeFeatureCount = null,

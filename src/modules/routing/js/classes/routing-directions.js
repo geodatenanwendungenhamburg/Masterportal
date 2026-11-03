@@ -9,7 +9,7 @@ class RoutingDirections {
      * @param {number} distance of the route in meter.
      * @param {number} duration of the route in seconds.
      * @param {Array<Array<number>>} lineString - Array of [lng, lat] coordinate pairs representing the route
-    * @param {Array<number>} lineStringWaypointIndex to find out where the waypoints on the linestring are.
+     * @param {Array<number>} lineStringWaypointIndex to find out where the waypoints on the linestring are.
      */
     constructor ({
         bbox,

@@ -1,13 +1,13 @@
 <script>
 
 /**
-* Snippet Tag
-* @module modules/filter/components/SnippetTag
-* @vue-prop {number} filterId - The filter ID.
-* @vue-prop {Object} rule - Rule object containing snippetId and value.
-* @vue-event {Array<number>} deleteRule - Emits [snippetId, filterId] of rule to delete.
-* @vue-event {Array<(number|string)>} deleteValue - Emits [snippetId, filterId, value] of value to delete.
-*/
+ * Snippet Tag
+ * @module modules/filter/components/SnippetTag
+ * @vue-prop {number} filterId - The filter ID.
+ * @vue-prop {Object} rule - Rule object containing snippetId and value.
+ * @vue-event {Array<number>} deleteRule - Emits [snippetId, filterId] of rule to delete.
+ * @vue-event {Array<(number|string)>} deleteValue - Emits [snippetId, filterId, value] of value to delete.
+ */
 export default {
     name: "SnippetTag",
     props: {

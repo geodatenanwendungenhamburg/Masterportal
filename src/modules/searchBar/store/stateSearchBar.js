@@ -3,7 +3,6 @@ import {mainMenu} from "@shared/js/utils/constants.js";
 /**
  * The state of the searchBar.
  * @module modules/searchBar/store/stateSearchBar
- *
  * @property {String[]} configPaths Path array of possible config locations. First one found will be used
  * @property {String} [currentSide="mainMenu"] Current side of the searchBar.
  * @property {String} [minCharacters=3] Minimum amount of characters required to start a search.
@@ -14,7 +13,6 @@ import {mainMenu} from "@shared/js/utils/constants.js";
  * @property {Number} [timeout=5000] Timeout for request to a search interface.
  * @property {String} [type="searchBar"] Id of the SearchBar component.
  * @property {Number} [zoomLevel=7] Defines the zoom level to use on zooming to a result.
- *
  * @property {String} [currentAvailableCategories=""] The current available categories.
  * @property {String} [currentActionEvent=""] Name of the last activated action event e.g. "showLayerInfo".
  * @property {String} [currentSearchInputValue=""] Current value of the search.
@@ -33,8 +31,7 @@ import {mainMenu} from "@shared/js/utils/constants.js";
  * @property {Boolean} [addLayerButtonSearchActive=true] Flag indicating whether the "Add Layer" button search is active.
  * @property {Object} [iconsByActions= { addLayerToTopicTree: "bi-plus-circle", activateLayerInTopicTree: "bi-eye", highlightFeature: "bi-lightbulb", openGetFeatureInfo: "bi-info-circle", setMarker: "bi-geo-alt-fill", zoomToResult: "bi-zoom-in", startRouting: "bi-signpost-2" }] - contains the icons by action names to display on buttons.
  * @property {Object} [lastPickedFeatureId=null] The ID of the last feature that was picked or interacted with by the user.
-
-*/
+ */
 const state = {
     coloredHighlighting3D: {},
     configPaths: ["portalConfig.mainMenu.searchBar", "portalConfig.secondaryMenu.searchBar"],

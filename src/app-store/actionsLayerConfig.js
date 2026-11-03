@@ -56,19 +56,19 @@ export default function getActionsLayerConfig () {
         },
 
         /**
-     * Replaces the layer with the id of the layer toReplace in state's layerConfig.
-     * Calls 'visibilityChanged' at layer.
-     * @param {Object} context the vue context
-     * @param {Object} context.dispatch the dispatch
-     * @param {Object} context.getters the getters
-     * @param {Object} context.state the state
-     * @param {Object} [payload={}] the payload
-     * @param {Object[]} [payload.layerConfigs=[]] Array of configs of layers to replace, and the id to match in state.layerConfigs
-     * @param {Object} payload.layerConfigs.layer layerConfig
-     * @param {String} payload.layerConfigs.id the id to match in state.layerConfigs
-     * @param {Boolean} [payload.trigger=true] if true then getters are triggered
-     * @returns {void}
-     */
+         * Replaces the layer with the id of the layer toReplace in state's layerConfig.
+         * Calls 'visibilityChanged' at layer.
+         * @param {Object} context the vue context
+         * @param {Object} context.dispatch the dispatch
+         * @param {Object} context.getters the getters
+         * @param {Object} context.state the state
+         * @param {Object} [payload={}] the payload
+         * @param {Object[]} [payload.layerConfigs=[]] Array of configs of layers to replace, and the id to match in state.layerConfigs
+         * @param {Object} payload.layerConfigs.layer layerConfig
+         * @param {String} payload.layerConfigs.id the id to match in state.layerConfigs
+         * @param {Boolean} [payload.trigger=true] if true then getters are triggered
+         * @returns {void}
+         */
         replaceByIdInLayerConfig ({dispatch, getters, state}, {layerConfigs = [], trigger = true} = {}) {
             layerConfigs.forEach(config => {
                 const replacement = config.layer,
@@ -102,17 +102,17 @@ export default function getActionsLayerConfig () {
         },
 
         /**
-     * Adds the layer to layerConfig, if not contained and sets visibility.
-     * If layer is already in layertree, it stays there.
-     * @param {String} layerId id of the layer
-     * @param {Boolean} [visibility = true] value for visibility
-     * @param {Number|String} [transparency = 0] value for transparency
-     * @param {Boolean} [showInLayerTree = true] value for showInLayerTree
-     * @param {Boolean} [isBaseLayer = false] value for isBaseLayer
-     * @param {Number} zIndex new zIndex of the layer in the tree
-     * @param {Number} [payload.time] time information for time-dependent layers e.g. timestamp
-     * @returns {Boolean} true, if layer exists an was added or replaced
-     */
+         * Adds the layer to layerConfig, if not contained and sets visibility.
+         * If layer is already in layertree, it stays there.
+         * @param {String} layerId id of the layer
+         * @param {Boolean} [visibility = true] value for visibility
+         * @param {Number|String} [transparency = 0] value for transparency
+         * @param {Boolean} [showInLayerTree = true] value for showInLayerTree
+         * @param {Boolean} [isBaseLayer = false] value for isBaseLayer
+         * @param {Number} zIndex new zIndex of the layer in the tree
+         * @param {Number} [payload.time] time information for time-dependent layers e.g. timestamp
+         * @returns {Boolean} true, if layer exists an was added or replaced
+         */
         addOrReplaceLayer: function ({dispatch, getters}, {layerId, visibility = true, transparency = 0, showInLayerTree = true, isBaseLayer = false, zIndex, time}) {
             const layer = getters.layerConfigById(layerId);
             let newZIndex = zIndex;
@@ -170,12 +170,12 @@ export default function getActionsLayerConfig () {
 
 
         /**
-     * Show an alert that contains the layerAttributions, if these exist.
-     * @param {Object} context the vue context
-     * @param {Object} context.dispatch the dispatch
-     * @param {Object} layerAttributes The layer attributes
-     * @returns {void}
-     */
+         * Show an alert that contains the layerAttributions, if these exist.
+         * @param {Object} context the vue context
+         * @param {Object} context.dispatch the dispatch
+         * @param {Object} layerAttributes The layer attributes
+         * @returns {void}
+         */
         showLayerAttributions ({dispatch}, layerAttributes) {
             const layerAttribution = layerAttributes?.layerAttribution;
 
@@ -194,17 +194,17 @@ export default function getActionsLayerConfig () {
         updateAllZIndexes: zIndexManager.updateAllZIndexes,
 
         /**
-     * Extends all layers of config.json with the attributes of the layer in services.json.
-     * If portalConfig.tree contains parameter 'layerIDsToIgnore', 'metaIDsToIgnore', 'metaIDsToMerge' or 'layerIDsToStyle' the raw layerlist is filtered and merged.
-     * Config entry portalConfig.tree.validLayerTypesAutoTree is respected.
-     * If tree type is 'auto' , folder structure is build from layer's metadata contents for the active or first category configured in config.json unter 'tree'.
-     * Replaces the extended layer in state.layerConf. Sets ids at folders and parentIds at folders and layers.
-     * @param {Object} context the vue context
-     * @param {Object} context.dispatch the dispatch
-     * @param {Object} context.getters the getters
-     * @param {Object} context.state the state
-     * @returns {void}
-     */
+         * Extends all layers of config.json with the attributes of the layer in services.json.
+         * If portalConfig.tree contains parameter 'layerIDsToIgnore', 'metaIDsToIgnore', 'metaIDsToMerge' or 'layerIDsToStyle' the raw layerlist is filtered and merged.
+         * Config entry portalConfig.tree.validLayerTypesAutoTree is respected.
+         * If tree type is 'auto' , folder structure is build from layer's metadata contents for the active or first category configured in config.json unter 'tree'.
+         * Replaces the extended layer in state.layerConf. Sets ids at folders and parentIds at folders and layers.
+         * @param {Object} context the vue context
+         * @param {Object} context.dispatch the dispatch
+         * @param {Object} context.getters the getters
+         * @param {Object} context.state the state
+         * @returns {void}
+         */
         extendLayers ({dispatch, getters, state}) {
             let layerContainer = [];
 
@@ -245,11 +245,11 @@ export default function getActionsLayerConfig () {
         },
 
         /**
-     * Adds the attribute baselayer to layers configured as baselayers.
-     * @param {Object} context the vue context
-     * @param {Object} context.getters the getters
-     * @returns {void}
-     */
+         * Adds the attribute baselayer to layers configured as baselayers.
+         * @param {Object} context the vue context
+         * @param {Object} context.getters the getters
+         * @returns {void}
+         */
         addBaselayerAttribute ({getters}) {
             getters.allLayerConfigsByParentKey(treeBaselayersKey).map(attributes => {
                 return Object.assign(attributes, {baselayer: true});
@@ -257,14 +257,14 @@ export default function getActionsLayerConfig () {
         },
 
         /**
-     * Processes the tree structure with raw layers of the tree type 'auto'.
-     * @param {Object} context the vue context
-     * @param {Object} context.commit the commit
-     * @param {Object} context.getters the getters
-     * @param {Object} context.state the state
-     * @param {Object[]} layerContainer The layer configs.
-     * @returns {void}
-     */
+         * Processes the tree structure with raw layers of the tree type 'auto'.
+         * @param {Object} context the vue context
+         * @param {Object} context.commit the commit
+         * @param {Object} context.getters the getters
+         * @param {Object} context.state the state
+         * @param {Object[]} layerContainer The layer configs.
+         * @returns {void}
+         */
         processTreeTypeAuto ({commit, getters, state}, layerContainer) {
             const rawlayers = getAndMergeAllRawLayers(state.portalConfig?.tree, getters.showLayerAddButton),
                 layersStructured = buildTreeStructure.build(rawlayers, state.layerConfig, getters.activeOrFirstCategory, layerContainer);
@@ -277,16 +277,16 @@ export default function getActionsLayerConfig () {
         },
 
         /**
-     * Changes the sorting of layerConfigs to the given category and displays them in layerSelection.
-     * @param {Object} context the vue context
-     * @param {Object} context.commit the commit
-     * @param {Object} context.dispatch the dispatch
-     * @param {Object} context.getters the getters
-     * @param {Object} context.rootGetters the rootGetters
-     * @param {Object} context.state the state
-     * @param {Object} category the category to change to
-     * @returns {void}
-     */
+         * Changes the sorting of layerConfigs to the given category and displays them in layerSelection.
+         * @param {Object} context the vue context
+         * @param {Object} context.commit the commit
+         * @param {Object} context.dispatch the dispatch
+         * @param {Object} context.getters the getters
+         * @param {Object} context.rootGetters the rootGetters
+         * @param {Object} context.state the state
+         * @param {Object} category the category to change to
+         * @returns {void}
+         */
         async changeCategory ({commit, dispatch, getters, rootGetters, state}, category) {
             const layerContainer = getNestedValues(state.layerConfig, "elements", true).flat(Infinity),
                 rawlayers = getAndMergeAllRawLayers(state.portalConfig?.tree, getters.showLayerAddButton),
@@ -302,14 +302,14 @@ export default function getActionsLayerConfig () {
         },
 
         /**
-     * Updates the layer configs with raw layer attributes.
-     * If new layers are created during merge the original layer is replaced by them.
-     * @param {Object} context the vue context
-     * @param {Object} context.dispatch the dispatch
-     * @param {Object} context.getters the getters
-     * @param {Object[]} layerContainer The layer configs.
-     * @returns {void}
-     */
+         * Updates the layer configs with raw layer attributes.
+         * If new layers are created during merge the original layer is replaced by them.
+         * @param {Object} context the vue context
+         * @param {Object} context.dispatch the dispatch
+         * @param {Object} context.getters the getters
+         * @param {Object[]} layerContainer The layer configs.
+         * @returns {void}
+         */
         updateLayerConfigs ({dispatch, getters, state}, layerContainer) {
             layerContainer.forEach(layerConf => {
                 const rawLayers = getAndMergeRawLayer(layerConf, !getters.showLayerAddButton, state.portalConfig?.tree?.layerIDsToStyle);

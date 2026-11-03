@@ -60,9 +60,9 @@ export default {
     },
 
     /**
- * Sets the current Masterportal version number.
- * @returns {void}
- */
+     * Sets the current Masterportal version number.
+     * @returns {void}
+     */
     currentMasterportalVersionNumber () {
         this.version = this.version === true ? packageJson.version : this.version;
     }

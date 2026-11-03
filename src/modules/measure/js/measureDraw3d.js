@@ -54,7 +54,7 @@ export function createLineEntity (color = {}, positions = []) {
  * @param {Number} metres - The distance in metres by which the new position should be above the old one
  * @returns {Cesium.Cartesian3} The new position.
  * @throws {Error} - "GetPositionAboveError".
-*/
+ */
 export function getPositionAbove (position, metres) {
     let cartographic,
         newCartographic,
@@ -77,7 +77,7 @@ export function getPositionAbove (position, metres) {
  * Event handler for LEFT_CLICK events. Sets pin to current position and distance line for every other pin.
  * @param {Cesium.Event} e - The Cesium left click event.
  * @returns {void}
-*/
+ */
 export function onClick () {
     const scene = mapCollection.getMap("3D").getCesiumScene(),
         entities = mapCollection.getMap("3D").getDataSourceDisplay().defaultDataSource.entities,
@@ -120,7 +120,7 @@ export function onClick () {
  * Event handler for MOUSE_MOVE events. Sets current position and floating pin.
  * @param {Cesium.Event} event - The Cesium mouse move event.
  * @returns {void}
-*/
+ */
 export function onMouseMove (event) {
     const scene = mapCollection.getMap("3D").getCesiumScene(),
         mousePosition = {};
@@ -146,7 +146,7 @@ export function onMouseMove (event) {
  * Adds a polyline entity to the entityCollection which can be used to point to the current mouse position.
  * @param {Cesium.EntityCollection} entities - The entity collection to which the new entity will be added.
  * @returns {void}
-*/
+ */
 export function addFloatingPin (entities) {
     const pin = createLineEntity(Cesium.Color.RED, []);
 

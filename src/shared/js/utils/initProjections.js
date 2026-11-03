@@ -2,13 +2,13 @@ import addWGS84Decimal from "./addWGS84Decimal.js";
 import addETRS893GK3 from "./addETRS893GK3.js";
 
 /**
-* Initializes the projections to select. If projection EPSG:4326 is available same is added in decimal-degree.
-* @param {Object} crs crs object
-* @param {Object[]} projections list of all available projections
-* @param {Object[]} namedProjections list of named projections
-* @param {Object} currentProjection current projection
-* @returns {Object} projectionsObj object containing projections and currentProjection
-*/
+ * Initializes the projections to select. If projection EPSG:4326 is available same is added in decimal-degree.
+ * @param {Object} crs crs object
+ * @param {Object[]} projections list of all available projections
+ * @param {Object[]} namedProjections list of named projections
+ * @param {Object} currentProjection current projection
+ * @returns {Object} projectionsObj object containing projections and currentProjection
+ */
 export default function initProjections (crs, projections, namedProjections, currentProjection) {
     const pr = crs.getProjections(),
         epsg8395 = [],

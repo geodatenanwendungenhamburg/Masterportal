@@ -14,19 +14,19 @@ export function initiateVueI18Next (app) {
 }
 
 /**
-* initialization of the language with i18next
-* @pre i18next is not initialized
-* @post i18next is initialized
-* @param {string} portalId the unique identifier for each portal
-* @param {Object} portalLanguageConfig the configuration red from config.js
-* @param {Object} portalLocales portal-specific locale overrides from config.js
-* @param {boolean} config.enabled activates the GUI for language switching
-* @param {boolean} config.debug if true i18next show debugging for developing
-* @param {Object} config.languages the languages to be used as {krz: full} where krz is "en" and full is "english"
-* @param {string} config.fallbackLanguage the language to use on startup
-* @param {Array} config.changeLanguageOnStartWhen the incidents that changes the language on startup as Array where the order is important
-* @returns {Promise<{basePath: string, portalId: string, portalLanguage: Object}>} A promise that is resolved when i18next language configuration has been completed (returned values are only used by the unit-tests)
-*/
+ * initialization of the language with i18next
+ * @pre i18next is not initialized
+ * @post i18next is initialized
+ * @param {string} portalId the unique identifier for each portal
+ * @param {Object} portalLanguageConfig the configuration red from config.js
+ * @param {Object} portalLocales portal-specific locale overrides from config.js
+ * @param {boolean} config.enabled activates the GUI for language switching
+ * @param {boolean} config.debug if true i18next show debugging for developing
+ * @param {Object} config.languages the languages to be used as {krz: full} where krz is "en" and full is "english"
+ * @param {string} config.fallbackLanguage the language to use on startup
+ * @param {Array} config.changeLanguageOnStartWhen the incidents that changes the language on startup as Array where the order is important
+ * @returns {Promise<{basePath: string, portalId: string, portalLanguage: Object}>} A promise that is resolved when i18next language configuration has been completed (returned values are only used by the unit-tests)
+ */
 export function initLanguage (portalLanguageConfig, portalLocales) {
     const portalId = window.location.pathname.split("/")[2] || window.location.hostname.split(".")[0],
         rawBasePath = typeof MASTERPORTAL_BASE_PATH === "string"
@@ -78,17 +78,17 @@ export function initLanguage (portalLanguageConfig, portalLocales) {
             returnEmptyString: false,
 
             /**
-            * getter for configured languages
-            * @returns {Object}  an object {krz: full} with krz the language shortform and full the language longform
-            */
+             * getter for configured languages
+             * @returns {Object}  an object {krz: full} with krz the language shortform and full the language longform
+             */
             getLanguages: function () {
                 return portalLanguage.languages;
             },
 
             /**
-            * check wheather portalLanguage switcher is enabled or not
-            * @returns {boolean}  true if switcher has to be shown
-            */
+             * check wheather portalLanguage switcher is enabled or not
+             * @returns {boolean}  true if switcher has to be shown
+             */
             isEnabled: function () {
                 return portalLanguage.enabled;
             },

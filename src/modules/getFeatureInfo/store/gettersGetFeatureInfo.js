@@ -48,8 +48,8 @@ export default {
                 hitTolerance: 1
             });
             /** check WebGL Layers
-            * use buffered coord instead of pixel for hitTolerance and to catch overlapping WebGL features
-            */
+             * use buffered coord instead of pixel for hitTolerance and to catch overlapping WebGL features
+             */
             const map = mapCollection.getMap("2D");
             const resolution = mapCollection.getMapView("2D").getResolution();
 

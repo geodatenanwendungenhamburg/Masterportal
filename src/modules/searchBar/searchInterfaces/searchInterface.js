@@ -24,13 +24,13 @@ export default function SearchInterface (paging, searchInterfaceId, resultEvents
     /**
      * The current abor controller.
      * @type {String}
-    */
+     */
     this.currentController = null;
 
     /**
-    * List with results of the search.
-    * @type {Object[]}
-    */
+     * List with results of the search.
+     * @type {Object[]}
+     */
     this.searchResults = [];
 
     /**

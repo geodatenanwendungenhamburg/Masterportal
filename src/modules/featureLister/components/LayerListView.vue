@@ -49,8 +49,8 @@ export default {
     },
     watch: {
         /**
-          * Watches for changes in the selected area GeoJSON (indicates that the graphicalSelect was used) and updates the selected area accordingly.
-        */
+         * Watches for changes in the selected area GeoJSON (indicates that the graphicalSelect was used) and updates the selected area accordingly.
+         */
         selectedAreaGeoJson (newValue) {
             this.setSelectedArea(newValue);
         },

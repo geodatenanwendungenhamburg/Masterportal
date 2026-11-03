@@ -64,7 +64,7 @@ export default {
         /**
          * Updates the avoidSpeedProfileOptions
          * @param {Object} avoidFeaturesFromConfig The configured avoidFeatures
-          * @returns {void}
+         * @returns {void}
          */
         syncAvoidFeatures (avoidFeaturesFromConfig) {
             for (const key in avoidFeaturesFromConfig) {

@@ -23,7 +23,7 @@
  * @property {Number} size Current size in pixels of the map in the DOM.
  * @property {Number} zoom Current zoom level of the map view.
  * @property {Number[]|null} currentMarker Coordinates of the currently placed map marker [x, y].
-*/
+ */
 
 const state = {
     center: null,

@@ -5,10 +5,10 @@ import {mapState} from "pinia";
 import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 /**
-     * Represents a custom icon button for a layer in the layertree.
-     * @module modules/layerTree/components/LayerComponentIconCustom
-     * @vue-prop {Object} layerConf - The current layer configuration.
-     */
+ * Represents a custom icon button for a layer in the layertree.
+ * @module modules/layerTree/components/LayerComponentIconCustom
+ * @vue-prop {Object} layerConf - The current layer configuration.
+ */
 export default {
     name: "LayerComponentIconCustom",
     components: {IconButton},

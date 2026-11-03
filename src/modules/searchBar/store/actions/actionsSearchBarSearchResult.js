@@ -588,7 +588,7 @@ export default {
      * @param {String} payload.fileIdentifier The CSW fileIdentifier (metadata UUID).
      * @param {String} payload.cswUrl The URL of the CSW endpoint.
      * @param {String} [payload.recordTitle] The metadata record title from the search result.
-    * @param {String} [payload.showDocUrl] Optional metadata viewer base URL.
+     * @param {String} [payload.showDocUrl] Optional metadata viewer base URL.
      * @returns {void}
      */
     addLayerFromCswRecord: async ({dispatch, rootGetters}, {fileIdentifier, cswUrl, showDocUrl, recordTitle, filterNonQueryableLayers}) => {

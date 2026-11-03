@@ -33,12 +33,12 @@ const actions = {
         });
     },
     /**
-    * Converts a feature to a geojson.
-    * If the feature geometry is a circle, it is converted to a polygon.
-    * @param {Object} context commit vuex element
-    * @param {ol.Feature} feature drawn feature
-    * @returns {Object} GeoJSON
-    */
+     * Converts a feature to a geojson.
+     * If the feature geometry is a circle, it is converted to a polygon.
+     * @param {Object} context commit vuex element
+     * @param {ol.Feature} feature drawn feature
+     * @returns {Object} GeoJSON
+     */
     featureToGeoJson: async function (context, feature) {
         const reader = new GeoJSON(),
             geometry = feature.getGeometry();

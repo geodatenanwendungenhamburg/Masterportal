@@ -26,35 +26,33 @@ class LocalStorageMock {
         this.store = {};
     }
     /**
-   * Clear all stored keys
-   */
+     * Clear all stored keys
+     */
     clear () {
         this.store = {};
     }
     /**
-   * Get an item by key
-   * @param {string} key
-   */
+     * Get an item by key
+     * @param {string} key
+     * @returns {string|null} The stored value, or null if the key does not exist.
+     */
     getItem (key) {
-        /**
-   * @returns {string|null}
-   */
         return Object.prototype.hasOwnProperty.call(this.store, key)
             ? this.store[key]
             : null;
     }
     /**
-   * Set an item by key
-   * @param {string} key
-   * @param {string} value
-   */
+     * Set an item by key
+     * @param {string} key
+     * @param {string} value
+     */
     setItem (key, value) {
         this.store[key] = String(value);
     }
     /**
-   * Remove an item by key
-   * @param {string} key
-   */
+     * Remove an item by key
+     * @param {string} key
+     */
     removeItem (key) {
         delete this.store[key];
     }

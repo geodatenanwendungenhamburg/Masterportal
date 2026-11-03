@@ -232,7 +232,7 @@ export default {
      * @param {Object} context - The context of the Vuex module.
      * @param {String} value id of the new selected projection
      * @returns {void}
-    */
+     */
     newProjectionSelected ({dispatch, commit, getters}, value) {
         const targetProjection = getters.getProjectionById(value);
 
@@ -243,7 +243,7 @@ export default {
      * Reacts on new input value. Gets the currently selected entity and updates its position.
      * @param {Object} context - The context of the Vuex module.
      * @returns {void}
-    */
+     */
     updateEntityPosition ({dispatch, state}) {
         const entities = mapCollection.getMap("3D").getDataSourceDisplay().defaultDataSource.entities,
             entity = entities.getById(state.currentModelId);
@@ -271,7 +271,7 @@ export default {
      * to the currently selected projection.
      * @param {Object} context - The context of the Vuex module.
      * @returns {void}
-    */
+     */
     updatePositionUI ({commit, dispatch, getters, state}) {
         const entities = mapCollection.getMap("3D").getDataSourceDisplay().defaultDataSource.entities,
             entity = entities.getById(state.currentModelId),
@@ -289,7 +289,7 @@ export default {
      * to the currently selected projection.
      * @param {Object} context - The context of the Vuex module.
      * @returns {void}
-    */
+     */
     updateUI ({commit, dispatch, state}) {
         const entities = mapCollection.getMap("3D").getDataSourceDisplay().defaultDataSource.entities,
             entity = entities.getById(state.currentModelId);
@@ -327,7 +327,7 @@ export default {
      * @param {Object} context - The context of the Vuex module.
      * @param {Cartesian3} entityPosition position of currently selected entity
      * @returns {void}
-    */
+     */
     transformFromCartesian ({state, commit}, entityPosition) {
         let coordinates = Cesium.Cartographic.fromCartesian(entityPosition);
 
@@ -351,7 +351,7 @@ export default {
      * Transforms the current UI values to Cartesian3 coordinates and sets it to state.
      * @param {Object} context - The context of the Vuex module.
      * @returns {void}
-    */
+     */
     transformToCartesian ({commit, state}) {
         let coordinates = [state.coordinateEasting, state.coordinateNorthing],
             height = state.height;
@@ -379,7 +379,7 @@ export default {
      * @param {Object} context - The context of the Vuex module.
      * @param {Object} entity - The entity to generate the cylinders for.
      * @returns {void}
-    */
+     */
     generateCylinders ({dispatch, state}, entity) {
         const entities = mapCollection.getMap("3D").getDataSourceDisplay().defaultDataSource.entities;
 
@@ -402,7 +402,7 @@ export default {
      * @param {Object} context - The context of the Vuex module.
      * @param {Object} positionObj - The position options to create the cylinder with
      * @returns {void}
-    */
+     */
     createCylinder ({commit, state}, {position = new Cesium.Cartesian3(), posIndex, length, entityId = state.currentModelId}) {
         const entities = mapCollection.getMap("3D").getDataSourceDisplay().defaultDataSource.entities,
             cylinder = entities.add({
@@ -423,7 +423,7 @@ export default {
      * Removes all Cesium cylinders from the the Cesium EntityCollection.
      * @param {Object} context - The context of the Vuex module.
      * @returns {void}
-    */
+     */
     removeCylinders () {
         const entities = mapCollection.getMap("3D").getDataSourceDisplay().defaultDataSource.entities,
             pointEntities = entities.values.filter(entity => entity.cylinder);
@@ -437,7 +437,7 @@ export default {
      * @param {Object} context - The context of the Vuex module.
      * @param {Object} moveOptions - Contains the polygon and new position it shall be moved to.
      * @returns {void}
-    */
+     */
     movePolygon ({dispatch, getters, state}, {entityId, position, anchor = null}) {
         const scene = mapCollection.getMap("3D").getCesiumScene(),
             entities = mapCollection.getMap("3D").getDataSourceDisplay().defaultDataSource.entities,
@@ -466,7 +466,7 @@ export default {
      * @param {Object} context - The context of the Vuex module.
      * @param {Object} moveOptions - Contains the polyline and new position it shall be moved to.
      * @returns {void}
-    */
+     */
     movePolyline ({getters}, {entityId, position, anchor = null}) {
         const entities = mapCollection.getMap("3D").getDataSourceDisplay().defaultDataSource.entities,
             entity = entities.getById(entityId);
@@ -687,11 +687,11 @@ export default {
         commit("setCurrentModelId", copiedEntity.id);
     },
     /**
-    * Removes all Labels of the entity from the the Cesium EntityCollection.
-    * @param {Object} context - The context of the Vuex module.
-    * @param {Cesium.Entity} entity - The entity to remove the labels from.
-    * @returns {void}
-    */
+     * Removes all Labels of the entity from the the Cesium EntityCollection.
+     * @param {Object} context - The context of the Vuex module.
+     * @param {Cesium.Entity} entity - The entity to remove the labels from.
+     * @returns {void}
+     */
     removeLabels (context, entity) {
         const entities = mapCollection.getMap("3D").getDataSourceDisplay().defaultDataSource.entities,
             labelEntities = entities.values.filter(ent => ent.label && ent.attachedEntityId === entity.id);

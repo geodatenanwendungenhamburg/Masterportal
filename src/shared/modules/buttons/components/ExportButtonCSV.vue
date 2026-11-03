@@ -15,11 +15,11 @@ import {
  * @vue-prop {string} title is the label of the Button. An i18next-String can be used for internationalization.
  * @vue-prop {Array<(Object|boolean)>} data is the data to be downloaded, provided as either an Array or an Array of Objects. In the latter case, the keys of the objects are used as csv Headers, e.g. [{a: 1, b: 2}, {a: 3, b: 4}] to create a csv file "a,b\r\n1,2\r\n3,4"
  * @vue-prop {(Function|boolean)} handler - a handler function can be passed to provide the downloadable data as well. the handler is called on export button click and onsuccess shall be called when the data with the available data as onsuccess(data)
-         * e.g.: handler = onsuccess => {
-         *   // do stuff and create the data here
-         *   // than start download as csv file by handing over data to exportButton via onsuccess
-         *   onsuccess(data);
-         * }
+ * e.g.: handler = onsuccess => {
+ *   // do stuff and create the data here
+ *   // than start download as csv file by handing over data to exportButton via onsuccess
+ *   onsuccess(data);
+ * }
  * @vue-prop {(string|boolean)} url can used to provide the data through an url. This way filename can be used to rename the file to be downloaded. If  filename is set to false it triggers a direct download of the csv file.
  * @vue-prop {(string|boolean)} filename sets the prefix of the filename. Can be set to false to use the filename of the url download or "download" in  other cases.
  * @vue-prop {string} postfixFormat sets the dayjs format to be used as a postfix for filename. Only used if filename is not a boolean value.

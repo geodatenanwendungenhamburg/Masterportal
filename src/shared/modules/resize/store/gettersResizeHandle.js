@@ -3,7 +3,7 @@ import stateResizeHandle from "./stateResizeHandle.js";
 const getters = {
     /**
      * Creates from every state-key a getter.
-     * * @param {Object} state The local Vuex state.
+     * @param {Object} state The local Vuex state.
      * @returns {Object} An object with getters corresponding to each state property.
      */
     ...generateSimpleGetters(stateResizeHandle)

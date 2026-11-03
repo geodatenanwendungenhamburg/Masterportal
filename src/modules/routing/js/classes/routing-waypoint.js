@@ -63,7 +63,7 @@ class RoutingWaypoint {
     }
     /**
      * Coordinates in local projection
-      * @param {Array<number>} coordinates - Array containing coordinate pair [lng, lat]
+     * @param {Array<number>} coordinates - Array containing coordinate pair [lng, lat]
      * @returns {void}
      */
     setCoordinates (coordinates) {

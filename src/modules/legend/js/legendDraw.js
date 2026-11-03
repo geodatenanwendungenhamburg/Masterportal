@@ -249,7 +249,7 @@ export default {
      * Creates the Name for Cesium
      * @param {Object} style Style.
      * @returns {String} - prepared name
-    */
+     */
     prepareNameForCesium (style) {
         const conditions = style.conditions;
         let name = "";

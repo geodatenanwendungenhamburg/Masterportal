@@ -92,10 +92,10 @@ export default {
         }
     },
     /**
- * Loads the control and creates the Vue component and adds it to Vue instance globally
- * @param {String} addonKey specified in config.js
- * @returns {void}
- */
+     * Loads the control and creates the Vue component and adds it to Vue instance globally
+     * @param {String} addonKey specified in config.js
+     * @returns {void}
+     */
     loadControls: async function (addonKey) {
         const addon = await this.loadAddon(addonKey),
             name = addon.component.name.charAt(0).toLowerCase() + addon.component.name.slice(1);
@@ -108,11 +108,11 @@ export default {
     },
 
     /**
- * Loads the gfi themes and creates the Vue component and adds it to Vue instance globally
- * @param {String} addonKey specified in config.js
- * @param {Object} app The app.
- * @returns {void}
- */
+     * Loads the gfi themes and creates the Vue component and adds it to Vue instance globally
+     * @param {String} addonKey specified in config.js
+     * @param {Object} app The app.
+     * @returns {void}
+     */
     loadGfiThemes: async function (addonKey, app) {
         const addon = await this.loadAddon(addonKey),
             addonName = addon.component.name.charAt(0).toLowerCase() + addon.component.name.slice(1);
@@ -150,11 +150,11 @@ export default {
     },
 
     /**
- * Load searchInterface and register store when it exists.
- * @param {String} addonKey specified in config.js
- * @param {Object} app The app.
- * @returns {void}
- */
+     * Load searchInterface and register store when it exists.
+     * @param {String} addonKey specified in config.js
+     * @param {Object} app The app.
+     * @returns {void}
+     */
     loadSearchInterfaces: async function (addonKey, app) {
         const addon = await this.loadAddon(addonKey);
 
@@ -162,11 +162,11 @@ export default {
     },
 
     /**
- * Creates the Vue component and adds it to Vue instance globally.
- * Registers the store at "Modules" and adds the local-files.
- * @param {String} addonKey specified in config.js
- * @returns {void}
- */
+     * Creates the Vue component and adds it to Vue instance globally.
+     * Registers the store at "Modules" and adds the local-files.
+     * @param {String} addonKey specified in config.js
+     * @returns {void}
+     */
     loadToolAddons: async function (addonKey) {
         const addon = await this.loadAddon(addonKey),
             addonName = addon.component.name.charAt(0).toLowerCase() + addon.component.name.slice(1);
@@ -192,10 +192,10 @@ export default {
     },
 
     /**
- * Loads the addon with locales.
- * @param {String} addonKey specified in config.js
- * @returns {Object} The addon.
- */
+     * Loads the addon with locales.
+     * @param {String} addonKey specified in config.js
+     * @returns {Object} The addon.
+     */
     loadAddon: async function (addonKey) {
         // Load the pre-built addon bundle instead of source files
         const addonModule = await addonModules[addonKey](),

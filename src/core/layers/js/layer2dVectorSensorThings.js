@@ -272,7 +272,7 @@ Layer2dVectorSensorThings.prototype.createStyle = function (attrs) {
 /**
  * Creates features and initializes connections.
  * @returns {void}
- * */
+ */
 Layer2dVectorSensorThings.prototype.initializeSensorThings = function () {
     this.isSubscribed = false;
     try {
@@ -1544,12 +1544,12 @@ Layer2dVectorSensorThings.prototype.updateObservationForDatastreams = function (
 };
 
 /**
-* Updates the location of a feature.
-* @param {ol/Feature} feature feature to be updated
-* @param {Object} observation the observation to update the old coordinates with
-* @param {Function} onsuccess function which is called when coordinates updated once
-* @returns {void}
-*/
+ * Updates the location of a feature.
+ * @param {ol/Feature} feature feature to be updated
+ * @param {Object} observation the observation to update the old coordinates with
+ * @param {Function} onsuccess function which is called when coordinates updated once
+ * @returns {void}
+ */
 Layer2dVectorSensorThings.prototype.updateFeatureLocation = function (feature, observation, onsuccess) {
     if (typeof feature?.getGeometry !== "function" || !Array.isArray(observation?.location?.geometry?.coordinates) || !observation.location.geometry.coordinates.length) {
         return;

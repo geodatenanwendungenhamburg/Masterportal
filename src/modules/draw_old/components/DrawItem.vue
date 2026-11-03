@@ -236,11 +236,11 @@ export default {
                 return this.drawSquareSettings.squareSide;
             },
             /**
-         * Setter for the computed property squareSideLength based on squareArea
-         * @info the internal representation of squareArea is always in meters
-         * @param {Number} value the value to set the square side length to
-         * @returns {void}
-         */
+             * Setter for the computed property squareSideLength based on squareArea
+             * @info the internal representation of squareArea is always in meters
+             * @param {Number} value the value to set the square side length to
+             * @returns {void}
+             */
             set (value) {
                 if (this.styleSettings?.unit === "km") {
                     const squareAreaKm = Math.pow(value / 1000, 2);

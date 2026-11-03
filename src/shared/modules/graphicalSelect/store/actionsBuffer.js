@@ -8,12 +8,12 @@ import {Polygon} from "ol/geom.js";
 
 export const actionsBuffer = {
     /**
-    * Creates a buffer around a line geometry
-    * @param {ol.geom.Geometry} geometry - The line geometry to buffer
-    * @param {ol.layer.Vector} layer - The layer to add the buffered geometry to
-    * @param {Boolean} triggerEvent - Whether to trigger the onDrawEnd event
-    * @returns {void}
-    */
+     * Creates a buffer around a line geometry
+     * @param {ol.geom.Geometry} geometry - The line geometry to buffer
+     * @param {ol.layer.Vector} layer - The layer to add the buffered geometry to
+     * @param {Boolean} triggerEvent - Whether to trigger the onDrawEnd event
+     * @returns {void}
+     */
     createBufferFromLine: function ({commit}, {geometry, layer, bufferDistance = 100, triggerEvent = true}) {
         try {
             let buffered = null,

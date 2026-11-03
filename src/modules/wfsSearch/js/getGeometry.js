@@ -1,9 +1,9 @@
 /**
-* Returns the geometry from row or feature. Automatically detects common geometry field names.
-* @param {Array} results An array of OpenLayers features to be inspected.
-* @param {Object} row Plain object with fields used to identify and match the feature.
-* @returns {ol/geom/Geometry|null} The OpenLayers geometry or null if not found.
-*/
+ * Returns the geometry from row or feature. Automatically detects common geometry field names.
+ * @param {Array} results An array of OpenLayers features to be inspected.
+ * @param {Object} row Plain object with fields used to identify and match the feature.
+ * @returns {ol/geom/Geometry|null} The OpenLayers geometry or null if not found.
+ */
 export default function getGeometry (results, row) {
     if (!row || !results || !Array.isArray(results)) {
         return null;

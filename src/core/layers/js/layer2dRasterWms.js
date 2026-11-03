@@ -124,11 +124,11 @@ Layer2dRasterWms.prototype.getOptions = function (attributes) {
 };
 
 /**
-* If the parameter "legendURL" is empty, it is set to GetLegendGraphic.
-* If it is set to 'ignore' no legend is set.
-* For protected layers and login setups, legend images are requested via fetch to allow auth headers/cookies.
-* @return {Promise<Array|Boolean>}
-*/
+ * If the parameter "legendURL" is empty, it is set to GetLegendGraphic.
+ * If it is set to 'ignore' no legend is set.
+ * For protected layers and login setups, legend images are requested via fetch to allow auth headers/cookies.
+ * @return {Promise<Array|Boolean>}
+ */
 Layer2dRasterWms.prototype.createLegend = async function () {
     const version = this.get("version");
     let legend = this.inspectLegendUrl();

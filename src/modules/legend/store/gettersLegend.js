@@ -15,11 +15,11 @@ const getters = {
     ...generateSimpleGetters(legendState),
 
     /**
-    * Checks if given layerid is in the legend.
-    * @param {Object} state state of the app-store.
-    * @param {string} layerId Id of layer.
-    * @returns {boolean} - Flag if layer is in the legend
-    */
+     * Checks if given layerid is in the legend.
+     * @param {Object} state state of the app-store.
+     * @param {string} layerId Id of layer.
+     * @returns {boolean} - Flag if layer is in the legend
+     */
     isLayerInLegend: state => (layerId) => {
         return state.legends.filter((legendObj) => {
             return legendObj.id === layerId;

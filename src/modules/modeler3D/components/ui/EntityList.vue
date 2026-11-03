@@ -69,7 +69,7 @@ export default {
          * @param {Event} evt - The button event.
          * @param {Number} id - The current object id.
          * @returns {void}
-        */
+         */
         hasActiveClass (evt, id) {
             if (evt.target.classList.contains("active")) {
                 this.setCurrentModelId(null);

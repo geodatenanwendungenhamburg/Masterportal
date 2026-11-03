@@ -1,10 +1,10 @@
 /**
-* Adds EPSG:8395 in decimal-degree to list of projections.
-* @param {Array} projections list of all available projections
-* @param {Object} elementETRS89_3GK3 the WGS84 projection contained in list of projections
-* @param {Object} epsg8395 the WGS84 projection contained in list of projections
-* @returns {void}
-*/
+ * Adds EPSG:8395 in decimal-degree to list of projections.
+ * @param {Array} projections list of all available projections
+ * @param {Object} elementETRS89_3GK3 the WGS84 projection contained in list of projections
+ * @param {Object} epsg8395 the WGS84 projection contained in list of projections
+ * @returns {void}
+ */
 export default function addETRS893GK3 (projections, elementETRS89_3GK3, epsg8395) {
     const index = projections.findIndex(proj => proj.name === "EPSG:8395"),
         etrs89_3GK3Proj = {};

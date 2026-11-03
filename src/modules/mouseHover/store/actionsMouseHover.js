@@ -71,9 +71,9 @@ export default {
                 }
             });
             /** check WebGL Layers
-            * use buffered coord instead of pixel for hitTolerance
-            * only necessary for WebGL polygon and line layers
-            */
+             * use buffered coord instead of pixel for hitTolerance
+             * only necessary for WebGL polygon and line layers
+             */
             const resolution = mapCollection.getMapView("2D").getResolution();
             const webglLayers = map.getLayers().getArray()
                 .filter(layer => layer.get("renderer") === "webgl" && !layer.get("isPointLayer"));

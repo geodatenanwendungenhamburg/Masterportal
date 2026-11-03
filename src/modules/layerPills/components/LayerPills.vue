@@ -63,10 +63,10 @@ export default {
             deep: true
         },
         /**
-        * Detects changes in mapMode
-        * @param {String} value 2D or 3D Map mode.
-        * @returns {void}
-        */
+         * Detects changes in mapMode
+         * @param {String} value 2D or 3D Map mode.
+         * @returns {void}
+         */
         mode (value) {
             const sortedByTree = this.layerTreeSortedLayerConfigs(false).filter(
                 l => this.visibleSubjectDataLayerConfigs.some(n => n.id === l.id)

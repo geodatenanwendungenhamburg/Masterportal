@@ -270,7 +270,7 @@ export default {
      * @param {Object} param.getters the getters
      * @param {Event} event touchstart
      * @returns {void}
-    */
+     */
     oneFingerDragMessage ({commit, dispatch, getters}, event) {
         if (!event) {
             return;

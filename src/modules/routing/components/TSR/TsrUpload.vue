@@ -271,10 +271,10 @@ export default {
             );
         },
         /**
-        * Checks if input is a number
-        * @param {*} num to check
-        * @returns {Boolean} true if number
-        */
+         * Checks if input is a number
+         * @param {*} num to check
+         * @returns {Boolean} true if number
+         */
         isNumber (num) {
             return !isNaN(num) && typeof num === "number";
         },

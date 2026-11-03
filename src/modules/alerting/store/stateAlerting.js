@@ -16,7 +16,6 @@
  * @property {Boolean} alertProto.mustBeConfirmed flag if an alert can be marked to show not again
  * @property {Boolean/Object} alertProto.once flag if alert is shown once or not.
  * @property {Boolean} alertProto.onceInSession flag if alert is shown once in the current session or not.
-
  * @property {String} alertWindowTitle shown title of the main alert/modal window
  * @property {Object[]} alerts array of current loaded alerts
  * @property {Object} displayedAlerts object of available alerts
@@ -31,7 +30,7 @@
  * @property {String} type The type of the alerting component.
  * @property {Object[]} displayOnEventList All events that shall be used to display an alert.
  * @property {Object[]} alertsOnEvent All alerts that shall be displayed on a specific event.
-*/
+ */
 export default {
     configPaths: ["configJs.alerting"],
     alertProto: {

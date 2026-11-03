@@ -134,9 +134,9 @@ export default {
      * Needs to be extended if new services should be configurable.
      * @param {Object} context actions context object.
      * @param {Object} parameter with wgs84Coords as input and instructions for the external service
-      * @param {Array<Array<number>>} [parameter.wgs84Coords] Array of [lng, lat] coordinate pairs in wgs84 projection
+     * @param {Array<Array<number>>} [parameter.wgs84Coords] Array of [lng, lat] coordinate pairs in wgs84 projection
      * @param {boolean} [parameter.instructions] should request with instructions
-      * @returns {RoutingTSRDirections} tsrDirections
+     * @returns {RoutingTSRDirections} tsrDirections
      */
     async fetchTSR ({state, dispatch, rootState}, {wgs84Coords, instructions}) {
 
@@ -173,7 +173,7 @@ export default {
     /**
      * Retrieves the waypoint coordinates in wgs84 projection
      * @param {Object} context actions context object.
-      * @returns {Array<Array<number>>} Array of [lng, lat] coordinate pairs in wgs84 projection
+     * @returns {Array<Array<number>>} Array of [lng, lat] coordinate pairs in wgs84 projection
      */
     async getTSRCoordinatesWgs84 ({state, getters, dispatch}) {
         // if there is no last point, set coordinates from first point to initiate round trip

@@ -94,7 +94,7 @@ export default {
      * Needs to be extended if new services should be configurable.
      * @param {Object} context actions context object.
      * @param {Object} parameter with wgs84Coords as input and instructions for the external service
-      * @param {Array<Array<number>>} [parameter.wgs84Coords] Array of [lng, lat] coordinate pairs in wgs84 projection
+     * @param {Array<Array<number>>} [parameter.wgs84Coords] Array of [lng, lat] coordinate pairs in wgs84 projection
      * @param {boolean} [parameter.instructions] should request with instructions
      * @returns {RoutingDirections} routingDirections
      */
@@ -165,7 +165,7 @@ export default {
      * @param {Object} params with the starting and ending index
      * @param {number} [params.fromWaypointIndex] at which waypoint to start the highlight
      * @param {number} [params.toWaypointIndex] at which waypoint to end the highlight
-      * @param {Array<number>} [params.coordsIndex] Two-entry index array [startIndex, endIndex] as alternative to waypoint indices
+     * @param {Array<number>} [params.coordsIndex] Two-entry index array [startIndex, endIndex] as alternative to waypoint indices
      * @returns {void}
      */
     async highlightRoute ({dispatch, state}, {fromWaypointIndex, toWaypointIndex, coordsIndex}) {
@@ -188,7 +188,7 @@ export default {
      * @param {Object} params with the starting and ending index
      * @param {number} [params.fromWaypointIndex] at which waypoint to start the zoom
      * @param {number} [params.toWaypointIndex] at which waypoint to end the zoom
-      * @param {Array<number>} [params.coordsIndex] Two-entry index array [startIndex, endIndex] as alternative to waypoint indices
+     * @param {Array<number>} [params.coordsIndex] Two-entry index array [startIndex, endIndex] as alternative to waypoint indices
      * @returns {void}
      */
     async zoomToRoute ({dispatch, state, rootState}, {fromWaypointIndex, toWaypointIndex, coordsIndex}) {
@@ -209,7 +209,7 @@ export default {
     /**
      * Retrieves the waypoint coordinates in wgs84 projection
      * @param {Object} context actions context object.
-      * @returns {Array<Array<number>>} Array of [lng, lat] coordinate pairs in wgs84 projection
+     * @returns {Array<Array<number>>} Array of [lng, lat] coordinate pairs in wgs84 projection
      */
     async getDirectionsCoordinatesWgs84 ({dispatch, getters}) {
         const coordinates = [],
@@ -836,11 +836,11 @@ export default {
         dispatch("findDirections");
     },
     /**
-    * Executed when User removes avoid point
-    * @param {Object} context actions context object.
-    * @param {Object} event OL OnSelectEvent.
-    * @returns {void}
-    */
+     * Executed when User removes avoid point
+     * @param {Object} context actions context object.
+     * @param {Object} event OL OnSelectEvent.
+     * @returns {void}
+     */
     onDirectionsAvoidPointSelect ({state, dispatch}, event) {
         const {directionsAvoidPointSource} = state;
 

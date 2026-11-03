@@ -116,7 +116,7 @@ function parseConstraints (json, parseLinks = false) {
  * Processes a use constraint string - parses JSON if present, otherwise applies link parsing
  * @param {String} constraint - the constraint string
  * @param {Boolean} parseLinks - whether to parse links in plain text
-  * @returns {String|Object} processed constraint - either a parsed JSON object with license metadata, a formatted string with links, or the original string
+ * @returns {String|Object} processed constraint - either a parsed JSON object with license metadata, a formatted string with links, or the original string
  */
 function processUseConstraint (constraint, parseLinks) {
     try {

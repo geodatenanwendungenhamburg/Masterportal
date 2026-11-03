@@ -94,8 +94,8 @@ export default {
     /**
      * Fetches the isochrones from the configured external service with the needed parameters.
      * @param {Object} context actions context object.
-      * @param {Object} params with wgs84Coords and transformCoordinates.
-      * @param {Array<number>} [params.wgs84Coords] Array containing coordinate pair [lng, lat] in wgs84 projection
+     * @param {Object} params with wgs84Coords and transformCoordinates.
+     * @param {Array<number>} [params.wgs84Coords] Array containing coordinate pair [lng, lat] in wgs84 projection
      * @param {boolean} [params.transformCoordinates] the coordinates should be projected to local projection
      * @returns {RoutingIsochrones} routingIsochrones
      */

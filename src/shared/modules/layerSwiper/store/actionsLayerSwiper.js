@@ -77,13 +77,13 @@ const actions = {
     },
 
     /**
- * Manipulates the width of each layer according to the position of the layerSwiper and the side of the layer.
- * @param {Object} context - The Vuex context object.
- * @param {Object} context.state - The Vuex state object.
- * @param {Object} context.rootGetters - The Vuex root getters object.
- * @param {ol.render.Event} renderEvent - The event object triggered on prerender.
- * @returns {void}
- */
+     * Manipulates the width of each layer according to the position of the layerSwiper and the side of the layer.
+     * @param {Object} context - The Vuex context object.
+     * @param {Object} context.state - The Vuex state object.
+     * @param {Object} context.rootGetters - The Vuex root getters object.
+     * @param {ol.render.Event} renderEvent - The event object triggered on prerender.
+     * @returns {void}
+     */
     drawLayer ({state, rootGetters}, renderEvent) {
         if (!state.sourceLayerId && !state.targetLayerId) {
             return;

@@ -33,10 +33,10 @@ function getIconListFromLegend (legendInfoList, styleModel) {
 }
 
 /**
-  * Returns style Model
-  * @param {String} layerId layerId to get the legend data
-  * @returns {Object} the style model
-  */
+ * Returns style Model
+ * @param {String} layerId layerId to get the legend data
+ * @returns {Object} the style model
+ */
 function getStyleModel (layerId) {
     const layerConfig = openLayerFunctions.getLayerByLayerId(layerId);
     let styleId,

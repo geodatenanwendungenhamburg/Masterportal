@@ -4,11 +4,11 @@ import dayjsUtc from "dayjs/plugin/utc";
 dayjs.extend(dayjsUtc);
 
 /**
-* Checks TimezoneOffset.
-* @param {Date} date The date to check.
-* @returns {Number} Timezoneoffset
-* @link https://stackoverflow.com/questions/11887934/how-to-check-if-dst-daylight-saving-time-is-in-effect-and-if-so-the-offset
-*/
+ * Checks TimezoneOffset.
+ * @param {Date} date The date to check.
+ * @returns {Number} Timezoneoffset
+ * @link https://stackoverflow.com/questions/11887934/how-to-check-if-dst-daylight-saving-time-is-in-effect-and-if-so-the-offset
+ */
 function stdTimezoneOffset (date) {
     const jan = new Date(date.getFullYear(), 0, 1),
         jul = new Date(date.getFullYear(), 6, 1);
@@ -17,22 +17,22 @@ function stdTimezoneOffset (date) {
 }
 
 /**
-* Checks if timestamp is in daylight saving time
-* @param {Timestamp} timestamp The timestamp to check.
-* @returns {Boolean} true if timestamp is in daylight saving time
-* @link https://stackoverflow.com/questions/11887934/how-to-check-if-dst-daylight-saving-time-is-in-effect-and-if-so-the-offset
-*/
+ * Checks if timestamp is in daylight saving time
+ * @param {Timestamp} timestamp The timestamp to check.
+ * @returns {Boolean} true if timestamp is in daylight saving time
+ * @link https://stackoverflow.com/questions/11887934/how-to-check-if-dst-daylight-saving-time-is-in-effect-and-if-so-the-offset
+ */
 function isDstObserved (timestamp) {
     return new Date(timestamp).getTimezoneOffset() < stdTimezoneOffset(new Date(timestamp));
 }
 
 /**
-* Change the timzone for the phenomenonTime into a target utc.
-* Daylight saving time is considered.
-* @param {String} phenomenonTime The phenomenonTime to change.
-* @param {String} [utc="+1"] The target timezone.
-* @returns {String} The changed phenomenonTime.
-*/
+ * Change the timzone for the phenomenonTime into a target utc.
+ * Daylight saving time is considered.
+ * @param {String} phenomenonTime The phenomenonTime to change.
+ * @param {String} [utc="+1"] The target timezone.
+ * @returns {String} The changed phenomenonTime.
+ */
 function changeTimeZone (phenomenonTime, utc = "+1") {
     const utcAlgebraicSign = utc.substring(0, 1);
     let utcSub,

@@ -318,7 +318,7 @@ export default {
         /**
          * Retracts the geometry from the row object.
          * @param {Object} row row object from the table.
-         * * @returns {ol/geom/Geometry} The geometry of the row.
+         * @returns {ol/geom/Geometry} The geometry of the row.
          */
         returnGeometryFromRow (row) {
             return getGeometry(this.results, row);

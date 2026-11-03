@@ -98,13 +98,13 @@ export default {
     },
 
     /**
- * Changes the currently shown component.
- * @param {Object} payload The payload.
- * @param {string} payload.type The component type.
- * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
- * @param {Object} payload.props The props of the current component.
- * @returns {void}
- */
+     * Changes the currently shown component.
+     * @param {Object} payload The payload.
+     * @param {string} payload.type The component type.
+     * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
+     * @param {Object} payload.props The props of the current component.
+     * @returns {void}
+     */
     changeCurrentComponent ({type, side, props}) {
         const currentType = this[side].navigation.currentComponent.type,
             currentProps = this[side].navigation.currentComponent.props;
@@ -127,21 +127,21 @@ export default {
         }
     },
     /**
- * Switches to the previous component in the menu navigation history.
- * @param {string} side The menu side (mainMenu or secondaryMenu).
- * @returns {void}
- */
+     * Switches to the previous component in the menu navigation history.
+     * @param {string} side The menu side (mainMenu or secondaryMenu).
+     * @returns {void}
+     */
     switchToPreviousComponent (side) {
         switchToPreviousComponent(this, side);
     },
 
     /**
- * Updates the module state when multiple modules of the same type are configured.
- * @param {Object} payload The payload.
- * @param {string} payload.type The component type.
- * @param {Object} payload.props The component properties.
- * @returns {void}
- */
+     * Updates the module state when multiple modules of the same type are configured.
+     * @param {Object} payload The payload.
+     * @param {string} payload.type The component type.
+     * @param {Object} payload.props The component properties.
+     * @returns {void}
+     */
     handleModulesConfiguredMultipleTimes ({type, props}) {
         const modulesWithThisType = store.getters.configuredModules.filter(module => module.type === type);
 
@@ -162,14 +162,14 @@ export default {
     },
 
     /**
- * Changes the current component with mouse map interactions.
- * Only one such component can be active at a time.
- * If another component is activated, the previous one is closed and reset to "root".
- * @param {Object} payload The payload.
- * @param {string} payload.type The component type.
- * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
- * @returns {void}
- */
+     * Changes the current component with mouse map interactions.
+     * Only one such component can be active at a time.
+     * If another component is activated, the previous one is closed and reset to "root".
+     * @param {Object} payload The payload.
+     * @param {string} payload.type The component type.
+     * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
+     * @returns {void}
+     */
     changeCurrentMouseMapInteractionsComponent ({type, side}) {
         if (type !== this.currentMouseMapInteractionsComponent && store.getters[`Modules/${changeCase.upperFirst(type)}/hasMouseMapInteractions`]) {
             const otherSide = side === "mainMenu" ? "secondaryMenu" : "mainMenu";
@@ -183,12 +183,12 @@ export default {
     },
 
     /**
- * Resets the component using mouse map interactions to the default component.
- * Only one such component can be active at a time.
- * If another component is active, it is closed and reset to "root".
- * @param {string} side The menu side (mainMenu or secondaryMenu).
- * @returns {void}
- */
+     * Resets the component using mouse map interactions to the default component.
+     * Only one such component can be active at a time.
+     * If another component is active, it is closed and reset to "root".
+     * @param {string} side The menu side (mainMenu or secondaryMenu).
+     * @returns {void}
+     */
     resetCurrentMouseMapInteractionsComponent (side) {
         if (this.defaultComponent !== this.currentMouseMapInteractionsComponent) {
             const otherSide = side === "mainMenu" ? "secondaryMenu" : "mainMenu";
@@ -202,16 +202,16 @@ export default {
     },
 
     /**
- * Handles a click on a menu element.
- * Adds an entry to the navigation and focuses the first child element if the clicked element is a folder.
- * @param {Object} payload The payload.
- * @param {string} payload.name The name of the element.
- * @param {Array} payload.path The path to the clicked menu element.
- * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
- * @param {string} payload.type The element type.
- * @param {Object} payload.properties The element properties.
- * @returns {void}
- */
+     * Handles a click on a menu element.
+     * Adds an entry to the navigation and focuses the first child element if the clicked element is a folder.
+     * @param {Object} payload The payload.
+     * @param {string} payload.name The name of the element.
+     * @param {Array} payload.path The path to the clicked menu element.
+     * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
+     * @param {string} payload.type The element type.
+     * @param {Object} payload.properties The element properties.
+     * @returns {void}
+     */
     clickedMenuElement ({name, path, side, type, properties}) {
         if (type) {
             if (type === "customMenuElement") {
@@ -242,10 +242,10 @@ export default {
     },
 
     /**
- * Closes and resets Menucontainers.
- * @param {String} side secondary or main Menu
- * @returns {void}
- */
+     * Closes and resets Menucontainers.
+     * @param {String} side secondary or main Menu
+     * @returns {void}
+     */
     closeMenu (side) {
         if (this.currentComponent(side).type === this.currentMouseMapInteractionsComponent && this.currentComponent(side).type !== this.defaultComponent) {
             this.changeCurrentMouseMapInteractionsComponent({type: this.defaultComponent, side});
@@ -256,11 +256,11 @@ export default {
     },
 
     /**
- * Navigates back in the menu history and handles search navigation.
- * @param {Object} payload The payload.
- * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
- * @returns {void}
- */
+     * Navigates back in the menu history and handles search navigation.
+     * @param {Object} payload The payload.
+     * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
+     * @returns {void}
+     */
     navigateBack ({side}) {
         const actionEvent = store.getters["Modules/SearchBar/currentActionEvent"];
 
@@ -289,11 +289,11 @@ export default {
         });
     },
     /**
- * Resets the navigation history to root and updates the search bar state.
- * @param {Object} payload The payload.
- * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
- * @returns {void}
- */
+     * Resets the navigation history to root and updates the search bar state.
+     * @param {Object} payload The payload.
+     * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
+     * @returns {void}
+     */
     resetSearchbarNavigation ({side}) {
         store.commit("Modules/SearchBar/setShowAllResults", false);
         this[side].navigation.currentComponent.props.name = "common:modules.searchBar.searchResultList";
@@ -301,12 +301,12 @@ export default {
     },
 
     /**
- * Updates the search bar state when an action event occurs outside layer selection.
- * Resets the current action event.
- * @param {Object} payload The payload.
- * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
- * @returns {void}
- */
+     * Updates the search bar state when an action event occurs outside layer selection.
+     * Resets the current action event.
+     * @param {Object} payload The payload.
+     * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
+     * @returns {void}
+     */
     navigateSearchbarActionEventNotInLayerSelection ({side}) {
         const actionEvent = store.getters["Modules/SearchBar/currentActionEvent"];
 
@@ -321,12 +321,12 @@ export default {
     },
 
     /**
- * Updates the search bar state and navigates back within layer selection.
- * Switches to the previous component.
- * @param {Object} payload The payload.
- * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
- * @returns {void}
- */
+     * Updates the search bar state and navigates back within layer selection.
+     * Switches to the previous component.
+     * @param {Object} payload The payload.
+     * @param {string} payload.side The menu side (mainMenu or secondaryMenu).
+     * @returns {void}
+     */
     navigateSearchbarInLayerSelection ({side}) {
         store.commit("Modules/SearchBar/setShowAllResults", false);
         if (this.navigationHistory(side)[1]?.type === "layerSelection" && this.navigationHistory(side)[2]?.type === "layerSelection") {
@@ -341,10 +341,10 @@ export default {
     },
 
     /**
- * Resets the menu for the given side.
- * @param {string} side The menu side (mainMenu or secondaryMenu).
- * @returns {void}
- */
+     * Resets the menu for the given side.
+     * @param {string} side The menu side (mainMenu or secondaryMenu).
+     * @returns {void}
+     */
     resetMenu (side) {
         if (this.currentComponent(side).type === this.currentMouseMapInteractionsComponent && this.currentComponent(side).type !== this.defaultComponent) {
             this.changeCurrentMouseMapInteractionsComponent({type: this.defaultComponent, side});
@@ -361,10 +361,10 @@ export default {
         switchToRoot(this, side);
     },
     /**
- * Toggles the expanded state of the specified menu.
- * @param {string} side The menu side (mainMenu or secondaryMenu).
- * @returns {void}
- */
+     * Toggles the expanded state of the specified menu.
+     * @param {string} side The menu side (mainMenu or secondaryMenu).
+     * @returns {void}
+     */
     toggleMenu (side) {
         if (side === "mainMenu") {
             if (store.getters.isMobile && this.secondaryMenu.expanded) {
@@ -392,12 +392,14 @@ export default {
     },
 
     /**
- * Updates the state attributes of the current component.
- * @param {Object} payload The payload.
- * @param {string} payload.type The type of the current component.
- * @param {Object|string} payload.attributes The component attributes as an object or JSON string.
- * @returns {void}
- */
+     * Update the state attributes of the currentComponent.
+     * @param {Object} param store context
+     * @param {Object} param.dispatch the dispatch
+     * @param {Object} params The params.
+     * @param {String} type The type of the current component.
+     * @param {Object} attributes The attributes.
+     * @returns {void}
+     */
     updateComponentState ({type, attributes}) {
         const lowerType = changeCase.lowerFirst(type),
             parsedAttributes = typeof attributes === "object"
@@ -415,13 +417,13 @@ export default {
         }
     },
     /**
- * Sets the current menu width.
- * @param {Object} payload The payload.
- * @param {string} payload.type The menu side (mainMenu or secondaryMenu).
- * @param {Object} payload.attributes The menu attributes.
- * @param {number|string} payload.attributes.width The menu width in percent (5–95), or "100%" for mobile devices.
- * @returns {void}
- */
+     * Sets the current menu width.
+     * @param {Object} payload The payload.
+     * @param {string} payload.type The menu side (mainMenu or secondaryMenu).
+     * @param {Object} payload.attributes The menu attributes.
+     * @param {number|string} payload.attributes.width The menu width in percent (5–95), or "100%" for mobile devices.
+     * @returns {void}
+     */
     setCurrentMenuWidth ({type, attributes}) {
         if (attributes.width === "100%") {
             this[type].width = "100%";

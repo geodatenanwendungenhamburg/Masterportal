@@ -126,7 +126,7 @@ function prepareValueFromObject (key, mappingObj, properties) {
  * Parsing the boolean value
  * @param {String} value default value
  * @param {String|Object} format the format of boolean value
-* @returns {String} - original value or parsed value
+ * @returns {String} - original value or parsed value
  */
 function getBooleanValue (value, format) {
     let parsedValue = String(value);

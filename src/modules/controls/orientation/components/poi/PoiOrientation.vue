@@ -216,10 +216,10 @@ export default {
         },
 
         /**
-        * Sets the active category in Vuex state.
-        * @param {number} category The category distance value
-        * @returns {void}
-        */
+         * Sets the active category in Vuex state.
+         * @param {number} category The category distance value
+         * @returns {void}
+         */
         changedCategory (category) {
             this.setActiveCategory(category);
         },

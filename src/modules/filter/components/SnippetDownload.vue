@@ -8,17 +8,17 @@ import Feature from "ol/Feature.js";
 import InputText from "@shared/modules/inputs/components/InputText.vue";
 
 /**
-* Snippet Download
-* @module modules/SnippetDownload
-* @vue-prop {Array} filteredItems - The lost of filtered items.
-* @vue-prop {String} layerId - The layer id.
-*
-* @vue-data {Boolean} enableFileDownload - Shows if file download is enabled.
-* @vue-data {Array} formats - List of availabe formats.
-* @vue-data {String} selectedFormat - The selected format.
-* @vue-data {String} filename - The chosen filename.
-* @vue-data {String} json - The json data for the geoJSON export.
-*/
+ * Snippet Download
+ * @module modules/SnippetDownload
+ * @vue-prop {Array} filteredItems - The lost of filtered items.
+ * @vue-prop {String} layerId - The layer id.
+ *
+ * @vue-data {Boolean} enableFileDownload - Shows if file download is enabled.
+ * @vue-data {Array} formats - List of availabe formats.
+ * @vue-data {String} selectedFormat - The selected format.
+ * @vue-data {String} filename - The chosen filename.
+ * @vue-data {String} json - The json data for the geoJSON export.
+ */
 export default {
     name: "SnippetDownload",
     components: {

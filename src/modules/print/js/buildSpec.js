@@ -452,7 +452,7 @@ const BuildSpecModel = {
      * @param {ol.layer.Tile} layer tile layer with tile wms source
      * @param {Number} [dpi] The dpi to use instead of the dpi from store.
      * @returns {Object} - wms layer spec
-    */
+     */
     buildTileWms: function (layer, dpi) {
         const source = layer.getSource(),
             isPlotservice = store.state.Modules.Print.printService === "plotservice";
@@ -524,7 +524,7 @@ const BuildSpecModel = {
      * Returns GeoTiff (WebGL tile) layer information
      * @param {ol.layer.Tile} layer WebGL tile layer
      * @returns {Object} - layer spec for type "geotiff"
-    */
+     */
     buildGeoTiff: function (layer) {
         const source = layer.getSource(),
             sourceUrl = source.getKey()?.split(",")[0],
@@ -552,7 +552,7 @@ const BuildSpecModel = {
      * @param {ol.layer.Image} layer - Image layer with ImageWMS source
      * @param {Number} [dpi] The dpi to use instead of the dpi from store
      * @returns {Object} WMS layer spec for MapFish
-    */
+     */
 
     buildImageWms: function (layer, dpi) {
         const source = layer.getSource(),

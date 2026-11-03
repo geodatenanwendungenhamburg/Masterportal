@@ -45,11 +45,11 @@ const simpleGetters = {
     url (state, getters, rootState, rootGetters) {
 
         /**
-        * Collects all legacy URL parameter keys from across the application.
-        * Used to filter out outdated parameters when generating shareable URLs.
-        *
-        * @type {string[]}
-        */
+         * Collects all legacy URL parameter keys from across the application.
+         * Used to filter out outdated parameters when generating shareable URLs.
+         *
+         * @type {string[]}
+         */
         const legacyUrlParamsToIgnore = [
             ...Object.keys(legacyLayerUrlParams),
             ...Object.keys(legacyMapUrlParams),

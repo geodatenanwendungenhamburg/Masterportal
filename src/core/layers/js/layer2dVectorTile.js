@@ -144,10 +144,10 @@ Layer2dVectorTile.prototype.setConfiguredLayerStyle = function () {
 };
 
 /**
-* Fetches a style defined for this layer in the services file.
-* @param {String} styleID id of style as defined in services.json
-* @returns {Promise} resolves void after style was set; may reject if no style found or received style invalid
-*/
+ * Fetches a style defined for this layer in the services file.
+ * @param {String} styleID id of style as defined in services.json
+ * @returns {Promise} resolves void after style was set; may reject if no style found or received style invalid
+ */
 Layer2dVectorTile.prototype.setStyleById = function (styleID) {
     const styleDefinition = this.get("vtStyles")?.find(({id}) => id === styleID);
 

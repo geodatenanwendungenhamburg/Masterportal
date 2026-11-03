@@ -53,7 +53,7 @@ Layer2dRasterStaticImage.prototype.getRawLayerAttributes = function (attributes)
 /**
  * Does nothing.
  * @returns {void}
-*/
+ */
 Layer2dRasterStaticImage.prototype.createLegend = function () {
     // does nothing
 };

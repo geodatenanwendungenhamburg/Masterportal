@@ -4,14 +4,14 @@ import {getDefaultOperatorBySnippetType} from "../utils/getDefaultOperatorBySnip
 import SnippetInfo from "./SnippetInfo.vue";
 
 /**
-* Snippet Checkbox
-* @module modules/SnippetCheckbox
-* @vue-prop {String} attrName - The attribute's name.
-* @vue-prop {Array} adjustment - A list of adjustments.
-* @vue-prop {Boolean} disabled - Shows if the checkbox is disabled.
-* @vue-prop {Array} info - The snippet info.
-* @vue-prop {Array} title - The snippet title.
-*/
+ * Snippet Checkbox
+ * @module modules/SnippetCheckbox
+ * @vue-prop {String} attrName - The attribute's name.
+ * @vue-prop {Array} adjustment - A list of adjustments.
+ * @vue-prop {Boolean} disabled - Shows if the checkbox is disabled.
+ * @vue-prop {Array} info - The snippet info.
+ * @vue-prop {Array} title - The snippet title.
+ */
 export default {
     name: "SnippetCheckbox",
     components: {

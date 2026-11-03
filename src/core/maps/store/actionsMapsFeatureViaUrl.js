@@ -145,7 +145,7 @@ export default {
      * @param {Number} pos The position of the layer in layers.
      * @param {Object} geoJSON The geoJSON with features.
      * @returns {void}
-    */
+     */
     createVectorLayer ({dispatch}, {layers, pos, geoJSON}) {
         return dispatch("addLayerToLayerConfig", {
             layerConfig: {
