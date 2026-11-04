@@ -118,6 +118,15 @@ describe("src/modules/statisticDashboard/utils/handleFeatures.js", () => {
             expect(styleFunction(feature3).getFill()).to.be.deep.equals(fill2);
         });
 
+        it("should return null if there is no statistic data", () => {
+            const feature = new Feature({
+                    region: "Cuxhaven"
+                }),
+                styleFunction = FeatureHandler.getStyleFunction(undefined, [[8, 81, 156, 0.9]], "2018", ["region"], [0]);
+
+            expect(styleFunction(feature)).to.be.null;
+        });
+
         it("should include text styling when showLabels is set to true", () => {
             const feature = new Feature({
                     region: "Cuxhaven"

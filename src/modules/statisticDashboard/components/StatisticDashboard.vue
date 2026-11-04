@@ -88,7 +88,6 @@ export default {
             showGrid: false,
             referenceFeatures: {},
             selectedColumn: undefined,
-            colorArrayDifference: ["#E28574", "#89C67F"],
             legendValue: [],
             showNoLegendData: false,
             showLimitView: false,
@@ -250,6 +249,14 @@ export default {
             return Number.isFinite(this.valueRangeMinimum) &&
                 Number.isFinite(this.valueRangeMaximum) &&
                 this.valueRangeMinimum < this.valueRangeMaximum;
+        },
+
+        /**
+         * Gets the colors of the bars in difference mode.
+         * @returns {String[]|undefined} The rgba strings for negative and positive values, undefined if the color scheme has no difference colors.
+         */
+        differenceChartColors () {
+            return this.colorScheme.differenceCharts?.map(color => convertColor(color, "rgbaString"));
         }
     },
     watch: {
@@ -1401,7 +1408,7 @@ export default {
             else if (type === "bar") {
                 if (this.barLimit !== null && preparedData && Object.keys(preparedData)?.length > this.barLimit) {
                     if (typeof differenceMode === "string") {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, false, renderSimple, this.colorArrayDifference, plugins);
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, false, renderSimple, this.differenceChartColors, plugins);
                     }
                     else {
                         this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, this.numberOfColouredBars, renderSimple, ["#DCE2F3", "#d3d3d3"], plugins);
@@ -1410,7 +1417,7 @@ export default {
                 else {
                     this.showLimitView = false;
                     if (typeof differenceMode === "string") {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceMode, false, renderSimple, this.colorArrayDifference, plugins);
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceMode, false, renderSimple, this.differenceChartColors, plugins);
                     }
                     else {
                         this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceMode, false, renderSimple, undefined, plugins);

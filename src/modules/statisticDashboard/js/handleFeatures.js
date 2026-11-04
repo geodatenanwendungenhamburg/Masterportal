@@ -75,7 +75,7 @@ function getStyleFunction (statisticData, colorScheme, date, regionKeys, stepVal
 
     return function (feature) {
         const region = feature.get(regionKeys.find(key => feature.get(key))),
-            value = statisticData[region]?.[date],
+            value = statisticData?.[region]?.[date],
             index = stepValues.findLastIndex(e => value >= e),
             color = colorScheme[index] || [255, 255, 255, 0.9],
             colorKey = color.join("-"),

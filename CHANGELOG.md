@@ -14,6 +14,7 @@
     - Statistics can now be displayed in charts based on configured attributes  (e.g., gender, age).
     - The info icon in the statistic carousel opens the metadata of the chosen statistic's layer.
     - The charts now allow for manually scaling the value axis.
+    - The colors of the bars in difference mode are configured with the new parameter `colorScheme.differenceCharts`. Portals using the difference mode have to set this parameter.
 
 ### Changed
 - TableComponent: The column filter uses the shared component DropdownAutocomplete instead of vue-multiselect. The values can be searched and the selected values are shown as chips in the column header.
@@ -30,6 +31,9 @@
     - LayerPills: Pressing any key on a layer pill, e.g. Tab, no longer opens the layer information, and Enter opens it only once.
     - PortalFooter: The imprint link is now a native button, so it opens with Enter or Space and no longer when moving the focus with Tab.
     - LayerSlider: The play, pause, stop, backward and forward buttons and the progress bar of the player mode have a name for screen readers, the progress bar announces the position of the current layer, and an empty label was removed.
+- StatisticDashboard: 
+    - The map no longer throws an error if the chosen statistic has no loaded data yet.
+    - Hovering over a bar in the chart grid no longer throws an error if another chart has fewer bars.
 
 ---
 

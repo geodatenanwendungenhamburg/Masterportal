@@ -537,6 +537,26 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(wrapper.vm.isLineChart).to.be.true;
             });
         });
+
+        describe("differenceChartColors", () => {
+            it("should return the configured colors as rgba strings", () => {
+                store.commit("Modules/StatisticDashboard/setColorScheme", {differenceCharts: [[0, 0, 255, 0.5], [255, 255, 0, 1]]});
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.differenceChartColors).to.deep.equal(["rgba(0, 0, 255, 0.5)", "rgba(255, 255, 0, 1)"]);
+            });
+            it("should return undefined if the color scheme has no difference colors", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.differenceChartColors).to.be.undefined;
+            });
+            it("should return an empty array if the configured colors are empty", () => {
+                store.commit("Modules/StatisticDashboard/setColorScheme", {differenceCharts: []});
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.differenceChartColors).to.deep.equal([]);
+            });
+        });
     });
     describe("watchers", () => {
         it("should reset the specific option to total if chosenStatisticName is changed", async () => {
@@ -1663,6 +1683,15 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.prepareChartData(topic, undefined, canvas, "bar");
 
                 expect(wrapper.vm.currentChart).to.deep.equal(expected);
+            });
+            it("should pass the configured difference colors to the bar chart in difference mode", () => {
+                const createBarChart = sinon.stub(ChartProcessor, "createBarChart").returns(null);
+
+                store.commit("Modules/StatisticDashboard/setColorScheme", {differenceCharts: [[0, 0, 255, 1], [255, 255, 0, 1]]});
+                wrapper = createWrapper();
+                wrapper.vm.prepareChartData("fooBar", undefined, document.createElement("canvas"), "bar", undefined, "date");
+
+                expect(createBarChart.firstCall.args[7]).to.deep.equal(["rgba(0, 0, 255, 1)", "rgba(255, 255, 0, 1)"]);
             });
             it("should destroy existing chart and set canvas and chart to property currentChart", async () => {
                 sinon.stub(ChartProcessor, "createLineChart").returns(null);

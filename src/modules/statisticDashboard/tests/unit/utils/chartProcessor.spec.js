@@ -1,4 +1,5 @@
 import {expect} from "chai";
+import sinon from "sinon";
 import {vi} from "vitest";
 import chartProcessor from "@modules/statisticDashboard/js/chartProcessor.js";
 
@@ -236,6 +237,48 @@ describe("src/modules/statisticDashboard/utils/chartProcessor.js", () => {
                 result = chartProcessor.splitTextByWordAndChunkSize(inputText, chunkSize);
 
             expect(result).to.deep.equal(expectedResult);
+        });
+    });
+
+    describe("setChartTooltip", () => {
+        /**
+         * Creates a fake chart with the given number of bars.
+         * @param {Number} barCount The number of bars of the chart.
+         * @returns {Object} The fake chart.
+         */
+        function createChart (barCount) {
+            return {
+                chartArea: {left: 0, right: 10, top: 0, bottom: 20},
+                getDatasetMeta: () => ({data: new Array(barCount).fill({})}),
+                tooltip: {setActiveElements: sinon.stub()},
+                update: sinon.stub()
+            };
+        }
+
+        it("should activate the tooltip of a chart which has the hovered bar", () => {
+            const chart = createChart(3);
+
+            chartProcessor.setChartTooltip(chart, {index: 2, datasetIndex: 0});
+
+            expect(chart.tooltip.setActiveElements.firstCall.args).to.deep.equal([[{datasetIndex: 0, index: 2}], {x: 5, y: 10}]);
+            expect(chart.update.calledOnce).to.be.true;
+        });
+
+        it("should clear the tooltip of a chart which does not have the hovered bar", () => {
+            const chart = createChart(2);
+
+            chartProcessor.setChartTooltip(chart, {index: 2, datasetIndex: 0});
+
+            expect(chart.tooltip.setActiveElements.firstCall.args).to.deep.equal([[], {x: 0, y: 0}]);
+            expect(chart.update.calledOnce).to.be.true;
+        });
+
+        it("should clear the tooltip if no bar is hovered", () => {
+            const chart = createChart(3);
+
+            chartProcessor.setChartTooltip(chart, undefined);
+
+            expect(chart.tooltip.setActiveElements.firstCall.args).to.deep.equal([[], {x: 0, y: 0}]);
         });
     });
 });

@@ -410,6 +410,34 @@ function splitTextByWordAndChunkSize (text, chunkSize) {
     return chunks;
 }
 /**
+ * Sets the tooltip of the given chart to the hovered bar and clears it if the chart does not have this bar.
+ * @param {Object} chart The chart to set the tooltip for.
+ * @param {Object} [point] The hovered element with its index and datasetIndex.
+ * @returns {void}
+ */
+function setChartTooltip (chart, point) {
+    const tooltip = chart.tooltip;
+
+    if (point && chart.getDatasetMeta(point.datasetIndex).data[point.index]) {
+        const chartArea = chart.chartArea;
+
+        tooltip.setActiveElements([
+            {
+                datasetIndex: point.datasetIndex,
+                index: point.index
+            }
+        ],
+        {
+            x: (chartArea.left + chartArea.right) / 2,
+            y: (chartArea.top + chartArea.bottom) / 2
+        });
+    }
+    else {
+        tooltip.setActiveElements([], {x: 0, y: 0});
+    }
+    chart.update();
+}
+/**
  * Sets the tooltips for all bar charts in grid.
  * @param {HTMLInputEvent} event The mouse event.
  * @param {Object} barchart The current chart.
@@ -420,33 +448,7 @@ function setTooltips (evt, barchart, direction) {
     const point = barchart?.getElementsAtEventForMode(evt, "index", {
         axis: direction === "vertical" ? "x" : "y", intersect: false}, true);
 
-    Object.values(Chart?.instances).forEach(chart => {
-        const tooltip = chart.tooltip;
-
-        if (point[0]) {
-            const datapoint = point[0].index,
-                dataset = point[0].datasetIndex;
-
-            if (datapoint !== undefined) {
-                const chartArea = chart.chartArea;
-
-                tooltip.setActiveElements([
-                    {
-                        datasetIndex: dataset,
-                        index: datapoint
-                    }
-                ],
-                {
-                    x: (chartArea.left + chartArea.right) / 2,
-                    y: (chartArea.top + chartArea.bottom) / 2
-                });
-            }
-        }
-        else {
-            tooltip.setActiveElements([], {x: 0, y: 0});
-        }
-        chart.update();
-    });
+    Object.values(Chart?.instances).forEach(chart => setChartTooltip(chart, point[0]));
 }
 /**
  * Removes the tooltips for all charts in grid.
@@ -488,6 +490,7 @@ export default {
     createBarChart,
     createGroupedBarChart,
     mergeStatisticsForLineChart,
+    setChartTooltip,
     setTooltips,
     removeTooltips,
     parsePreparedDataToLineChartFormat,
