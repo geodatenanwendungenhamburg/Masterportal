@@ -114,7 +114,8 @@ export default {
             specificOption: "total",
             manualValueRange: false,
             valueRangeMinimum: 0,
-            valueRangeMaximum: 100
+            valueRangeMaximum: 100,
+            selectedSpecificRegion: null
         };
     },
     computed: {
@@ -262,6 +263,14 @@ export default {
          */
         differenceChartColors () {
             return this.colorScheme.differenceCharts?.map(color => convertColor(color, "rgbaString"));
+        },
+
+        /**
+         * Checks whether specifics are displayed in a grid by region.
+         * @returns {Boolean} True if multiple dates and regions are selected.
+         */
+        isSpecificsRegionGrid () {
+            return this.specificsChartNames.length > 0 && this.isLineChart && this.selectedRegionsValues.length > 1;
         }
     },
     watch: {
@@ -309,36 +318,29 @@ export default {
          * @returns {void}
          */
         showGrid () {
-            if (this.showGrid) {
+            if (this.showGrid || !this.areAllFilterSettingsSet || this.isSpecificsRegionGrid) {
+                return;
+            }
+
+            this.$nextTick(() => {
+                this.setStepValues(
+                    FeaturesHandler.getStepValue(
+                        this.statisticForStepValues,
+                        this.numberOfClasses,
+                        this.selectedColumn,
+                        this.classificationMode,
+                        this.allowPositiveNegativeClasses,
+                        this.decimalPlaces
+                    )
+                );
                 this.handleChartData(
-                    this.selectedStatisticsNames,
+                    this.statisticNameOfChart,
                     this.selectedRegionsValues,
                     this.selectedDatesValues,
                     this.chartData,
                     this.selectedReferenceData?.type
                 );
-            }
-            else {
-                this.$nextTick(() => {
-                    this.setStepValues(
-                        FeaturesHandler.getStepValue(
-                            this.statisticForStepValues,
-                            this.numberOfClasses,
-                            this.selectedColumn,
-                            this.classificationMode,
-                            this.allowPositiveNegativeClasses,
-                            this.decimalPlaces
-                        )
-                    );
-                    this.handleChartData(
-                        this.statisticNameOfChart,
-                        this.selectedRegionsValues,
-                        this.selectedDatesValues,
-                        this.chartData,
-                        this.selectedReferenceData?.type
-                    );
-                });
-            }
+            });
         },
         /**
          * Updates the table and the chart data when the chosen statistic name changes.
@@ -1331,16 +1333,22 @@ export default {
         handleChartData (filteredStatistics, regions, dates, preparedData, differenceMode) {
             const directionBarChart = this.getChartDirection(regions, differenceMode);
 
-            this.showGrid = false;
-
             if (this.specificsChartNames.length > 0) {
                 const specificsData = this.getSpecificsChartData(preparedData, this.specificsChartNames);
 
+                if (specificsData && this.isSpecificsRegionGrid) {
+                    this.prepareSpecificsGridCharts(specificsData, this.selectedRegionsValues);
+                    return;
+                }
+
+                this.showGrid = false;
                 this.$nextTick(() => {
                     this.prepareSpecificsChart(specificsData, directionBarChart);
                 });
                 return;
             }
+
+            this.showGrid = false;
 
             if (filteredStatistics.length > 1) {
                 this.prepareGridCharts(filteredStatistics, preparedData, directionBarChart, differenceMode, this.isLineChart);
@@ -1407,6 +1415,8 @@ export default {
                   uniqueTopic = renderToModal ? `modal-${topic}` : topic,
                   plugins = renderSimple || renderToModal ? [] : [this.createValueRangePlugin()];
 
+            this.currentChart[uniqueTopic]?.chart?.destroy();
+
             if (!canvas && this.$refs.chartContainer) {
                 if (this.$refs.chartContainer.hasChildNodes()) {
                     this.$refs.chartContainer.childNodes[0].remove();
@@ -1466,7 +1476,7 @@ export default {
          * @param {String} direction The direction of the bar chart.
          * @returns {void}
          */
-        prepareSpecificsChart (dataByStatistic, direction) {
+        prepareSpecificsChart (dataByStatistic, direction, title = this.chosenStatisticName) {
             const chartContainer = this.$refs.chartContainer,
                   canvas = document.createElement("canvas"),
                   asLine = this.isLineChart;
@@ -1474,6 +1484,9 @@ export default {
             if (!chartContainer || !dataByStatistic) {
                 return;
             }
+
+            this.currentChart[title]?.chart?.destroy();
+
             if (chartContainer.hasChildNodes()) {
                 chartContainer.childNodes[0].remove();
             }
@@ -1482,10 +1495,51 @@ export default {
 
             this.showLimitView = false;
             this.diagramType = asLine ? "line" : "bar";
-            this.currentChart[this.chosenStatisticName] = markRaw({
+
+            this.currentChart[title] = markRaw({
                 chart: asLine
-                    ? ChartProcessor.createLineChart(this.chosenStatisticName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts, false, [], {valueDisplay: this.valueDisplay})
+                    ? ChartProcessor.createLineChart(this.chosenStatisticName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts, false, [], {valueDisplay: this.valueDisplay}, undefined, true)
                     : ChartProcessor.createGroupedBarChart(this.chosenStatisticName, dataByStatistic, direction, canvas, this.colorScheme.lineCharts, {valueDisplay: this.valueDisplay})
+            });
+        },
+
+        /**
+         * Renders one line chart per region with a line per specific statistic.
+         * @param {Object} specificsData The prepared data per specific statistic.
+         * @param {String[]} regions The regions to display.
+         * @returns {void}
+         */
+        prepareSpecificsGridCharts (specificsData, regions) {
+            this.chartCounts = regions.length;
+            this.showLimitView = false;
+            this.diagramType = "line";
+            this.showGrid = true;
+
+            const values = Object.values(specificsData).flatMap(statisticData => regions.flatMap(region => Object.values(statisticData[region] ?? {}))).filter(Number.isFinite),
+                  yAxisBounds = values.length ? {suggestedMin: Math.min(0, ...values), suggestedMax: Math.max(0, ...values)} : undefined;
+
+            this.$nextTick(() => {
+                regions.forEach((region, index) => {
+                    const chartContainer = this.$refs[`chart${index + 1}`],
+                          regionData = Object.fromEntries(
+                              Object.entries(specificsData)
+                                  .filter(([, data]) => isObject(data[region]))
+                                  .map(([statistic, data]) => [statistic, data[region]])
+                          ),
+                          canvas = document.createElement("canvas"),
+                          chartKey = `specifics-region-${region}`;
+
+                    if (!chartContainer) {
+                        return;
+                    }
+
+                    this.currentChart[chartKey]?.chart?.destroy();
+                    chartContainer.replaceChildren(canvas);
+
+                    this.currentChart[chartKey] = {
+                        chart: ChartProcessor.createLineChart(region, regionData, canvas, this.colorScheme.lineCharts, true, [], {}, yAxisBounds, true)
+                    };
+                });
             });
         },
 
@@ -1942,6 +1996,10 @@ export default {
             this.layer?.setStyle(null);
             this.tableData = [];
 
+            Object.values(this.currentChart).forEach(({chart}) => {
+                chart?.destroy();
+            });
+
             if (this.$refs.chartContainer && this.$refs.chartContainer.hasChildNodes()) {
                 this.$refs.chartContainer.childNodes[0].remove();
             }
@@ -2131,11 +2189,31 @@ export default {
         },
         /**
          * Handles the grid view.
-         * @param {Boolean} val - true if the grid should show.
+         * @param {Boolean} showGrid - true if the grid should show.
          * @returns {void}
          */
-        handleGrid (val) {
-            this.showGrid = val;
+        handleGrid (showGrid) {
+            if (!showGrid) {
+                this.showGrid = false;
+                return;
+            }
+
+            if (this.selectedSpecificRegion) {
+                this.currentChart[this.selectedSpecificRegion]?.chart?.destroy();
+                delete this.currentChart[this.selectedSpecificRegion];
+                this.selectedSpecificRegion = null;
+            }
+
+            this.showGrid = true;
+            this.$nextTick(() => {
+                this.handleChartData(
+                    this.statisticNameOfChart,
+                    this.selectedRegionsValues,
+                    this.selectedDatesValues,
+                    this.chartData,
+                    this.selectedReferenceData?.type
+                );
+            });
         },
 
         /**
@@ -2220,6 +2298,47 @@ export default {
         updateSpecificOption (sign) {
             this.specificOption = sign;
             this.redrawChart();
+        },
+        /**
+         * Opens the detailed specifics chart for the selected region.
+         * @param {String} region The region to display.
+         * @returns {void}
+         */
+        openSpecificRegionChart (region) {
+            const specificsData = this.getSpecificsChartData(
+                      this.chartData,
+                      this.specificsChartNames
+                  ),
+                  regionData = Object.fromEntries(
+                      Object.entries(specificsData ?? {})
+                          .filter(([, data]) => isObject(data[region]))
+                          .map(([statistic, data]) => [
+                              statistic,
+                              {[region]: data[region]}
+                          ])
+                  );
+
+            if (!Object.keys(regionData).length) {
+                return;
+            }
+
+            Object.entries(this.currentChart).forEach(([key, chartEntry]) => {
+                if (key.startsWith("specifics-region-")) {
+                    chartEntry.chart?.destroy();
+                    delete this.currentChart[key];
+                }
+            });
+
+            this.selectedSpecificRegion = region;
+            this.showGrid = false;
+
+            this.$nextTick(() => {
+                this.prepareSpecificsChart(
+                    regionData,
+                    this.getChartDirection([region], this.selectedReferenceData?.type),
+                    region
+                );
+            });
         }
 
     }
@@ -2271,6 +2390,7 @@ export default {
                 :show-chart="showChart"
                 class="mb-3"
                 :specific-option="specificOption"
+                :is-specifics-region-grid="isSpecificsRegionGrid"
                 @show-chart-table="toggleChartTable"
                 @set-table-subtitle="setTableSubtitle"
                 @show-charts-in-grid="handleGrid"
@@ -2367,8 +2487,10 @@ export default {
                 <GridComponent
                     v-else
                     :charts-count="chartCounts"
-                    :titles="selectedStatisticsNames"
+                    :titles="isSpecificsRegionGrid ? selectedRegionsValues : selectedStatisticsNames"
+                    :region-charts="isSpecificsRegionGrid"
                     @show-charts-in-grid="handleGrid"
+                    @select-region-chart="openSpecificRegionChart"
                 >
                     <template
                         #chartContainers="props"

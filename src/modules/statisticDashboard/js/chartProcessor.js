@@ -49,9 +49,11 @@ function getValueDisplayOptions (valueDisplay, valueAxis) {
  * @param {Plugin[]} [plugins=[]] Plugins scoped to this chart.
  * @param {Object} [options={}] Additional options.
  * @param {String} [options.valueDisplay] "absolute" or "relative", relative values are shown with a percent sign.
+ * @param {Object} [yAxisBounds] Optional y-axis bounds.
+ * @param {Boolean} [disableAnimation] Whether to disable chart animations.
  * @returns {Chart} The chart.
  */
-function createLineChart (topic, preparedData, canvas, colors, renderSimple = false, plugins = [], options = {}) {
+function createLineChart (topic, preparedData, canvas, colors, renderSimple = false, plugins = [], options = {}, yAxisBounds = undefined, disableAnimation = false) {
     const chart = canvas,
         {ticks, tooltip} = getValueDisplayOptions(options.valueDisplay, "y"),
         lineChartData = parsePreparedDataToLineChartFormat(preparedData, colors),
@@ -67,6 +69,7 @@ function createLineChart (topic, preparedData, canvas, colors, renderSimple = fa
             options: {
                 responsive: !renderSimple,
                 maintainAspectRatio: renderSimple,
+                animation: disableAnimation ? false : undefined,
                 aspectRatio: 1,
                 interaction: {
                     mode: "nearest",
@@ -120,6 +123,9 @@ function createLineChart (topic, preparedData, canvas, colors, renderSimple = fa
 
     if (renderSimple) {
         lineChartConfig.options = {...lineChartConfig.options, ...JSON.parse(JSON.stringify(simpleChartOptions))};
+    }
+    if (yAxisBounds && lineChartConfig.options.scales?.y) {
+        Object.assign(lineChartConfig.options.scales.y, yAxisBounds);
     }
     return new Chart(chart.getContext("2d"), lineChartConfig);
 }

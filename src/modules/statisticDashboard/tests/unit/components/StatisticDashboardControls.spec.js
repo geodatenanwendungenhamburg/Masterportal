@@ -207,6 +207,26 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
             expect(wrapper.emitted("updateSpecificOption")).to.deep.equal([["gender"]]);
         });
+
+        it("should show the all-regions label for the specifics region grid", async () => {
+            showSpecificsChart();
+            const wrapper = createWrapper({isSpecificsRegionGrid: true});
+
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.find(".back-overview span").text())
+                .to.equal(wrapper.vm.$t("common:modules.statisticDashboard.backToAllRegions"));
+        });
+
+        it("should show the regular overview label outside the specifics region grid", async () => {
+            showSpecificsChart();
+            const wrapper = createWrapper({isSpecificsRegionGrid: false});
+
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.find(".back-overview span").text())
+                .to.equal(wrapper.vm.$t("common:modules.statisticDashboard.backToOverview"));
+        });
     });
 
     describe("Computed Properties", () => {

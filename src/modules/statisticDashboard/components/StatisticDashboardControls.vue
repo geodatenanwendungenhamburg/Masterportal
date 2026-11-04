@@ -49,6 +49,11 @@ export default {
             type: [Number, String],
             required: false,
             default: 100
+        },
+        isSpecificsRegionGrid: {
+            type: Boolean,
+            required: false,
+            default: false
         }
     },
     emits: [
@@ -361,7 +366,7 @@ export default {
                 <i class="bi bi-chevron-left" />
             </button>
             <span>
-                {{ $t('common:modules.statisticDashboard.backToOverview') }}
+                {{ $t(isSpecificsRegionGrid ? 'common:modules.statisticDashboard.backToAllRegions' : 'common:modules.statisticDashboard.backToOverview') }}
             </span>
         </div>
     </div>

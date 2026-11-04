@@ -72,6 +72,35 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
     }
 
     /**
+     * Selects a specifics statistic, two dates, and two regions.
+     * @returns {void}
+     */
+    function setSpecificsGridSelections () {
+        setLevel({
+            mappingFilter: {
+                statisticsAttributes: {
+                    population: {
+                        name: "Population",
+                        specifics: {gender: ["male", "female"]}
+                    },
+                    male: {name: "Male"},
+                    female: {name: "Female"}
+                }
+            }
+        });
+        store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["population", "male", "female"]);
+        store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+        store.commit("Modules/StatisticDashboard/setSelectedDates", [
+            {title: "2020", value: "2020"},
+            {title: "2021", value: "2021"}
+        ]);
+        store.commit("Modules/StatisticDashboard/setSelectedRegions", [
+            {title: "Hamburg", value: "Hamburg"},
+            {title: "Bremen", value: "Bremen"}
+        ]);
+    }
+
+    /**
      * Creates a shallow-mounted wrapper of the StatisticDashboard component
      * using the global Vuex store instance.
      * @param {Object} computed Optional computed property overrides.
@@ -607,6 +636,41 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(wrapper.vm.differenceChartColors).to.deep.equal([]);
             });
         });
+        describe("isSpecificsRegionGrid", () => {
+            it("should be true when specifics, multiple dates, and multiple regions are selected", () => {
+                setSpecificsGridSelections();
+                wrapper = createWrapper();
+                wrapper.vm.specificOption = "gender";
+
+                expect(wrapper.vm.isSpecificsRegionGrid).to.be.true;
+            });
+            it("should be false if any grid condition is missing", () => {
+                setSpecificsGridSelections();
+                wrapper = createWrapper();
+                wrapper.vm.specificOption = "gender";
+
+                store.commit("Modules/StatisticDashboard/setSelectedDates", [
+                    {title: "2020", value: "2020"}
+                ]);
+                expect(wrapper.vm.isSpecificsRegionGrid).to.be.false;
+
+                store.commit("Modules/StatisticDashboard/setSelectedDates", [
+                    {title: "2020", value: "2020"},
+                    {title: "2021", value: "2021"}
+                ]);
+                store.commit("Modules/StatisticDashboard/setSelectedRegions", [
+                    {title: "Hamburg", value: "Hamburg"}
+                ]);
+                expect(wrapper.vm.isSpecificsRegionGrid).to.be.false;
+
+                store.commit("Modules/StatisticDashboard/setSelectedRegions", [
+                    {title: "Hamburg", value: "Hamburg"},
+                    {title: "Bremen", value: "Bremen"}
+                ]);
+                wrapper.vm.specificOption = "total";
+                expect(wrapper.vm.isSpecificsRegionGrid).to.be.false;
+            });
+        });
     });
     describe("watchers", () => {
         it("should reset the specific option to total if chosenStatisticName is changed", async () => {
@@ -670,14 +734,14 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             expect(spyHandleChartData.calledOnce).to.be.true;
         });
 
-        it("should call 'handleChartData' if showGrid is changed", async () => {
+        it("should not render charts from the showGrid watcher when entering the grid", async () => {
             wrapper = createWrapper();
-            const spyHandleChartData = sinon.stub(wrapper.vm, "handleChartData");
+            const handleChartDataStub = sinon.stub(wrapper.vm, "handleChartData");
 
             await wrapper.setData({showGrid: true});
             await wrapper.vm.$nextTick();
-            await wrapper.vm.$nextTick();
-            expect(spyHandleChartData.calledOnce).to.be.true;
+
+            expect(handleChartDataStub.notCalled).to.be.true;
         });
 
         it("should redraw the chart if valueDisplay is changed", async () => {
@@ -1644,6 +1708,53 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.updateSpecificOption("gender");
 
                 expect(wrapper.vm.specificOption).to.equal("gender");
+                expect(handleChartDataStub.calledOnce).to.be.true;
+            });
+
+            it("should render a region-specific chart for the selected grid region", async () => {
+                wrapper.vm.specificOption = "gender";
+                wrapper.vm.chartData = {
+                    Male: {
+                        Hamburg: {2020: 10, 2021: 12},
+                        Bremen: {2020: 8, 2021: 9}
+                    },
+                    Female: {
+                        Hamburg: {2020: 11, 2021: 13},
+                        Bremen: {2020: 7, 2021: 10}
+                    }
+                };
+                const prepareSpecificsChartStub = sinon.stub(wrapper.vm, "prepareSpecificsChart");
+
+                wrapper.vm.openSpecificRegionChart("Hamburg");
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.vm.showGrid).to.be.false;
+                expect(wrapper.vm.selectedSpecificRegion).to.equal("Hamburg");
+                expect(prepareSpecificsChartStub.firstCall.args).to.deep.equal([
+                    {
+                        Male: {Hamburg: {2020: 10, 2021: 12}},
+                        Female: {Hamburg: {2020: 11, 2021: 13}}
+                    },
+                    "vertical",
+                    "Hamburg"
+                ]);
+            });
+            it("should destroy the detail chart and redraw the region grid when returning", async () => {
+                setSpecificsGridSelections();
+                wrapper = createWrapper();
+                wrapper.vm.specificOption = "gender";
+
+                const destroyChartStub = sinon.stub(),
+                    handleChartDataStub = sinon.stub(wrapper.vm, "handleChartData");
+
+                wrapper.vm.selectedSpecificRegion = "Hamburg";
+                wrapper.vm.currentChart.Hamburg = {chart: {destroy: destroyChartStub}};
+
+                wrapper.vm.handleGrid(true);
+                await wrapper.vm.$nextTick();
+
+                expect(destroyChartStub.calledOnce).to.be.true;
+                expect(wrapper.vm.selectedSpecificRegion).to.be.null;
                 expect(handleChartDataStub.calledOnce).to.be.true;
             });
         });

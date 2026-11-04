@@ -17,14 +17,34 @@ export default {
             type: Number,
             required: false,
             default: undefined
+        },
+        regionCharts: {
+            type: Boolean,
+            required: false,
+            default: false
         }
     },
-    emits: ["showChartsInGrid"],
+    emits: ["showChartsInGrid", "selectRegionChart"],
     computed: {
         ...mapGetters("Modules/StatisticDashboard", ["chosenStatisticName"])
     },
     methods: {
-        ...mapMutations("Modules/StatisticDashboard", ["setChosenStatisticName"])
+        ...mapMutations("Modules/StatisticDashboard", ["setChosenStatisticName"]),
+
+        /**
+         * Handles chart selection in the grid.
+         * @param {Number} index The selected chart's index.
+         * @returns {void}
+         */
+        selectChart (index) {
+            if (this.regionCharts) {
+                this.$emit("selectRegionChart", this.titles[index]);
+                return;
+            }
+
+            this.setChosenStatisticName(this.titles[index]);
+            this.$emit("showChartsInGrid", false);
+        }
     }
 };
 </script>
@@ -67,8 +87,8 @@ export default {
                 :class="chosenStatisticName === titles[idx - 1] ? 'active' : ''"
                 role="button"
                 tabindex="0"
-                @click="setChosenStatisticName(titles[idx - 1]), $emit('showChartsInGrid', false)"
-                @keydown="setChosenStatisticName(titles[idx - 1]), $emit('showChartsInGrid', false)"
+                @click="selectChart(idx - 1)"
+                @keydown="selectChart(idx - 1)"
             >
                 <slot
                     name="chartContainers"
