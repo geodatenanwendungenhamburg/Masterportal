@@ -28,6 +28,16 @@ vi.mock("@modules/print/js/buildWmtsImage.js", () => ({
     buildWmtsImage: vi.fn()
 }));
 
+/**
+ * Imports an own instance of buildSpec that uses the mocked buildWmtsImage.
+ * Tests share their modules (isolate: false), so vi.mock has no effect on the
+ * instance of buildSpec if another spec in the same thread has already loaded it.
+ * @returns {Promise<Object>} The buildSpec instance.
+ */
+async function importBuildSpecWithMockedWmtsImage () {
+    return (await import("@modules/print/js/buildSpec.js?mockedWmtsImage")).default;
+}
+
 describe("src/modules/print/js/buildSpec", function () {
     let buildSpec,
         pointFeatures,
@@ -802,7 +812,7 @@ describe("src/modules/print/js/buildSpec", function () {
             mismatchedLayer.getSource().scales = scales;
             buildWmtsImage.mockResolvedValueOnce({baseURL: "data:image/png;base64,xxx", extent: [0, 0, 1, 1]});
 
-            expect(await buildSpec.buildWmts(mismatchedLayer, mismatchedLayer.getSource())).to.deep.equal({
+            expect(await (await importBuildSpecWithMockedWmtsImage()).buildWmts(mismatchedLayer, mismatchedLayer.getSource())).to.deep.equal({
                 type: "image",
                 name: undefined,
                 opacity: 1,
@@ -836,7 +846,7 @@ describe("src/modules/print/js/buildSpec", function () {
             mismatchedLayer.getSource().scales = scales;
             buildWmtsImage.mockResolvedValueOnce(null);
 
-            expect(await buildSpec.buildWmts(mismatchedLayer, mismatchedLayer.getSource())).to.be.undefined;
+            expect(await (await importBuildSpecWithMockedWmtsImage()).buildWmts(mismatchedLayer, mismatchedLayer.getSource())).to.be.undefined;
             expect(warn.calledOnce).to.be.true;
             warn.restore();
         });

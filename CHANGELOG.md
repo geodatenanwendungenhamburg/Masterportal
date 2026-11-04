@@ -94,6 +94,8 @@
         - The module is now cached when switching between menu entries, so it is no longer rebuilt and its data is no longer reloaded each time it is opened. The hover info on the map is removed while the module is closed.
         - The "All areas" option of the region dropdowns is now a "Select all" entry above the list: selecting it checks all areas, and selecting all areas manually checks it as well.
         - All the colors in Choropleth map can be printed.
+        - Selecting all areas no longer lists every region in the request filter, which failed with a too long URL on OAF layers.
+        - Selecting many single areas on OAF layers no longer fails: The areas are now loaded with several requests if the URL would be too long.
 - Menu: Module caching (keep-alive) now also works for lazy loaded core modules, e.g. the StatisticDashboard is no longer rebuilt and its data reloaded each time it is opened.
 - Draw: Fixed an error when editing imported multi geometries (e.g. from KML files), which prevented the measurement tooltip from being positioned.
 - Legend: Legend images of secured services are now loaded with the auth token of the login module, so that no 401 error occurs.

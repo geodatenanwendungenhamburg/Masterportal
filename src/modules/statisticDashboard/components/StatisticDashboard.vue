@@ -48,6 +48,7 @@ const filterMap = {
     "PropertyIsGreaterThan": ">",
     "PropertyIsGreaterThanOrEqualTo": ">="
 };
+const maxOafFilterLength = 2000;
 
 export default {
     name: "StatisticDashboard",
@@ -910,6 +911,90 @@ export default {
         },
 
         /**
+         * Splits the regions into chunks whose url encoded OAF filter does not exceed the given length.
+         * @param {String[]} regions - The regions to split.
+         * @param {String} regionAttrName - The attribute name of the region.
+         * @param {Number} maxLength - The maximum url encoded filter length of a chunk.
+         * @returns {String[][]} The chunks of regions.
+         */
+        getRegionChunks (regions, regionAttrName, maxLength) {
+            if (!Array.isArray(regions) || typeof regionAttrName !== "string" || typeof maxLength !== "number") {
+                return [];
+            }
+            const chunks = [];
+            let currentChunk = [],
+                currentLength = 0;
+
+            regions.forEach(region => {
+                const regionLength = encodeURIComponent(`${regionAttrName} = '${region}' OR `).length;
+
+                if (currentChunk.length && currentLength + regionLength > maxLength) {
+                    chunks.push(currentChunk);
+                    currentChunk = [];
+                    currentLength = 0;
+                }
+                currentChunk.push(region);
+                currentLength += regionLength;
+            });
+            if (currentChunk.length) {
+                chunks.push(currentChunk);
+            }
+            return chunks;
+        },
+
+        /**
+         * Gets the OAF filters to request the given regions and dates.
+         * OAF filters are sent as url parameter and servers reject too long urls.
+         * That is why a too long filter is split into one filter per chunk of regions.
+         * @param {ol/format/Filter} filter - The filter for all regions and dates.
+         * @param {String[]} regions - The selected regions for the statistic(s).
+         * @param {String[]} dates - The selected dates for the statistic(s).
+         * @param {String} regionAttrName - The attribute name of the region.
+         * @returns {String[]} The OAF filters, one for each request.
+         */
+        getOAFFilters (filter, regions, dates, regionAttrName) {
+            const oafFilter = this.parseOLFilterToOAF(filter);
+
+            if (encodeURIComponent(oafFilter).length <= maxOafFilterLength) {
+                return [oafFilter];
+            }
+            const dateAttrName = this.getSelectedLevelDateAttribute(this.selectedLevel)?.attrName,
+                  dateFilter = dates.length === this.dates.length ? undefined : this.getFilterForList(dates, dateAttrName),
+                  maxRegionFilterLength = maxOafFilterLength - encodeURIComponent(this.parseOLFilterToOAF(dateFilter)).length;
+
+            return this.getRegionChunks(regions, regionAttrName, maxRegionFilterLength).map(chunk => {
+                const regionFilter = this.getFilterForList(chunk, regionAttrName);
+
+                return this.parseOLFilterToOAF(dateFilter ? andFilter(dateFilter, regionFilter) : regionFilter);
+            });
+        },
+
+        /**
+         * Fetches the features of the given OAF layer with one request for each filter.
+         * @param {Object} layer - The raw OAF layer.
+         * @param {String[]} filters - The OAF filters.
+         * @param {String[]} propertyNames - The properties to request.
+         * @returns {Promise<Object[]>} The features of all requests.
+         */
+        async fetchOAFFeatures (layer, filters, propertyNames) {
+            const features = await Promise.all(filters.map(filter => getOAFFeature.getOAFFeatureGet(
+                layer.url,
+                layer.collection,
+                {
+                    signal: this.abortController.signal,
+                    filter,
+                    filterCrs: this.selectedLevel.oafRequestCRS,
+                    crs: this.selectedLevel.oafRequestCRS,
+                    propertyNames,
+                    limit: 10000,
+                    skipGeometry: true
+                }
+            )));
+
+            return features.flat();
+        },
+
+        /**
          * Handles the filter settings and starts a POST request based on given settings.
          * @param {String[]} regions - The selected regions for the statistic(s).
          * @param {String[]} dates - The selected dates for the statistic(s).
@@ -953,18 +1038,10 @@ export default {
                 else if (selectedLayer.typ === "OAF") {
                     payload.propertyNames.splice(payload.propertyNames.indexOf(this.selectedLevel.geometryAttribute[index]), 1);
                     try {
-                        statFeatures = await getOAFFeature.getOAFFeatureGet(
-                            selectedLayer.url,
-                            selectedLayer.collection,
-                            {
-                                signal: this.abortController.signal,
-                                filter: this.parseOLFilterToOAF(payload.filter),
-                                filterCrs: this.selectedLevel.oafRequestCRS,
-                                crs: this.selectedLevel.oafRequestCRS,
-                                propertyNames: payload.propertyNames,
-                                limit: 10000,
-                                skipGeometry: true
-                            }
+                        statFeatures = await this.fetchOAFFeatures(
+                            selectedLayer,
+                            this.getOAFFilters(payload.filter, regions, dates, selectedLevelRegionNameAttribute.attrName[index]),
+                            payload.propertyNames
                         );
                     }
                     catch (error) {
@@ -1455,13 +1532,12 @@ export default {
                 if (tmpFlattenedRegions.length <= 1) {
                     return this.getFilterForList(dates, dateAttrName);
                 }
-                for (let i = 0; i < tmpFlattenedRegions.length; i++) {
-                    const nextRegion = tmpFlattenedRegions[i];
+                const partlySelectedRegion = tmpFlattenedRegions.find(region => region.selectedValues.length !== region.values.length);
 
-                    if (!nextRegion.selectedValues.some(selectedValue => selectedValue.title === i18next.t("common:modules.statisticDashboard.button.allAreas"))) {
-                        return andFilter(this.getFilterForList(dates, dateAttrName), this.getFilterForList(nextRegion.selectedValues.map(selectedValue => selectedValue.title), nextRegion.attrName[0]));
-                    }
+                if (!partlySelectedRegion) {
+                    return this.getFilterForList(dates, dateAttrName);
                 }
+                return andFilter(this.getFilterForList(dates, dateAttrName), this.getFilterForList(partlySelectedRegion.selectedValues.map(selectedValue => selectedValue.title), partlySelectedRegion.attrName[0]));
             }
             else if (dates.length === this.dates.length) {
                 return this.getFilterForList(regions, regionAttrName);

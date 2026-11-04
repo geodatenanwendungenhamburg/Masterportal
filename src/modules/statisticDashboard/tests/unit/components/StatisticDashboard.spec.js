@@ -933,6 +933,179 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(getFilterForListSpy.getCall(0).args).to.deep.equal([dates, "date"]);
             });
+            it("should return only the date filter if all values of all region levels are selected", () => {
+                wrapper = createWrapper();
+                const parentValues = [{title: "foo", value: "foo"}, {title: "fow", value: "fow"}],
+                    childValues = [{title: "bar", value: "bar"}, {title: "baz", value: "baz"}];
+
+                wrapper.vm.dates = ["01.01.1999", "01.01.2000"];
+                setLevel({
+                    "layerId": ["33162"],
+                    "geometryAttribute": ["geom"],
+                    mappingFilter: {
+                        regionNameAttribute: {
+                            attrName: ["child"]
+                        },
+                        timeAttribute: {
+                            attrName: "date"
+                        }
+                    }
+                });
+                wrapper.vm.setFlattenedRegions([
+                    {attrName: ["parent"], selectedValues: parentValues, values: parentValues, child: {}},
+                    {attrName: ["child"], selectedValues: childValues, values: childValues}
+                ]);
+
+                expect(wrapper.vm.getFilter(["bar", "baz"], ["01.01.1999"], "child")).to.deep.equal(equalToFilter("date", "01.01.1999"));
+            });
+            it("should filter by the deepest partly selected parent region if all values of the last region level are selected", () => {
+                wrapper = createWrapper();
+                const parentValues = [{title: "foo", value: "foo"}, {title: "fow", value: "fow"}],
+                    childValues = [{title: "bar", value: "bar"}, {title: "baz", value: "baz"}];
+
+                wrapper.vm.dates = ["01.01.1999", "01.01.2000"];
+                setLevel({
+                    "layerId": ["33162"],
+                    "geometryAttribute": ["geom"],
+                    mappingFilter: {
+                        regionNameAttribute: {
+                            attrName: ["child"]
+                        },
+                        timeAttribute: {
+                            attrName: "date"
+                        }
+                    }
+                });
+                wrapper.vm.setFlattenedRegions([
+                    {attrName: ["parent"], selectedValues: [parentValues[0]], values: parentValues, child: {}},
+                    {attrName: ["child"], selectedValues: childValues, values: childValues}
+                ]);
+
+                expect(wrapper.vm.getFilter(["bar", "baz"], ["01.01.1999"], "child")).to.deep.equal(andFilter(equalToFilter("date", "01.01.1999"), equalToFilter("parent", "foo")));
+            });
+        });
+        describe("getRegionChunks", () => {
+            it("should return an empty array if given params are invalid", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.getRegionChunks(undefined, "foo", 100)).to.deep.equal([]);
+                expect(wrapper.vm.getRegionChunks(null, "foo", 100)).to.deep.equal([]);
+                expect(wrapper.vm.getRegionChunks({}, "foo", 100)).to.deep.equal([]);
+                expect(wrapper.vm.getRegionChunks("", "foo", 100)).to.deep.equal([]);
+                expect(wrapper.vm.getRegionChunks(["foo"], undefined, 100)).to.deep.equal([]);
+                expect(wrapper.vm.getRegionChunks(["foo"], "foo", undefined)).to.deep.equal([]);
+            });
+            it("should return an empty array if given regions are empty", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.getRegionChunks([], "foo", 100)).to.deep.equal([]);
+            });
+            it("should return one chunk if the regions fit into the given length", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.getRegionChunks(["a", "b"], "foo", 1000)).to.deep.equal([["a", "b"]]);
+            });
+            it("should split the regions by their url encoded length", () => {
+                wrapper = createWrapper();
+                const regionLength = encodeURIComponent("foo = 'ü' OR ").length;
+
+                expect(wrapper.vm.getRegionChunks(["ü", "ü", "ü"], "foo", regionLength * 2)).to.deep.equal([["ü", "ü"], ["ü"]]);
+            });
+            it("should keep a region in its own chunk if it exceeds the given length", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.getRegionChunks(["a", "b"], "foo", 1)).to.deep.equal([["a"], ["b"]]);
+            });
+        });
+        describe("getOAFFilters", () => {
+            const regions = Array.from({length: 300}, (value, index) => `region${index}`);
+
+            beforeEach(() => {
+                wrapper = createWrapper();
+                setLevel({
+                    "layerId": ["33162"],
+                    "geometryAttribute": ["geom"],
+                    mappingFilter: {
+                        regionNameAttribute: {
+                            attrName: ["gemeinde"]
+                        },
+                        timeAttribute: {
+                            attrName: "date"
+                        }
+                    }
+                });
+            });
+
+            it("should return an empty filter if no filter is given", () => {
+                expect(wrapper.vm.getOAFFilters(undefined, [], [], "gemeinde")).to.deep.equal([""]);
+            });
+            it("should return the parsed filter if it is short enough", () => {
+                expect(wrapper.vm.getOAFFilters(equalToFilter("gemeinde", "foo"), ["foo"], [], "gemeinde")).to.deep.equal(["gemeinde = 'foo'"]);
+            });
+            it("should split a too long filter and keep the date filter in each filter", () => {
+                wrapper.vm.dates = ["2021", "2022"];
+                const filter = andFilter(equalToFilter("date", "2022"), wrapper.vm.getFilterForList(regions, "gemeinde")),
+                    result = wrapper.vm.getOAFFilters(filter, regions, ["2022"], "gemeinde");
+
+                expect(result.length).to.be.above(1);
+                result.forEach(oafFilter => {
+                    expect(oafFilter.startsWith("date = DATE('2022') AND (gemeinde = 'region")).to.be.true;
+                    expect(encodeURIComponent(oafFilter).length).to.be.below(4100);
+                });
+                regions.forEach(region => {
+                    expect(result.filter(oafFilter => oafFilter.includes(`'${region}'`)).length).to.equal(1);
+                });
+            });
+            it("should split a too long filter without a date filter if all dates are selected", () => {
+                wrapper.vm.dates = ["2022"];
+                const result = wrapper.vm.getOAFFilters(wrapper.vm.getFilterForList(regions, "gemeinde"), regions, ["2022"], "gemeinde");
+
+                expect(result.length).to.be.above(1);
+                result.forEach(oafFilter => {
+                    expect(oafFilter.startsWith("gemeinde = 'region")).to.be.true;
+                });
+            });
+        });
+        describe("fetchOAFFeatures", () => {
+            const layer = {url: "url", collection: "collection"};
+
+            it("should not request anything if no filters are given", async () => {
+                wrapper = createWrapper();
+                const getOAFFeatureGetStub = sinon.stub(getOAFFeature, "getOAFFeatureGet");
+
+                expect(await wrapper.vm.fetchOAFFeatures(layer, [], [])).to.deep.equal([]);
+                expect(getOAFFeatureGetStub.called).to.be.false;
+            });
+            it("should send one request for each filter and merge the features", async () => {
+                wrapper = createWrapper();
+                const getOAFFeatureGetStub = sinon.stub(getOAFFeature, "getOAFFeatureGet");
+
+                getOAFFeatureGetStub.onFirstCall().resolves([{id: 1}]);
+                getOAFFeatureGetStub.onSecondCall().resolves([{id: 2}, {id: 3}]);
+                wrapper.vm.abortController = new AbortController();
+                setLevel({oafRequestCRS: "crs", "layerId": ["33162"], "geometryAttribute": ["geom"], mappingFilter: {}});
+
+                expect(await wrapper.vm.fetchOAFFeatures(layer, ["a", "b"], ["foo"])).to.deep.equal([{id: 1}, {id: 2}, {id: 3}]);
+                expect(getOAFFeatureGetStub.firstCall.args[2].filter).to.equal("a");
+                expect(getOAFFeatureGetStub.secondCall.args[2].filter).to.equal("b");
+                expect(getOAFFeatureGetStub.firstCall.args[2].propertyNames).to.deep.equal(["foo"]);
+            });
+            it("should reject if one request fails", async () => {
+                wrapper = createWrapper();
+                const error = new Error("failed");
+
+                sinon.stub(getOAFFeature, "getOAFFeatureGet").rejects(error);
+                wrapper.vm.abortController = new AbortController();
+                setLevel({oafRequestCRS: "crs", "layerId": ["33162"], "geometryAttribute": ["geom"], mappingFilter: {}});
+
+                try {
+                    await wrapper.vm.fetchOAFFeatures(layer, ["a"], []);
+                    expect.fail("should have been rejected");
+                }
+                catch (caughtError) {
+                    expect(caughtError).to.equal(error);
+                }
+            });
         });
         describe("getFilterForList", () => {
             it("should return undefined if given list is not an array", () => {
