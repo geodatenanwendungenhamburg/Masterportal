@@ -416,8 +416,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         it("should not be shown if the chart is not shown", () => {
             showSpecificsChart();
 
-            expect(createWrapper({showChart: false}).find("#chart-settings-button").exists()).to.be.false;
-            expect(createWrapper().find("#chart-settings-button").exists()).to.be.false;
+            expect(createWrapper({showStatisticnameInChart: false, showGrid: true}).find("#chart-settings-button").exists()).to.be.false;
         });
         it("should disable the relative option if there is no relative data", () => {
             showSpecificsChart();

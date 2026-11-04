@@ -338,7 +338,8 @@ export default {
                     this.selectedRegionsValues,
                     this.selectedDatesValues,
                     this.chartData,
-                    this.selectedReferenceData?.type
+                    this.selectedReferenceData?.type,
+                    this.specificsChartNames
                 );
             });
         },
@@ -368,7 +369,8 @@ export default {
                     this.selectedRegionsValues,
                     this.selectedDatesValues,
                     this.chartData,
-                    this.selectedReferenceData?.type
+                    this.selectedReferenceData?.type,
+                    this.specificsChartNames
                 );
             });
         },
@@ -640,7 +642,8 @@ export default {
                 this.selectedRegionsValues,
                 this.selectedDatesValues,
                 this.chartData,
-                this.selectedReferenceData?.type
+                this.selectedReferenceData?.type,
+                this.specificsChartNames
             );
         },
 
@@ -1139,8 +1142,8 @@ export default {
             if (differenceMode) {
                 this.referenceFeatures = {};
             }
-            this.prepareData(regions, dates, differenceMode);
             this.setIsFeatureLoaded(true);
+            this.prepareData(regions, dates, differenceMode);
         },
 
         /**
@@ -1155,7 +1158,7 @@ export default {
             this.chosenTableData = this.getTableData(this.statisticsData, this.chosenStatisticName);
             this.chartCounts = this.selectedStatisticsNames.length;
 
-            this.handleChartData(this.statisticNameOfChart, regions, dates, this.chartData, differenceMode);
+            this.handleChartData(this.statisticNameOfChart, regions, dates, this.chartData, differenceMode, this.specificsChartNames);
 
             this.selectedColumn ||= this.timeStepsFilter.find(v => v.value === dates[0])?.title;
             if (this.selectedStatisticsNames.length && this.classificationMode !== "custom") {
@@ -1328,12 +1331,17 @@ export default {
          * @param {String[]} dates The dates.
          * @param {Object} preparedData The prepared data.
          * @param {String|Boolean} differenceMode - Indicates the difference mode('date' or 'region') ohterwise false.
+         * @param {String[]} specificsChartNames The names of the specific charts to handle.
          * @returns {void}
          */
-        handleChartData (filteredStatistics, regions, dates, preparedData, differenceMode) {
+        handleChartData (filteredStatistics, regions, dates, preparedData, differenceMode, specificsChartNames) {
             const directionBarChart = this.getChartDirection(regions, differenceMode);
 
-            if (this.specificsChartNames.length > 0) {
+            if (filteredStatistics.length > 1) {
+                this.prepareGridCharts(filteredStatistics, preparedData, directionBarChart, differenceMode, this.isLineChart);
+            }
+
+            else if (specificsChartNames?.length > 0) {
                 const specificsData = this.getSpecificsChartData(preparedData, this.specificsChartNames);
 
                 if (specificsData && this.isSpecificsRegionGrid) {
@@ -1345,21 +1353,16 @@ export default {
                 this.$nextTick(() => {
                     this.prepareSpecificsChart(specificsData, directionBarChart);
                 });
-                return;
-            }
-
-            this.showGrid = false;
-
-            if (filteredStatistics.length > 1) {
-                this.prepareGridCharts(filteredStatistics, preparedData, directionBarChart, differenceMode, this.isLineChart);
             }
 
             else if (regions.length >= 1 && preparedData?.[filteredStatistics[0]]) {
-                this.$nextTick(() => {
-                    if (this.isLineChart) {
+                if (this.isLineChart) {
+                    this.$nextTick(() => {
                         this.prepareChartData(filteredStatistics[0], preparedData[filteredStatistics[0]], undefined, "line", differenceMode);
-                        return;
-                    }
+                    });
+                    return;
+                }
+                this.$nextTick(() => {
                     this.prepareChartData(filteredStatistics[0], preparedData[filteredStatistics[0]], undefined, "bar", directionBarChart, differenceMode);
                 });
             }
@@ -1581,7 +1584,7 @@ export default {
             this.allFilteredRegions = this.allFilteredRegions.filter(item => item !== singleRegion);
             this.allFilteredRegions.unshift(singleRegion);
             this.numberOfColouredBars = this.selectedFilteredRegions.length;
-            this.handleChartData(this.statisticNameOfChart, this.diagramType === "line" ? this.selectedFilteredRegions : this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type);
+            this.handleChartData(this.statisticNameOfChart, this.diagramType === "line" ? this.selectedFilteredRegions : this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
         },
         /**
          * Increases the canvas size by 45 pixels.
@@ -1603,7 +1606,7 @@ export default {
         removeRegion (region) {
             if (this.diagramType === "line") {
                 this.selectedFilteredRegions = this.selectedFilteredRegions.filter(item => item !== region);
-                this.handleChartData(this.statisticNameOfChart, this.selectedFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type);
+                this.handleChartData(this.statisticNameOfChart, this.selectedFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
             }
             else if (this.diagramType === "bar") {
                 const index = this.allFilteredRegions.indexOf(region);
@@ -1611,7 +1614,7 @@ export default {
                 this.selectedFilteredRegions = this.selectedFilteredRegions.filter(item => item !== region);
                 this.allFilteredRegions.push(this.allFilteredRegions.splice(index, 1)[0]);
                 this.numberOfColouredBars = this.selectedFilteredRegions.length;
-                this.handleChartData(this.statisticNameOfChart, this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type);
+                this.handleChartData(this.statisticNameOfChart, this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
             }
         },
         /**
@@ -2205,13 +2208,15 @@ export default {
             }
 
             this.showGrid = true;
+            // this.setChosenStatisticName("");
             this.$nextTick(() => {
                 this.handleChartData(
                     this.statisticNameOfChart,
                     this.selectedRegionsValues,
                     this.selectedDatesValues,
                     this.chartData,
-                    this.selectedReferenceData?.type
+                    this.selectedReferenceData?.type,
+                    this.specificsChartNames
                 );
             });
         },
@@ -2340,7 +2345,6 @@ export default {
                 );
             });
         }
-
     }
 };
 </script>
@@ -2389,6 +2393,7 @@ export default {
                 :is-value-range-valid="isValueRangeValid"
                 :show-chart="showChart"
                 class="mb-3"
+                :show-grid="showGrid"
                 :specific-option="specificOption"
                 :is-specifics-region-grid="isSpecificsRegionGrid"
                 @show-chart-table="toggleChartTable"

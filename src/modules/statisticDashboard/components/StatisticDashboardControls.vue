@@ -220,7 +220,7 @@ export default {
         </ul>
         <StatisticDashboardCarousel v-if="!showGrid && chartTableToggle !== 'map'" />
         <div
-            v-if="isStatisticBrokenDown && showStatisticnameInChart"
+            v-if="isStatisticBrokenDown && showStatisticnameInChart && specificOptions.length > 1 && !showGrid"
             class="row justify-content-center mb-4"
         >
             <ButtonGroup
@@ -234,9 +234,26 @@ export default {
             />
         </div>
         <div
-            v-if="showChart"
-            class="d-flex justify-content-end my-3"
+            v-if="showStatisticnameInChart && !showGrid"
+            class="d-flex justify-content-between"
         >
+            <div
+                v-if="specificOption === 'total'"
+                class="back-overview d-flex"
+                role="button"
+                tabindex="0"
+                @click="$emit('showChartsInGrid', true)"
+                @keydown="$emit('showChartsInGrid', true)"
+            >
+                <button
+                    class="p-2 fs-5 lh-1 border-0 bg-transparent"
+                >
+                    <i class="bi bi-chevron-left" />
+                </button>
+                <span class="align-self-center">
+                    {{ $t(isSpecificsRegionGrid ? 'common:modules.statisticDashboard.backToAllRegions' : 'common:modules.statisticDashboard.backToOverview') }}
+                </span>
+            </div>
             <div class="dropdown">
                 <button
                     id="chart-settings-button"
@@ -351,23 +368,6 @@ export default {
                     </fieldset>
                 </div>
             </div>
-        </div>
-        <div
-            v-if="showStatisticnameInChart"
-            class="back-overview"
-            role="button"
-            tabindex="0"
-            @click="$emit('showChartsInGrid', true)"
-            @keydown="$emit('showChartsInGrid', true)"
-        >
-            <button
-                class="p-2 fs-5 lh-1 border-0 bg-transparent"
-            >
-                <i class="bi bi-chevron-left" />
-            </button>
-            <span>
-                {{ $t(isSpecificsRegionGrid ? 'common:modules.statisticDashboard.backToAllRegions' : 'common:modules.statisticDashboard.backToOverview') }}
-            </span>
         </div>
     </div>
 </template>

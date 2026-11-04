@@ -195,7 +195,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 }
             }});
         // eslint-disable-next-line no-empty-function
-        getOAFFeatureStreamStub = sinon.stub(getOAFFeature, "getOAFFeatureStream").returns((async function* () {})());
+        getOAFFeatureStreamStub = sinon.stub(getOAFFeature, "getOAFFeatureStream").returns((async function*() {})());
         initializeDataStub = sinon.stub(StatisticDashboard.methods, "initializeData");
         sinon.stub(StatisticDashboard.methods, "handleFilterSettings");
     });
@@ -1599,7 +1599,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper = createWrapper();
                 const prepareGridChartsStub = sinon.stub(wrapper.vm, "prepareGridCharts");
 
-                wrapper.vm.handleChartData(["foo", "bar"], [1], [], undefined, false);
+                wrapper.vm.handleChartData(["foo", "bar"], [1], [], undefined, false, []);
 
                 expect(prepareGridChartsStub.calledWith(["foo", "bar"], undefined, "vertical", false)).to.be.true;
             });
@@ -1608,7 +1608,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper = createWrapper();
                 const prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
 
-                wrapper.vm.handleChartData(["foo"], ["region1"], ["date1", "date2"], {foo: "bar"});
+                wrapper.vm.handleChartData(["foo"], ["region1"], ["date1", "date2"], {foo: "bar"}, undefined, []);
                 await wrapper.vm.$nextTick();
 
                 expect(prepareChartDataStub.calledWith("foo", "bar", undefined, "line")).to.be.true;
@@ -1617,16 +1617,17 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper = createWrapper();
                 const prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
 
-                wrapper.vm.handleChartData(["foo"], ["region1"], ["date1"], {foo: "bar"});
+                wrapper.vm.handleChartData(["foo"], ["region1"], ["date1"], {foo: "bar"}, undefined, []);
                 await wrapper.vm.$nextTick();
-
+                await wrapper.vm.$nextTick();
                 expect(prepareChartDataStub.calledWith("foo", "bar", undefined, "bar", "vertical")).to.be.true;
             });
             it("should call prepareChartData with expected params for bar chart horizontal", async () => {
                 wrapper = createWrapper();
                 const prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
 
-                wrapper.vm.handleChartData(["foo"], ["region1", "region2", "region3", "region4", "region5"], ["date1"], {foo: "bar"}, false);
+                wrapper.vm.handleChartData(["foo"], ["region1", "region2", "region3", "region4", "region5"], ["date1"], {foo: "bar"}, false, []);
+                await wrapper.vm.$nextTick();
                 await wrapper.vm.$nextTick();
 
                 expect(prepareChartDataStub.calledWith("foo", "bar", undefined, "bar", "horizontal")).to.be.true;
@@ -1677,7 +1678,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
 
                 wrapper.vm.specificOption = "gender";
-                wrapper.vm.handleChartData(["Population"], ["Hamburg"], ["1990"], preparedData, false);
+                wrapper.vm.handleChartData(["Population"], ["Hamburg"], ["1990"], preparedData, false, ["Male", "Female"]);
                 await wrapper.vm.$nextTick();
 
                 expect(prepareSpecificsChartStub.calledOnceWith({Male: preparedData.Male, Female: preparedData.Female}, "vertical")).to.be.true;
@@ -1687,7 +1688,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 const prepareSpecificsChartStub = sinon.stub(wrapper.vm, "prepareSpecificsChart"),
                     prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
 
-                wrapper.vm.handleChartData(["Population"], ["Hamburg"], ["1990"], preparedData, false);
+                wrapper.vm.handleChartData(["Population"], ["Hamburg"], ["1990"], preparedData, false, []);
+                await wrapper.vm.$nextTick();
                 await wrapper.vm.$nextTick();
 
                 expect(prepareChartDataStub.calledOnce).to.be.true;
@@ -1798,7 +1800,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
                 wrapper.vm.specificOption = "gender";
-                wrapper.vm.handleChartData(["Population"], ["Hamburg"], ["1990"], preparedData, false);
+                wrapper.vm.handleChartData(["Population"], ["Hamburg"], ["1990"], preparedData, false, ["Bremen"]);
                 await wrapper.vm.$nextTick();
 
                 expect(prepareSpecificsChartStub.calledOnceWith(preparedData, "vertical")).to.be.true;
