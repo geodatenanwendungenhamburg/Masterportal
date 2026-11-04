@@ -17,7 +17,16 @@ export default {
             "currentProgressBarWidth",
             "layerIds",
             "windowsInterval"
-        ])
+        ]),
+
+        /**
+         * Returns the position of the active layer for the progress bar.
+         * 0 means that no layer is active, otherwise the position starts with 1.
+         * @returns {Number} The current value of the progress bar.
+         */
+        progressBarValue: function () {
+            return typeof this.activeLayer?.index === "number" ? this.activeLayer.index + 1 : 0;
+        }
     },
     mounted () {
         this.setProgressBarWidth(this.layerIds);
@@ -106,7 +115,8 @@ export default {
             <div
                 class="progress-bar"
                 role="progressbar"
-                aria-valuenow="0"
+                :aria-label="$t('common:modules.layerSlider.progressBar')"
+                :aria-valuenow="progressBarValue"
                 aria-valuemin="0"
                 :aria-valuemax="layerIds.length"
                 :style="currentProgressBarWidth"
@@ -119,6 +129,7 @@ export default {
                 v-if="windowsInterval === null"
                 id="play"
                 type="button"
+                :aria-label="$t('common:modules.layerSlider.play')"
                 class="btn btn-outline-default active-button"
                 @click="startInterval"
             >
@@ -133,6 +144,7 @@ export default {
                 v-else
                 id="pause"
                 type="button"
+                :aria-label="$t('common:modules.layerSlider.pause')"
                 class="btn btn-outline-default active-button"
                 @click="stopInterval"
             >
@@ -146,6 +158,7 @@ export default {
             <button
                 id="stop"
                 type="button"
+                :aria-label="$t('common:modules.layerSlider.stop')"
                 class="btn btn-outline-default active-button"
                 @click="reset"
             >
@@ -159,6 +172,7 @@ export default {
             <button
                 id="backward"
                 type="button"
+                :aria-label="$t('common:modules.layerSlider.backward')"
                 class="btn btn-outline-default active-button"
                 @click="backwardLayer"
             >
@@ -172,6 +186,7 @@ export default {
             <button
                 id="forward"
                 type="button"
+                :aria-label="$t('common:modules.layerSlider.forward')"
                 class="btn btn-outline-default active-button"
                 @click="forwardLayer"
             >
@@ -182,7 +197,6 @@ export default {
                     <i class="bi-skip-forward-fill" />
                 </span>
             </button>
-            <label for="title" />
             <InputText
                 id="title"
                 :placeholder="$t('common:modules.layerSlider.title')"

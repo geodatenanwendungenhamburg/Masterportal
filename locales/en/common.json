@@ -684,15 +684,21 @@
       "addSelectedSubjectsToMap_other": "Add {{count}} selected topics to the map"
     },
     "layerSlider": {
+      "backward": "Show previous layer",
       "description": "Start a slideshow",
       "displayLayers": "Display of various layers.",
+      "forward": "Show next layer",
       "name": "Layer series",
+      "pause": "Pause slideshow",
+      "play": "Start slideshow",
+      "progressBar": "Progress of the slideshow",
       "serviceOne": "Service 1",
       "serviceTwo": "Service 2",
       "serviceThree": "Service 3",
       "serviceFour": "Service 4",
       "sliderTypeHandle": "Slidermode",
       "sliderTypePlayer": "Playermode",
+      "stop": "Stop slideshow and reset",
       "title": "Simulation of example services"
     },
     "layerTree": {

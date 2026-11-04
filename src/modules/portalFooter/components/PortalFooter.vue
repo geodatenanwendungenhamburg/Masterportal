@@ -109,16 +109,14 @@ export default {
         class="portal-footer px-2 py-1"
         :class="{ 'portal-footer--with-menu': uiStyle !== 'SIMPLE' }"
     >
-        <a
+        <button
             v-if="aboutModuleSide && !hideImprintInFooter"
+            type="button"
             class="imprintLink"
-            role="button"
-            tabindex="0"
             @click="openImprint"
-            @keydown="openImprint"
         >
             {{ $t("common:modules.about.imprintTitle") }}
-        </a>
+        </button>
         <div class="footer-links">
             <template
                 v-for="(url, index) in urls"
@@ -180,7 +178,14 @@ export default {
         }
 
         .imprintLink {
-            padding-right: 1rem;
+            // reset the native button styles, so the button looks like a footer link
+            appearance: none;
+            background: none;
+            border: 0;
+            margin: 0;
+            padding: 0 1rem 0 0;
+            font: inherit;
+            text-align: inherit;
             color: $secondary;
             &:hover{
                 @include primary_action_hover;

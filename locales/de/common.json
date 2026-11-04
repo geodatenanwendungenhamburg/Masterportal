@@ -685,15 +685,21 @@
       "addSelectedSubjectsToMap_other": "{{count}} ausgewählte Themen der Karte hinzufügen"
     },
     "layerSlider": {
+      "backward": "Vorherigen Layer anzeigen",
       "description": "Starten Sie eine Slideshow",
       "displayLayers": "Anzeige diverser Layer.",
+      "forward": "Nächsten Layer anzeigen",
       "name": "Layerserie",
+      "pause": "Slideshow pausieren",
+      "play": "Slideshow starten",
+      "progressBar": "Fortschritt der Slideshow",
       "serviceOne": "Dienst 1",
       "serviceTwo": "Dienst 2",
       "serviceThree": "Dienst 3",
       "serviceFour": "Dienst 4",
       "sliderTypeHandle": "Slider-Modus",
       "sliderTypePlayer": "Player-Modus",
+      "stop": "Slideshow beenden und zurücksetzen",
       "title": "Simulation von Beispiel-Diensten"
     },
     "layerTree": {

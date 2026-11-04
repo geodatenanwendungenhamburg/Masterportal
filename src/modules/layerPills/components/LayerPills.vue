@@ -236,7 +236,6 @@ export default {
                     :title="$t(layer.name)"
                     :class="layer.datasets ? 'nav-link-hover' : ''"
                     @click="showLayerInformationInMenu(layer)"
-                    @keydown="showLayerInformationInMenu(layer)"
                 >
                     {{ $t(layer.name) }}
                 </button>

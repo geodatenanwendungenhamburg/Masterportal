@@ -159,7 +159,7 @@ describe("src/modules/portalFooter/components/PortalFooter.vue", () => {
             }
         });
 
-        expect(wrapper.find(".imprintLink").exists()).to.be.true;
+        expect(wrapper.find("button.imprintLink").exists()).to.be.true;
     });
 
     it("does not render imprint link if hideImprintInFooter is true", () => {
@@ -170,5 +170,51 @@ describe("src/modules/portalFooter/components/PortalFooter.vue", () => {
         });
 
         expect(wrapper.find(".imprintLink").exists()).to.be.false;
+    });
+
+    describe("imprint button", () => {
+        let openImprintStub;
+
+        beforeEach(() => {
+            openImprintStub = sinon.stub(PortalFooterComponent.methods, "openImprint");
+        });
+
+        afterEach(() => {
+            openImprintStub.restore();
+        });
+
+        it("renders the imprint as a native button without role and tabindex", () => {
+            const wrapper = shallowMount(PortalFooterComponent, {
+                    global: {plugins: [store, pinia]}
+                }),
+                imprintButton = wrapper.find(".imprintLink");
+
+            expect(imprintButton.element.tagName).to.equals("BUTTON");
+            expect(imprintButton.attributes("type")).to.equals("button");
+            expect(imprintButton.attributes("role")).to.be.undefined;
+            expect(imprintButton.attributes("tabindex")).to.be.undefined;
+        });
+
+        it("opens the imprint on click", async () => {
+            const wrapper = shallowMount(PortalFooterComponent, {
+                global: {plugins: [store, pinia]}
+            });
+
+            await wrapper.find("button.imprintLink").trigger("click");
+
+            expect(openImprintStub.calledOnce).to.be.true;
+        });
+
+        it("has no own keydown handler, so moving the focus with Tab does not open the imprint", async () => {
+            const wrapper = shallowMount(PortalFooterComponent, {
+                    global: {plugins: [store, pinia]}
+                }),
+                imprintButton = wrapper.find("button.imprintLink");
+
+            await imprintButton.trigger("keydown", {key: "Tab"});
+            await imprintButton.trigger("keydown", {key: "a"});
+
+            expect(openImprintStub.notCalled).to.be.true;
+        });
     });
 });

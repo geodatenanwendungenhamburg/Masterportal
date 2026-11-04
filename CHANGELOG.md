@@ -17,6 +17,10 @@
 
 ### Fixed
 - Issue \#1667: Respect map rotation when displaying user moving direction.
+- Accessibility:
+    - LayerPills: Pressing any key on a layer pill, e.g. Tab, no longer opens the layer information, and Enter opens it only once.
+    - PortalFooter: The imprint link is now a native button, so it opens with Enter or Space and no longer when moving the focus with Tab.
+    - LayerSlider: The play, pause, stop, backward and forward buttons and the progress bar of the player mode have a name for screen readers, the progress bar announces the position of the current layer, and an empty label was removed.
 
 ---
 

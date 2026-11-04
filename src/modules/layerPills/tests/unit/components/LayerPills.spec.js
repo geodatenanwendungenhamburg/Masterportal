@@ -446,6 +446,41 @@ describe("src/modules/LayerPills.vue", () => {
         });
     });
 
+    describe("keyboard interaction", () => {
+        beforeEach(() => {
+            visibleSubjectDataLayers = [{
+                id: 0,
+                name: "layer1",
+                datasets: []
+            }];
+        });
+
+        it("click on a layer pill calls startLayerInformation once", async () => {
+            wrapper = createWrapper();
+
+            await wrapper.find("li.nav-item button.nav-link").trigger("click");
+
+            expect(startLayerInformationSpy.calledOnce).to.be.true;
+        });
+
+        it("keydown Tab on a layer pill does not call startLayerInformation", async () => {
+            wrapper = createWrapper();
+
+            await wrapper.find("li.nav-item button.nav-link").trigger("keydown", {key: "Tab"});
+
+            expect(startLayerInformationSpy.notCalled).to.be.true;
+        });
+
+        it("keydown Enter or Space on a layer pill does not call startLayerInformation in addition to the native click", async () => {
+            wrapper = createWrapper();
+
+            await wrapper.find("li.nav-item button.nav-link").trigger("keydown.enter");
+            await wrapper.find("li.nav-item button.nav-link").trigger("keydown.space");
+
+            expect(startLayerInformationSpy.notCalled).to.be.true;
+        });
+    });
+
     describe("watcher", () => {
         it("calls setVisibleLayers when visibleSubjectDataLayerConfigs changes", () => {
             let initialSorted = null,
