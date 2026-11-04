@@ -7,6 +7,7 @@ import axios from "axios";
 import {addSourceToPayload} from "@shared/js/utils/addSourceToPayload.js";
 import {treeSubjectsKey} from "@shared/js/utils/constants.js";
 import {deleteParams} from "@shared/js/utils/deleteUrlParams.js";
+import {uniqueId} from "@shared/js/utils/uniqueId.js";
 import InputText from "@shared/modules/inputs/components/InputText.vue";
 import buildTreeStructure from "@appstore/js/buildTreeStructure.js";
 
@@ -266,7 +267,7 @@ export default {
                     });
                 }
                 layerObject = {
-                    id: this.getParsedTitle(object.Title),
+                    id: uniqueId("external-wms-"),
                     name: object.Title,
                     typ: "WMS",
                     layers: [object.Name],
@@ -400,7 +401,6 @@ export default {
 
         /**
          * Getter for parsed title without space and slash
-         * It will be used as id later in template
          * @param {String} title - the title of current layer
          * @returns {String} parsedTitle - The parsed title
          */

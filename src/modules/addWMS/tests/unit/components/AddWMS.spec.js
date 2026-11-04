@@ -5,6 +5,8 @@ import crs from "@masterportal/masterportalapi/src/crs.js";
 import sinon from "sinon";
 import AddWMSComponent from "@modules/addWMS/components/AddWMS.vue";
 import InputText from "@shared/modules/inputs/components/InputText.vue";
+import replacer from "@shared/js/utils/replaceInNestedValues.js";
+import selectionActions from "@modules/layerSelection/store/actionsLayerSelection.js";
 
 
 describe("src/modules/addWMS/components/AddWMS.vue", () => {
@@ -226,13 +228,14 @@ describe("src/modules/addWMS/components/AddWMS.vue", () => {
             wrapper.vm.infoFormat = "text/xml";
             wrapper.vm.parseLayerStructure(folder, object, level);
 
+            expect(folder.elements[0].id).to.match(/^external-wms-\d+$/);
             expect(folder).to.deep.equals({
                 type: "folder",
                 name: "part 1",
                 elements: [
                     {
                         datasets: [],
-                        id: "geb_sum",
+                        id: folder.elements[0].id,
                         isExternal: true,
                         layers: ["geb_sum"],
                         legendURL: "https://geodienste.hamburg.de/HH_WMS_Solaratlas?request=GetLegendGraphic&version=1.3.0&service=WMS&layer=geb_sum&style=style_solaratlas_geb_sum&format=image/png",
@@ -290,6 +293,7 @@ describe("src/modules/addWMS/components/AddWMS.vue", () => {
             wrapper.vm.infoFormat = "text/xml";
             wrapper.vm.parseLayerStructure(folder, object, level);
 
+            expect(folder.elements[0].elements[0].id).to.match(/^external-wms-\d+$/);
             expect(folder).to.deep.equals({
                 type: "folder",
                 name: "part 1",
@@ -300,7 +304,7 @@ describe("src/modules/addWMS/components/AddWMS.vue", () => {
                         elements: [
                             {
                                 datasets: [],
-                                id: "geb_sum",
+                                id: folder.elements[0].elements[0].id,
                                 layers: ["geb_sum"],
                                 legendURL: "https://geodienste.hamburg.de/HH_WMS_Solaratlas?request=GetLegendGraphic&version=1.3.0&service=WMS&layer=geb_sum&style=style_solaratlas_geb_sum&format=image/png",
                                 maxScale: undefined,
@@ -356,13 +360,14 @@ describe("src/modules/addWMS/components/AddWMS.vue", () => {
             wrapper.vm.infoFormat = "text/xml";
             wrapper.vm.parseLayerStructure(folder, object, level);
 
+            expect(folder.elements[0].id).to.match(/^external-wms-\d+$/);
             expect(folder).to.deep.equals({
                 type: "folder",
                 name: "part 1",
                 elements: [
                     {
                         datasets: [],
-                        id: "geb_sum",
+                        id: folder.elements[0].id,
                         isExternal: true,
                         layers: ["geb_sum"],
                         legendURL: "https://geodienste.hamburg.de/HH_WMS_Solaratlas?request=GetLegendGraphic&version=1.3.0&service=WMS&layer=geb_sum&style=style_solaratlas_geb_sum&format=image/png",
@@ -416,6 +421,58 @@ describe("src/modules/addWMS/components/AddWMS.vue", () => {
             wrapper.vm.parseLayerStructure(folder, object, level);
 
             expect(folder.elements[0].showInLayerTree).to.be.true;
+        });
+
+        it("selects the correct WMS layer without activating equally titled layers in other groups", () => {
+            const folder = {elements: []},
+                dispatch = sinon.spy();
+
+            wrapper.vm.wmsUrl = "https://example.org/wms";
+            wrapper.vm.parseLayerStructure(folder, {
+                Title: "Renewable energy",
+                Layer: [
+                    {Title: "Windenergie", Layer: [{Title: "genehmigt", Name: "Windenergiegehnemigt"}]},
+                    {Title: "Wasserkraft", Layer: [{Title: "genehmigt", Name: "Wasserkraftgenehmigt"}]}
+                ]
+            }, 1);
+
+            const [wind, water] = folder.elements[0].elements.map(group => group.elements[0]),
+                getters = {
+                    isBaselayer: () => false,
+                    determineZIndex: () => 1
+                };
+
+            selectionActions.changeVisibility({dispatch, rootGetters: getters}, {layerId: water.id, value: true});
+            expect(dispatch.firstCall.args[0]).to.equal("replaceByIdInLayerConfig");
+
+            const update = dispatch.firstCall.args[1].layerConfigs[0],
+                replaced = replacer.replaceInNestedValues(folder, "elements", update.layer, {key: "id", value: update.id});
+
+            expect(water.id).not.to.equal(wind.id);
+            expect(update.id).to.equal(water.id);
+            expect(replaced).to.deep.equal([water]);
+            expect([wind.name, water.name]).to.deep.equal(["genehmigt", "genehmigt"]);
+            expect(water.layers).to.deep.equal(["Wasserkraftgenehmigt"]);
+            expect(wind.layers).to.deep.equal(["Windenergiegehnemigt"]);
+            expect(water.visibility).to.be.true;
+            expect(wind.visibility).to.be.false;
+        });
+
+        it("assigns distinct IDs when importing the same WMS layer again", () => {
+            const folder = {elements: []},
+                object = {Name: "Wasserkraftgenehmigt", Title: "genehmigt"};
+
+            wrapper.vm.wmsUrl = "https://example.org/wms";
+            wrapper.vm.parseLayerStructure(folder, object, 1);
+            wrapper.vm.parseLayerStructure(folder, object, 1);
+
+            const [first, second] = folder.elements;
+
+            expect(first.id).not.to.equal(second.id);
+            expect(second).to.deep.equal({
+                ...first,
+                id: second.id
+            });
         });
     });
 
