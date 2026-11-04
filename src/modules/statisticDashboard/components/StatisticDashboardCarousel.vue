@@ -22,8 +22,23 @@ export default {
             "selectedLevel",
             "selectedReferenceData",
             "selectedRegionsValues",
+            "selectedSpecificsTags",
             "selectedStatistics"
         ]),
+
+        /**
+         * Gets the specifics tags for the current statistic.
+         * @returns {String[]} An array of specifics tags.
+         */
+        specificsTags () {
+            const currentStatistic = this.selectedStatistics[Object.keys(this.selectedStatistics)[this.indexSelectedStatistics]];
+
+            if (!Object.keys(this.selectedSpecificsTags).length || !isObject(currentStatistic?.specifics)) {
+                return [];
+            }
+
+            return this.selectedSpecificsTags[currentStatistic.key];
+        },
 
         /**
          * Gets if the reference subtitle is defined.
@@ -193,8 +208,14 @@ export default {
                     </div>
                 </span>
                 <span
+                    v-if="specificsTags.length"
+                    class="d-flex align-items-center justify-content-center subtitle"
+                >
+                    <span>{{ $t('common:modules.statisticDashboard.carouselSpecifics') }} {{ specificsTags.join(', ') }}</span>
+                </span>
+                <span
                     v-if="referenceSubTitle"
-                    class="text-center badge"
+                    class="align-items-center justify-content-center badge"
                 >
                     <span>{{ $t('common:modules.statisticDashboard.reference.active') }}</span>
                 </span>

@@ -104,7 +104,7 @@ export default {
          * @returns {String} The translated tag.
          */
         tagLabel (tag) {
-            return this.$t("common:modules.statisticDashboard.dataSelectionExpanded.specificsTag", {context: tag.value, defaultValue: tag.value});
+            return tag?.value;
         },
 
         /**

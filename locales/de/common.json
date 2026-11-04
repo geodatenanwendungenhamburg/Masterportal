@@ -1369,8 +1369,6 @@
         "specificsTitle": "Statistiken weiter aufschlüsseln",
         "specificsSubtitle": "Erweiterte Auswahl",
         "specificsHint": "Wählen Sie zusätzliche Angaben aus, z. B. nach Alter oder Geschlecht. Die verfügbaren Angaben unterscheiden sich je nach Statistik. Jedes Merkmal fügt die dafür verfügbaren Statistiken hinzu. Eine Kombination der Merkmale ist nicht möglich.",
-        "specificsTag_age": "Alter",
-        "specificsTag_gender": "Geschlecht",
         "specificsAddedTag": "Hinzugefügte Statistiken - {{tag}}",
         "specificsCount": "{{available}} Statistiken",
         "specificsBadge": "aktiv",
@@ -1478,7 +1476,8 @@
       "minimum": "minimum",
       "maximum": "maximum",
       "backToStatisticDashboard": "Zurück zur Übersicht",
-      "carouselStatistics": "Statistik {{index}} von {{total}}"
+      "carouselStatistics": "Statistik {{index}} von {{total}}",
+      "carouselSpecifics": "Merkmal: "
     },
     "shadow": {
       "name": "Schatten",

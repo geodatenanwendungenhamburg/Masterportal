@@ -1366,8 +1366,6 @@
         "specificsTitle": "Break down statistics further",
         "specificsSubtitle": "Advanced selection",
         "specificsHint": "Select additional details, e.g. by age or gender. The available details differ per statistic. Each characteristic adds the statistics available for it. Characteristics cannot be combined.",
-        "specificsTag_age": "Age",
-        "specificsTag_gender": "Gender",
         "specificsAddedTag": "Added statistics - {{tag}}",
         "specificsCount": "{{available}} statistics",
         "specificsBadge": "active",
@@ -1475,7 +1473,8 @@
       "maximum": "maximum",
       "filterHint": "All fields must be completed in order to display the filter results.",
       "backToStatisticDashboard": "Back to Overview",
-      "carouselStatistics": "Statistic {{index}} of {{total}}"
+      "carouselStatistics": "Statistic {{index}} of {{total}}",
+      "carouselSpecifics": "Specifics: "
     },
     "shadow": {
       "name": "Shadows",

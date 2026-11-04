@@ -40,6 +40,9 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
                                 selectedLevel: () => ({layerId: ["layer1", "layer2"]}),
                                 selectedReferenceData: () => "",
                                 selectedRegionsValues: () => [""],
+                                selectedSpecificsTags: () => ({
+                                    "arbeitslose_jahresdurchschnitt": ["key1"]
+                                }),
                                 selectedStatistics: () => {
                                     return {
                                         "arbeitnehmer_inland_tausend": {
@@ -52,7 +55,11 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
                                             "key": "arbeitslose_jahresdurchschnitt",
                                             "name": "Arbeitslose",
                                             "category": "Beschäftigte",
-                                            "selectedOrder": 1
+                                            "selectedOrder": 1,
+                                            "specifics": {
+                                                "key1": "",
+                                                "key2": ""
+                                            }
                                         }
                                     };
                                 }
@@ -117,7 +124,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             expect(openStub.calledOnceWith("https://meta.de/?id=123", "_blank")).to.be.true;
         });
 
-        it("should find a statistic-list element", async () => {
+        it("should find a statistic-list element", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
                     plugins: [store]
@@ -146,6 +153,9 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
                                     selectedDatesValues: () => [""],
                                     selectedReferenceData: () => "",
                                     selectedRegionsValues: () => [""],
+                                    selectedSpecificsTags: () => ({
+                                        "arbeitslose_jahresdurchschnitt": ["key1"]
+                                    }),
                                     selectedStatistics: () => {
                                         return {
                                             "arbeitnehmer_inland_tausend": {
@@ -169,6 +179,28 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             });
 
             expect(wrapper.find("#statistic-list").exists()).to.be.false;
+        });
+
+        it("should not find a subtitle element", () => {
+            const wrapper = shallowMount(StatisticDashboardCarousel, {
+                global: {
+                    plugins: [store]
+                }
+            });
+
+            expect(wrapper.find(".subtitle").exists()).to.be.false;
+        });
+
+        it("should find a subtitle element", async () => {
+            const wrapper = shallowMount(StatisticDashboardCarousel, {
+                global: {
+                    plugins: [store]
+                }
+            });
+
+            await wrapper.setData({indexSelectedStatistics: 1});
+
+            expect(wrapper.find(".subtitle").exists()).to.be.true;
         });
     });
 

@@ -148,14 +148,13 @@ export default {
          * @returns {Array} An array of specific options including the total option.
          */
         specificOptions () {
-            const localesPath = "common:modules.statisticDashboard.dataSelectionExpanded.specificsTag",
-                  activeTags = this.selectedSpecificsTags[this.currentStatistic.key] ?? [],
+            const activeTags = this.selectedSpecificsTags[this.currentStatistic.key] ?? [],
                   items = Object.keys(this.currentStatistic.specifics)
                       .filter(key => activeTags.includes(key))
                       .map(key => {
                           return {
                               value: key,
-                              name: this.$t("common:modules.statisticDashboard.dataSelectionExpanded.viewByPrefix") + this.$t(localesPath, {context: key, defaultValue: key})
+                              name: this.$t("common:modules.statisticDashboard.dataSelectionExpanded.viewByPrefix") + key
                           };
                       });
 

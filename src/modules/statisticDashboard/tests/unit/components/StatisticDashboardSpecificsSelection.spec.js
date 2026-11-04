@@ -83,7 +83,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsS
         const wrapper = createWrapper(),
             pills = wrapper.findAll(".statistic-dashboard-specifics-tag");
 
-        expect(pills.map(pill => pill.text())).to.deep.equal(Array(3).fill("common:modules.statisticDashboard.dataSelectionExpanded.specificsTag"));
+        expect(pills.map(pill => pill.text())).to.deep.equal(["gender", "age", "gender"]);
         expect(pills[0].attributes("aria-pressed")).to.equal("false");
 
         await pills[0].trigger("click");
