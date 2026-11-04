@@ -80,7 +80,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             expect(wrapper.exists()).to.be.true;
         });
 
-        it("should find an IconButton component", () => {
+        it("should find IconButton components", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
                     plugins: [store]
@@ -125,6 +125,50 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             });
 
             expect(wrapper.find("#statistic-list").exists()).to.be.true;
+        });
+
+        it("should not find a statistic-list element", async () => {
+            store = createStore({
+                namespaced: true,
+                modules: {
+                    Modules: {
+                        namespaced: true,
+                        modules: {
+                            StatisticDashboard: {
+                                namespaced: true,
+                                mutations: {
+                                    setChosenStatisticName: (state, value) => {
+                                        state.chosenStatisticName = value;
+                                    }
+                                },
+                                getters: {
+                                    chosenStatisticName: (state) => state.chosenStatisticName,
+                                    selectedDatesValues: () => [""],
+                                    selectedReferenceData: () => "",
+                                    selectedRegionsValues: () => [""],
+                                    selectedStatistics: () => {
+                                        return {
+                                            "arbeitnehmer_inland_tausend": {
+                                                "key": "arbeitnehmer_inland_tausend",
+                                                "name": "Arbeitnehmer (Inland) in 1.000",
+                                                "category": "Beschäftigte",
+                                                "selectedOrder": 0
+                                            }
+                                        };
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }});
+
+            const wrapper = shallowMount(StatisticDashboardCarousel, {
+                global: {
+                    plugins: [store]
+                }
+            });
+
+            expect(wrapper.find("#statistic-list").exists()).to.be.false;
         });
     });
 

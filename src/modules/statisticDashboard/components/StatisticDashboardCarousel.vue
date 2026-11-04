@@ -150,6 +150,7 @@ export default {
     <div class="container static-name mb-4 border-1 border rounded-2 p-3">
         <div class="statistic-name d-flex flex-row justify-content-between align-items-center">
             <IconButton
+                v-if="totalStatistics > 1"
                 class="slider-control btn-light bg-transparent mx-3"
                 :aria="$t('common:modules.statisticDashboard.button.arrowLeft')"
                 icon="bi bi-chevron-left"
@@ -170,13 +171,14 @@ export default {
                         @click="openMetadata"
                     />
                     <select
+                        v-if="totalStatistics > 1"
                         id="statistic-list"
                         ref="statistic-list"
                         class="form-select"
                         @change="setChosenStatisticFromSelect($event)"
                     >
                         <option
-                            v-for="index in Object.keys(selectedStatistics).length"
+                            v-for="index in totalStatistics"
                             :key="index - 1"
                             :value="selectedStatistics[Object.keys(selectedStatistics)[index - 1]]?.name"
                             :selected="chosenStatisticName === selectedStatistics[Object.keys(selectedStatistics)[index - 1]]?.name"
@@ -184,6 +186,11 @@ export default {
                             {{ selectedStatistics[Object.keys(selectedStatistics)[index - 1]]?.name }}
                         </option>
                     </select>
+                    <div v-else>
+                        <span>
+                            {{ chosenStatisticName }}
+                        </span>
+                    </div>
                 </span>
                 <span
                     v-if="referenceSubTitle"
@@ -193,6 +200,7 @@ export default {
                 </span>
             </div>
             <IconButton
+                v-if="totalStatistics > 1"
                 class="slider-control btn-light bg-transparent mx-3"
                 :aria="$t('common:modules.statisticDashboard.button.arrowRight')"
                 icon="bi bi-chevron-right"
@@ -244,7 +252,9 @@ select {
     .name {
         font-family: $font_family_accent;
         font-size: $font_size_big;
-        cursor: pointer;
+        select {
+            cursor: pointer;
+        }
     }
 }
 
