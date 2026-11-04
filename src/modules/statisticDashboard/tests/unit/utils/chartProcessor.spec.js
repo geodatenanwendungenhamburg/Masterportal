@@ -74,6 +74,113 @@ describe("src/modules/statisticDashboard/utils/chartProcessor.js", () => {
             expect(config.options.plugins.title.text).to.equal("Population ");
         });
     });
+    describe("formatPercent", () => {
+        let language;
+
+        beforeEach(() => {
+            language = i18next.language;
+            i18next.language = "de";
+        });
+
+        afterEach(() => {
+            i18next.language = language;
+        });
+
+        it("should format a number as percent value", () => {
+            expect(chartProcessor.formatPercent(12.5)).to.equal("12,5 %");
+            expect(chartProcessor.formatPercent(0)).to.equal("0 %");
+            expect(chartProcessor.formatPercent(-3)).to.equal("-3 %");
+        });
+        it("should format a number given as string", () => {
+            expect(chartProcessor.formatPercent("7")).to.equal("7 %");
+        });
+        it("should not format a value that is no number", () => {
+            expect(chartProcessor.formatPercent("foo")).to.equal("NaN %");
+        });
+    });
+    describe("getValueDisplayOptions", () => {
+        let language;
+
+        beforeEach(() => {
+            language = i18next.language;
+            i18next.language = "de";
+        });
+
+        afterEach(() => {
+            i18next.language = language;
+        });
+
+        it("should add a percent callback to the ticks for relative values", () => {
+            const {ticks} = chartProcessor.getValueDisplayOptions("relative", "y");
+
+            expect(ticks.callback).to.be.a("function");
+            expect(ticks.callback(50)).to.equal("50 %");
+        });
+        it("should add a tooltip label with percent for relative values on the given axis", () => {
+            const {tooltip} = chartProcessor.getValueDisplayOptions("relative", "x");
+
+            expect(tooltip.callbacks.label({dataset: {label: "Male"}, parsed: {x: 12.5, y: 99}})).to.equal("Male: 12,5 %");
+        });
+        it("should use the value of the y axis for the tooltip label if the value axis is y", () => {
+            const {tooltip} = chartProcessor.getValueDisplayOptions("relative", "y");
+
+            expect(tooltip.callbacks.label({dataset: {label: "Female"}, parsed: {x: 99, y: 4}})).to.equal("Female: 4 %");
+        });
+        it("should neither change the ticks nor the tooltip for absolute values", () => {
+            const {ticks, tooltip} = chartProcessor.getValueDisplayOptions("absolute", "y");
+
+            expect(ticks).to.deep.equal({color: "rgb(0, 0, 0)"});
+            expect(tooltip).to.deep.equal({});
+        });
+        it("should handle an undefined or unknown value display like absolute values", () => {
+            expect(chartProcessor.getValueDisplayOptions(undefined, "y").ticks.callback).to.be.undefined;
+            expect(chartProcessor.getValueDisplayOptions("foo", "y").tooltip).to.deep.equal({});
+        });
+    });
+    describe("value display of the charts", () => {
+        const canvas = {getContext: () => "context"},
+            colors = [[255, 0, 0, 1], [0, 255, 0, 1]],
+            data = {
+                Male: {Hamburg: {1990: 6}, Bremen: {1990: 5}},
+                Female: {Hamburg: {1990: 4}, Bremen: {1990: 3}}
+            };
+
+        it("should show percent on the y axis of vertical grouped bars for relative values", () => {
+            const {config} = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors, {valueDisplay: "relative"});
+
+            expect(config.options.scales.y.ticks.callback).to.be.a("function");
+            expect(config.options.scales.x.ticks.callback).to.be.undefined;
+            expect(config.options.plugins.tooltip.callbacks.label).to.be.a("function");
+        });
+        it("should show percent on the x axis of horizontal grouped bars for relative values", () => {
+            const {config} = chartProcessor.createGroupedBarChart("Population", data, "horizontal", canvas, colors, {valueDisplay: "relative"});
+
+            expect(config.options.scales.x.ticks.callback).to.be.a("function");
+            expect(config.options.scales.y.ticks.callback).to.be.undefined;
+        });
+        it("should not show percent in grouped bars for absolute values or without options", () => {
+            const absolute = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors, {valueDisplay: "absolute"}),
+                withoutOptions = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors);
+
+            expect(absolute.config.options.scales.y.ticks.callback).to.be.undefined;
+            expect(absolute.config.options.plugins.tooltip).to.deep.equal({});
+            expect(withoutOptions.config.options.scales.y.ticks.callback).to.be.undefined;
+        });
+        it("should show percent on the y axis of the line chart for relative values", () => {
+            const {config} = chartProcessor.createLineChart("Population", {Hamburg: {1990: 6, 1991: 7}}, canvas, colors, false, [], {valueDisplay: "relative"});
+
+            expect(config.options.scales.y.ticks.callback).to.be.a("function");
+            expect(config.options.scales.x.ticks.callback).to.be.undefined;
+            expect(config.options.plugins.tooltip.callbacks.label).to.be.a("function");
+        });
+        it("should not show percent in the line chart for absolute values or without options", () => {
+            const absolute = chartProcessor.createLineChart("Population", {Hamburg: {1990: 6, 1991: 7}}, canvas, colors, false, [], {valueDisplay: "absolute"}),
+                withoutOptions = chartProcessor.createLineChart("Population", {Hamburg: {1990: 6, 1991: 7}}, canvas, colors);
+
+            expect(absolute.config.options.scales.y.ticks.callback).to.be.undefined;
+            expect(withoutOptions.config.options.scales.y.ticks.callback).to.be.undefined;
+        });
+    });
     describe("parsePreparedDataToLineChartFormat", () => {
         it("should return an empty object if given param is not an object", () => {
             expect(chartProcessor.parsePreparedDataToLineChartFormat(null)).to.be.an("object").that.is.empty;

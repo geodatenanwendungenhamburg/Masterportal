@@ -31,6 +31,7 @@ import {markRaw} from "vue";
 import Overlay from "ol/Overlay.js";
 import {pointerMove} from "ol/events/condition.js";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
+import RelativeStatistics from "../js/relativeStatistics.js";
 import Select from "ol/interaction/Select.js";
 import SpinnerItem from "@shared/modules/spinner/components/SpinnerItem.vue";
 import StatisticDashboardControls from "./StatisticDashboardControls.vue";
@@ -155,7 +156,8 @@ export default {
             "addTotalCount",
             "isFeatureLoaded",
             "downloadFilename",
-            "specificStatisticKeys"
+            "specificStatisticKeys",
+            "valueDisplay"
         ]),
         ...mapGetters("Maps", ["projection"]),
 
@@ -228,9 +230,12 @@ export default {
          */
         specificsChartNames () {
             const statistic = Object.values(this.selectedStatistics).find(({name}) => name === this.chosenStatisticName),
-                  keys = statistic?.specifics?.[this.specificOption] ?? [];
+                  keys = statistic?.specifics?.[this.specificOption] ?? [],
+                  showRelative = this.valueDisplay === "relative";
 
-            return keys.filter(key => key in this.selectedStatistics).map(key => this.selectedStatistics[key].name);
+            return keys
+                .filter(key => key in this.selectedStatistics && RelativeStatistics.isRelativeStatisticKey(key) === showRelative)
+                .map(key => this.selectedStatistics[key].name);
         },
 
         /**
@@ -511,6 +516,13 @@ export default {
             if (this.manualValueRange && this.isValueRangeValid) {
                 this.updateValueRangeChart();
             }
+        },
+        /**
+         * Redraws the chart when switching between absolute and relative values.
+         * @returns {void}
+         */
+        valueDisplay () {
+            this.redrawChart();
         }
     },
     async created () {
@@ -614,6 +626,20 @@ export default {
                   date = dayjs().format("YYYY-MM-DD");
 
             return `${title}-${date}.png`;
+        },
+
+        /**
+         * Redraws the chart of the chosen statistic with the current settings.
+         * @returns {void}
+         */
+        redrawChart () {
+            this.handleChartData(
+                this.statisticNameOfChart,
+                this.selectedRegionsValues,
+                this.selectedDatesValues,
+                this.chartData,
+                this.selectedReferenceData?.type
+            );
         },
 
         /**
@@ -1458,8 +1484,8 @@ export default {
             this.diagramType = asLine ? "line" : "bar";
             this.currentChart[this.chosenStatisticName] = markRaw({
                 chart: asLine
-                    ? ChartProcessor.createLineChart(this.chosenStatisticName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts)
-                    : ChartProcessor.createGroupedBarChart(this.chosenStatisticName, dataByStatistic, direction, canvas, this.colorScheme.lineCharts)
+                    ? ChartProcessor.createLineChart(this.chosenStatisticName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts, false, [], {valueDisplay: this.valueDisplay})
+                    : ChartProcessor.createGroupedBarChart(this.chosenStatisticName, dataByStatistic, direction, canvas, this.colorScheme.lineCharts, {valueDisplay: this.valueDisplay})
             });
         },
 
@@ -2193,13 +2219,7 @@ export default {
          */
         updateSpecificOption (sign) {
             this.specificOption = sign;
-            this.handleChartData(
-                this.statisticNameOfChart,
-                this.selectedRegionsValues,
-                this.selectedDatesValues,
-                this.chartData,
-                this.selectedReferenceData?.type
-            );
+            this.redrawChart();
         }
 
     }

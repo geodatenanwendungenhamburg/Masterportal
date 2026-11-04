@@ -17,6 +17,14 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         popOld: {name: "Old", category: "Category"}
     };
 
+    const relativeStatistics = {
+        popTotal: {name: "Population", category: "Category", specifics: {gender: ["pop_m", "pop_f", "pop_m_prozent_aller", "pop_f_prozent_aller"]}},
+        pop_m: {name: "Male", category: "Category"},
+        pop_f: {name: "Female", category: "Category"},
+        pop_m_prozent_aller: {name: "Male (%)", category: "Category"},
+        pop_f_prozent_aller: {name: "Female (%)", category: "Category"}
+    };
+
     let store;
 
     beforeAll(() => {
@@ -295,6 +303,135 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
             setSelectedStatistics();
             expect(wrapper.vm.showStatisticnameInChart).to.be.true;
+        });
+    });
+
+    describe("hasRelativeData", () => {
+        /**
+         * Shows the chart of the statistic "Population" with the specifics tag "gender", which has relative statistics.
+         * @param {String[]} [keys] The keys of the selected statistics.
+         * @returns {void}
+         */
+        function showRelativeChart (keys = Object.keys(relativeStatistics)) {
+            setSelectedStatistics(relativeStatistics);
+            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", keys);
+            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+        }
+
+        it("should be true if a relative statistic of the specific option is selected", () => {
+            showRelativeChart();
+
+            expect(createWrapper({specificOption: "gender"}).vm.hasRelativeData).to.be.true;
+        });
+        it("should be false if the relative statistics are configured but not selected", () => {
+            showRelativeChart(["popTotal", "pop_m", "pop_f"]);
+
+            expect(createWrapper({specificOption: "gender"}).vm.hasRelativeData).to.be.false;
+        });
+        it("should be false if the specifics only contain absolute statistics", () => {
+            showSpecificsChart();
+
+            expect(createWrapper({specificOption: "gender"}).vm.hasRelativeData).to.be.false;
+        });
+        it("should be false for the total option", () => {
+            showRelativeChart();
+
+            expect(createWrapper({specificOption: "total"}).vm.hasRelativeData).to.be.false;
+        });
+        it("should be false for a specific option the statistic does not have", () => {
+            showRelativeChart();
+
+            expect(createWrapper({specificOption: "age"}).vm.hasRelativeData).to.be.false;
+        });
+        it("should be false if no statistic is chosen", () => {
+            setSelectedStatistics(relativeStatistics);
+
+            expect(createWrapper({specificOption: "gender"}).vm.hasRelativeData).to.be.false;
+        });
+
+        describe("watcher", () => {
+            it("should switch back to absolute if the relative statistics are no longer selected", async () => {
+                showRelativeChart();
+                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                createWrapper({specificOption: "gender"});
+
+                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_f"]);
+                await Promise.resolve();
+                await Promise.resolve();
+
+                expect(store.getters["Modules/StatisticDashboard/valueDisplay"]).to.equal("absolute");
+            });
+            it("should keep relative if relative statistics are still selected", async () => {
+                showRelativeChart();
+                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                createWrapper({specificOption: "gender"});
+
+                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_m_prozent_aller"]);
+                await Promise.resolve();
+                await Promise.resolve();
+
+                expect(store.getters["Modules/StatisticDashboard/valueDisplay"]).to.equal("relative");
+            });
+            it("should keep absolute if the relative statistics are no longer selected", async () => {
+                showRelativeChart();
+                createWrapper({specificOption: "gender"});
+
+                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_f"]);
+                await Promise.resolve();
+                await Promise.resolve();
+
+                expect(store.getters["Modules/StatisticDashboard/valueDisplay"]).to.equal("absolute");
+            });
+        });
+    });
+
+    describe("chart settings dropdown", () => {
+        it("should be shown if the chart is shown", () => {
+            showSpecificsChart();
+
+            expect(createWrapper({showChart: true}).find("#chart-settings-button").exists()).to.be.true;
+        });
+        it("should not be shown if the chart is not shown", () => {
+            showSpecificsChart();
+
+            expect(createWrapper({showChart: false}).find("#chart-settings-button").exists()).to.be.false;
+            expect(createWrapper().find("#chart-settings-button").exists()).to.be.false;
+        });
+        it("should disable the relative option if there is no relative data", () => {
+            showSpecificsChart();
+            const wrapper = createWrapper({showChart: true, specificOption: "gender"});
+
+            expect(wrapper.find("#chart-value-display-relative").element.disabled).to.be.true;
+            expect(wrapper.find("#chart-value-display-absolute").element.disabled).to.be.false;
+        });
+        it("should enable the relative option if there is relative data", () => {
+            setSelectedStatistics(relativeStatistics);
+            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+
+            expect(createWrapper({showChart: true, specificOption: "gender"}).find("#chart-value-display-relative").element.disabled).to.be.false;
+        });
+        it("should set the value display if an enabled option is selected", async () => {
+            setSelectedStatistics(relativeStatistics);
+            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            const wrapper = createWrapper({showChart: true, specificOption: "gender"});
+
+            await wrapper.find("#chart-value-display-relative").trigger("change");
+
+            expect(store.getters["Modules/StatisticDashboard/valueDisplay"]).to.equal("relative");
+        });
+        it("should not set the value display if the disabled relative option is triggered", async () => {
+            showSpecificsChart();
+            const wrapper = createWrapper({showChart: true, specificOption: "gender"});
+
+            await wrapper.find("#chart-value-display-relative").trigger("change");
+
+            expect(store.getters["Modules/StatisticDashboard/valueDisplay"]).to.equal("absolute");
         });
     });
 

@@ -523,6 +523,56 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
         });
 
+        describe("specificsChartNames with relative statistics", () => {
+            beforeEach(() => {
+                setLevel({mappingFilter: {statisticsAttributes: {
+                    popTotal: {name: "Population", category: "Pop", specifics: {gender: ["pop_m", "pop_f", "pop_m_prozent_aller", "pop_f_prozent_aller"]}},
+                    pop_m: {name: "Male", category: "Pop"},
+                    pop_f: {name: "Female", category: "Pop"},
+                    pop_m_prozent_aller: {name: "Male (%)", category: "Pop"},
+                    pop_f_prozent_aller: {name: "Female (%)", category: "Pop"}
+                }}});
+                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_f", "pop_m_prozent_aller", "pop_f_prozent_aller"]);
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+            });
+
+            it("should only return the absolute statistics if the absolute values are shown", () => {
+                wrapper = createWrapper();
+                wrapper.vm.specificOption = "gender";
+
+                expect(wrapper.vm.specificsChartNames).to.deep.equal(["Male", "Female"]);
+            });
+            it("should only return the relative statistics if the relative values are shown", () => {
+                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                wrapper = createWrapper();
+                wrapper.vm.specificOption = "gender";
+
+                expect(wrapper.vm.specificsChartNames).to.deep.equal(["Male (%)", "Female (%)"]);
+            });
+            it("should return an empty array if the relative values are shown but no relative statistic is selected", () => {
+                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_f"]);
+                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                wrapper = createWrapper();
+                wrapper.vm.specificOption = "gender";
+
+                expect(wrapper.vm.specificsChartNames).to.be.an("array").that.is.empty;
+            });
+            it("should not return a relative statistic that is not selected", () => {
+                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_f", "pop_m_prozent_aller"]);
+                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                wrapper = createWrapper();
+                wrapper.vm.specificOption = "gender";
+
+                expect(wrapper.vm.specificsChartNames).to.deep.equal(["Male (%)"]);
+            });
+            it("should return an empty array for the total option, whatever is shown", () => {
+                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.specificsChartNames).to.be.an("array").that.is.empty;
+            });
+        });
+
         describe("isLineChart", () => {
             it("should be false for less than two selected dates", () => {
                 store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "date1", value: "date1"}]);
@@ -628,6 +678,26 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             await wrapper.vm.$nextTick();
             await wrapper.vm.$nextTick();
             expect(spyHandleChartData.calledOnce).to.be.true;
+        });
+
+        it("should redraw the chart if valueDisplay is changed", async () => {
+            wrapper = createWrapper();
+            const redrawChartStub = sinon.stub(wrapper.vm, "redrawChart");
+
+            store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+            await wrapper.vm.$nextTick();
+
+            expect(redrawChartStub.calledOnce).to.be.true;
+        });
+
+        it("should not redraw the chart if another chart setting is changed", async () => {
+            wrapper = createWrapper();
+            const redrawChartStub = sinon.stub(wrapper.vm, "redrawChart");
+
+            await wrapper.setData({valueRangeMinimum: 5});
+            await wrapper.vm.$nextTick();
+
+            expect(redrawChartStub.called).to.be.false;
         });
     });
 
@@ -1575,6 +1645,87 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(wrapper.vm.specificOption).to.equal("gender");
                 expect(handleChartDataStub.calledOnce).to.be.true;
+            });
+        });
+        describe("relative values", () => {
+            const preparedData = {
+                "Male (%)": {Hamburg: {1990: 60}},
+                "Female (%)": {Hamburg: {1990: 40}}
+            };
+
+            beforeEach(async () => {
+                setLevel({mappingFilter: {statisticsAttributes: {
+                    popTotal: {name: "Population", category: "Pop", specifics: {gender: ["pop_m_prozent_aller", "pop_f_prozent_aller"]}},
+                    pop_m_prozent_aller: {name: "Male (%)", category: "Pop"},
+                    pop_f_prozent_aller: {name: "Female (%)", category: "Pop"}
+                }}});
+                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m_prozent_aller", "pop_f_prozent_aller"]);
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "1990", value: "1990"}]);
+                store.commit("Modules/StatisticDashboard/setSelectedRegions", [{title: "Hamburg", value: "Hamburg"}]);
+                store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+                store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
+                wrapper = createWrapper();
+                await wrapper.vm.$nextTick();
+            });
+
+            afterEach(() => {
+                ChartProcessor.createGroupedBarChart.restore?.();
+                ChartProcessor.createLineChart.restore?.();
+            });
+
+            it("redrawChart should call handleChartData with the chart data of the chosen statistic", () => {
+                const handleChartDataStub = sinon.stub(wrapper.vm, "handleChartData");
+
+                wrapper.vm.redrawChart();
+
+                expect(handleChartDataStub.calledOnce).to.be.true;
+                expect(handleChartDataStub.firstCall.args[0]).to.deep.equal(["Population"]);
+            });
+            it("handleChartData should show the relative statistics as specifics chart if relative values are shown", async () => {
+                const prepareSpecificsChartStub = sinon.stub(wrapper.vm, "prepareSpecificsChart");
+
+                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                wrapper.vm.specificOption = "gender";
+                wrapper.vm.handleChartData(["Population"], ["Hamburg"], ["1990"], preparedData, false);
+                await wrapper.vm.$nextTick();
+
+                expect(prepareSpecificsChartStub.calledOnceWith(preparedData, "vertical")).to.be.true;
+            });
+            it("handleChartData should not show a specifics chart if absolute values are shown and only relative statistics are selected", async () => {
+                const prepareSpecificsChartStub = sinon.stub(wrapper.vm, "prepareSpecificsChart");
+
+                wrapper.vm.specificOption = "gender";
+                wrapper.vm.handleChartData(["Population"], ["Hamburg"], ["1990"], preparedData, false);
+                await wrapper.vm.$nextTick();
+
+                expect(prepareSpecificsChartStub.notCalled).to.be.true;
+            });
+            it("prepareSpecificsChart should pass the value display to the grouped bar chart", () => {
+                const createGroupedBarChartStub = sinon.stub(ChartProcessor, "createGroupedBarChart").returns({});
+
+                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                wrapper.vm.prepareSpecificsChart(preparedData, "vertical");
+
+                expect(createGroupedBarChartStub.calledOnce).to.be.true;
+                expect(createGroupedBarChartStub.firstCall.args[5]).to.deep.equal({valueDisplay: "relative"});
+            });
+            it("prepareSpecificsChart should pass absolute as value display by default", () => {
+                const createGroupedBarChartStub = sinon.stub(ChartProcessor, "createGroupedBarChart").returns({});
+
+                wrapper.vm.prepareSpecificsChart(preparedData, "vertical");
+
+                expect(createGroupedBarChartStub.firstCall.args[5]).to.deep.equal({valueDisplay: "absolute"});
+            });
+            it("prepareSpecificsChart should pass the value display to the line chart for several dates", () => {
+                const createLineChartStub = sinon.stub(ChartProcessor, "createLineChart").returns({});
+
+                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "1990", value: "1990"}, {title: "1991", value: "1991"}]);
+                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                wrapper.vm.prepareSpecificsChart(preparedData, "vertical");
+
+                expect(createLineChartStub.calledOnce).to.be.true;
+                expect(createLineChartStub.firstCall.args[6]).to.deep.equal({valueDisplay: "relative"});
             });
         });
         describe("prepareChartData", () => {

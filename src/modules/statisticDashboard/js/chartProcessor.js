@@ -7,6 +7,39 @@ import isObject from "@shared/js/utils/isObject.js";
  */
 
 /**
+ * Formats a number as percent value, e.g. "51,2 %".
+ * @param {Number|String} value The value.
+ * @returns {String} The formatted value.
+ */
+function formatPercent (value) {
+    return `${Number(value).toLocaleString(i18next.language)} %`;
+}
+
+/**
+ * Gets the options for the value axis and the tooltips for the given value display.
+ * @param {String} valueDisplay "absolute" or "relative".
+ * @param {String} valueAxis The axis showing the values, "x" or "y".
+ * @returns {{ticks: Object, tooltip: Object}} The options.
+ */
+function getValueDisplayOptions (valueDisplay, valueAxis) {
+    const ticks = {color: "rgb(0, 0, 0)"};
+
+    if (valueDisplay !== "relative") {
+        return {ticks, tooltip: {}};
+    }
+    ticks.callback = formatPercent;
+
+    return {
+        ticks,
+        tooltip: {
+            callbacks: {
+                label: context => `${context.dataset.label}: ${formatPercent(context.parsed[valueAxis])}`
+            }
+        }
+    };
+}
+
+/**
  * Creates a line chart and returns the reference.
  * @param {String} topic The topic of the chart.
  * @param {Object} preparedData The prepared data.
@@ -14,10 +47,13 @@ import isObject from "@shared/js/utils/isObject.js";
  * @param {Object[]} colors The colors to render the lines.
  * @param {Boolean} renderSimple true if should be rendered as simple chart. Default is false.
  * @param {Plugin[]} [plugins=[]] Plugins scoped to this chart.
+ * @param {Object} [options={}] Additional options.
+ * @param {String} [options.valueDisplay] "absolute" or "relative", relative values are shown with a percent sign.
  * @returns {Chart} The chart.
  */
-function createLineChart (topic, preparedData, canvas, colors, renderSimple = false, plugins = []) {
+function createLineChart (topic, preparedData, canvas, colors, renderSimple = false, plugins = [], options = {}) {
     const chart = canvas,
+        {ticks, tooltip} = getValueDisplayOptions(options.valueDisplay, "y"),
         lineChartData = parsePreparedDataToLineChartFormat(preparedData, colors),
         datasets = lineChartData?.datasets,
         labels = lineChartData?.labels,
@@ -64,7 +100,8 @@ function createLineChart (topic, preparedData, canvas, colors, renderSimple = fa
                         },
                         padding: 10,
                         color: "rgb(0, 0, 0)"
-                    }
+                    },
+                    tooltip
                 },
                 scales: {
                     x: {
@@ -75,9 +112,7 @@ function createLineChart (topic, preparedData, canvas, colors, renderSimple = fa
                     },
                     y: {
                         beginAtZero: true,
-                        ticks: {
-                            color: "rgb(0, 0, 0)"
-                        }
+                        ticks
                     }
                 }
             }
@@ -193,10 +228,15 @@ function createBarChart (topic, preparedData, direction, canvas, differenceMode,
  * @param {String} direction The direction to render the bars.
  * @param {HTMLElement} canvas The canvas to render the chart on.
  * @param {Object[]} [colors] The colors of the datasets.
+ * @param {Object} [options={}] Additional options.
+ * @param {String} [options.valueDisplay] "absolute" or "relative", relative values are shown with a percent sign.
  * @returns {Chart} The chart.
  */
-function createGroupedBarChart (topic, dataByStatistic, direction, canvas, colors) {
+function createGroupedBarChart (topic, dataByStatistic, direction, canvas, colors, options = {}) {
     const allColors = colors !== undefined ? colors : Object.values(getCssColorMap()),
+        valueAxis = direction === "horizontal" ? "x" : "y",
+        {ticks, tooltip} = getValueDisplayOptions(options.valueDisplay, valueAxis),
+        axisTicks = {color: "rgb(0, 0, 0)"},
         firstData = Object.values(dataByStatistic)[0],
         regions = isObject(firstData) ? Object.keys(firstData) : [],
         datasets = Object.entries(dataByStatistic).map(([statistic, data], idx) => {
@@ -236,21 +276,18 @@ function createGroupedBarChart (topic, dataByStatistic, direction, canvas, color
                     },
                     color: "rgb(0, 0, 0)",
                     padding: 10
-                }
+                },
+                tooltip
             },
             scales: {
                 x: {
                     beginAtZero: true,
                     position: direction === "horizontal" ? "top" : "bottom",
-                    ticks: {
-                        color: "rgb(0, 0, 0)"
-                    }
+                    ticks: valueAxis === "x" ? ticks : axisTicks
                 },
                 y: {
                     beginAtZero: true,
-                    ticks: {
-                        color: "rgb(0, 0, 0)"
-                    }
+                    ticks: valueAxis === "y" ? ticks : axisTicks
                 }
             }
         }
@@ -497,5 +534,7 @@ export default {
     parsePreparedDataToBarChartFormat,
     getYearFromPreparedData,
     getBarChartColors,
-    splitTextByWordAndChunkSize
+    splitTextByWordAndChunkSize,
+    formatPercent,
+    getValueDisplayOptions
 };

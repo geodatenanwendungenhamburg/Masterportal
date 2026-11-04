@@ -3,6 +3,7 @@ import ButtonGroup from "@shared/modules/buttons/components/ButtonGroup.vue";
 import InputText from "@shared/modules/inputs/components/InputText.vue";
 import {mapGetters, mapMutations} from "vuex";
 import NavTab from "@shared/modules/tabs/components/NavTab.vue";
+import RelativeStatistics from "../js/relativeStatistics.js";
 import StatisticDashboardCarousel from "./StatisticDashboardCarousel.vue";
 
 export default {
@@ -39,19 +40,6 @@ export default {
             required: false,
             default: false
         },
-        valueDisplay: {
-            type: String,
-            required: false,
-            default: "absolute"
-        },
-        valueDisplayOptions: {
-            type: Array,
-            required: false,
-            default: () => [
-                {value: "absolute", label: "common:modules.statisticDashboard.chartSettings.valueDisplay.absolute"},
-                {value: "relative", label: "common:modules.statisticDashboard.chartSettings.valueDisplay.relative"}
-            ]
-        },
         valueRangeMinimum: {
             type: [Number, String],
             required: false,
@@ -69,8 +57,7 @@ export default {
         "updateSpecificOption",
         "update:manualValueRange",
         "update:valueRangeMinimum",
-        "update:valueRangeMaximum",
-        "updateValueDisplay"
+        "update:valueRangeMaximum"
     ],
     data () {
         return {
@@ -78,6 +65,10 @@ export default {
                 {id: "tab-table", view: "table", label: "common:modules.statisticDashboard.tabs.table", icon: "bi-table", target: "#table-pane"},
                 {id: "tab-diagram", view: "chart", label: "common:modules.statisticDashboard.tabs.diagram", icon: "bi-bar-chart", target: "#diagram-pane"},
                 {id: "tab-map", view: "map", label: "common:modules.statisticDashboard.tabs.map", icon: "bi-map", target: "#map-pane"}
+            ],
+            valueDisplayOptions: [
+                {value: "absolute", label: "common:modules.statisticDashboard.chartSettings.valueDisplay.absolute"},
+                {value: "relative", label: "common:modules.statisticDashboard.chartSettings.valueDisplay.relative"}
             ]
         };
     },
@@ -88,7 +79,8 @@ export default {
             "selectedDatesValues",
             "selectedRegionsValues",
             "selectedStatistics",
-            "selectedSpecificsTags"
+            "selectedSpecificsTags",
+            "valueDisplay"
         ]),
 
         localManualValueRange: {
@@ -116,6 +108,16 @@ export default {
         },
 
         /**
+         * Checks if a relative statistic is selected for the currently chosen statistic and specific option.
+         * @returns {Boolean} True if a relative statistic is selected.
+         */
+        hasRelativeData () {
+            const keys = this.currentStatistic?.specifics?.[this.specificOption];
+
+            return Array.isArray(keys) && keys.some(key => key in this.selectedStatistics && RelativeStatistics.isRelativeStatisticKey(key));
+        },
+
+        /**
          * Checks if the currently chosen statistic is broken down.
          * @returns {Boolean} true if the statistic is broken down, false otherwise.
          */
@@ -127,20 +129,20 @@ export default {
             return typeof this.currentStatistic.specifics !== "undefined";
         },
 
+        /**
+         * Checks if dates, regions and more than one statistic are selected.
+         * @returns {Boolean} true if all filter settings are set, false otherwise.
+         */
         isStatisticsSelected () {
             return this.selectedDatesValues.length > 0 && this.selectedRegionsValues.length > 0 && Object.keys(this.selectedStatistics)?.length > 1;
         },
 
+        /**
+         * Checks if the chart of a single chosen statistic is shown.
+         * @returns {Boolean} true if the statistic name is shown in the chart view, false otherwise.
+         */
         showStatisticnameInChart () {
             return this.isStatisticsSelected && typeof this.chosenStatisticName === "string" && this.chosenStatisticName !== "" && this.chartTableToggle === "chart";
-        },
-
-        /**
-         * Checks if relative data is available for the current view/statistic.
-         * @returns {Boolean} True if relative data exists.
-         */
-        hasRelativeData () {
-            return true;
         },
 
         /**
@@ -161,9 +163,25 @@ export default {
             return [{value: "total", name: this.$t("common:modules.statisticDashboard.dataSelectionExpanded.totalOption")}, ...items];
         }
     },
+    watch: {
+        /**
+         * Switches back to the absolute display if relative data is no longer available.
+         * @param {Boolean} available True if relative data is available for the chosen statistic.
+         * @returns {void}
+         */
+        hasRelativeData: {
+            handler (available) {
+                if (!available && this.valueDisplay === "relative") {
+                    this.setValueDisplay("absolute");
+                }
+            },
+            immediate: true
+        }
+    },
     methods: {
         ...mapMutations("Modules/StatisticDashboard", [
-            "setChosenStatisticName"
+            "setChosenStatisticName",
+            "setValueDisplay"
         ]),
 
         /**
@@ -316,7 +334,7 @@ export default {
                                 :value="option.value"
                                 :checked="valueDisplay === option.value"
                                 :disabled="option.value === 'relative' && !hasRelativeData"
-                                @change="$emit('updateValueDisplay', option.value)"
+                                @change="setValueDisplay(option.value)"
                             >
                             <label
                                 class="form-check-label"

@@ -11,6 +11,7 @@
 - Issue \#1666: Routing: Added optional config-parameters to geographically limit bkg-search, including documentation in config.json.md.
 - ButtonGroup: Added an optional 'label' property to the component.
 - Statistic Dashboard:
+    - The charts can now be switched between absolute and relative values.
     - Statistics can now be displayed in charts based on configured attributes  (e.g., gender, age).
     - The info icon in the statistic carousel opens the metadata of the chosen statistic's layer.
     - The charts now allow for manually scaling the value axis.

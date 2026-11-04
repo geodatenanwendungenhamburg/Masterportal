@@ -44,6 +44,8 @@
  * @property {String} downloadFilename the exported file name.
  * @property {String} chosenStatisticName the clicked chosen statistic name.
  * @property {Boolean} isFeatureLoaded If true, the features of layer will be loaded.
+ * @property {"absolute"|"relative"} valueDisplay Whether the charts show absolute values or relative values in percent.
+ * @property {"automatic"|"manual"} yAxisScale Whether the y-axis of the charts is scaled automatically or manually.
  */
 
 /**  @type {StatisticDashboardState} */
@@ -97,7 +99,9 @@ const state = {
     downloadFilename: "Statistic Dashboard Download",
     barLimit: null,
     chosenStatisticName: "",
-    isFeatureLoaded: true
+    isFeatureLoaded: true,
+    valueDisplay: "absolute",
+    yAxisScale: "automatic"
 };
 
 export default state;
