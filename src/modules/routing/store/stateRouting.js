@@ -68,7 +68,9 @@ const state = {
         defaultAvoidRadius: 0.005,
         styleRoute: {
             fillColor: [255, 44, 0, 1],
+            fillColorAlt: [133, 144, 166],
             width: 6,
+            widthAlt: 6,
             highlightColor: [255, 255, 255, 1],
             highlightWidth: 9,
             partHighlightColor: [255, 255, 255, 1],
@@ -108,6 +110,26 @@ const state = {
             maxFeatures: 50,
             maxArea: 200000,
             maxSideLength: 20000
+        },
+        shadedRoutingData: {
+            serviceId: null,
+            isShadedRoutingEnabled: false,
+            shadedRoutingProfiles: ["FOOT"],
+            toggleState: false,
+            shadedTime: null,
+            shadedFactor: 0.8,
+            monthReferences: [
+                "141",
+                "172",
+                "202",
+                "233"
+            ],
+            timeReferences: [
+                "9",
+                "12",
+                "15",
+                "18"
+            ]
         }
     },
     isochronesSettings: {

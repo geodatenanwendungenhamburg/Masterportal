@@ -1181,6 +1181,45 @@
       "settings": {
         "submit": "Bestätigen"
       },
+      "shadedRouting": {
+        "legend":  {
+          "highShadow": "viel Schatten",
+          "lowShadow": "wenig Schatten",
+          "mediumShadow": "teilweise Schatten",
+          "title": "Legende"
+        },
+        "modal": {
+          "classification": {
+            "classes": {
+              "highShadow": "Viel Schatten - der Weg ist überwiegend verschattet und weist nur eine geringe Sonneneinstrahlung auf (Solar-Exposure-Index 0-50%).",
+              "lowShadow": "Wenig Schatten - der Weg ist überwiegend der direkten Sonneneinstrahlung ausgesetzt (Solar-Exposure-Index 90%-100%).",
+              "mediumShadow": "Teilweise Schatten - der Weg besitzt sowohl schattige als auch sonnige Bereiche (Solar-Exposure-Index 50-90%)."
+            },
+            "header": "Klassifikation der Verschattung",
+            "introduction": "Die Verschattung eines Wegabschnitts wird anhand des Anteils der sonnenexponierten Wegfläche (Solar-Exposure-Index) in drei Klassen eingeteilt:"
+          },
+          "description": "Die Berechnung basiert dabei auf frei verfügbaren Geodaten. Verwendet werden ein Digitales Oberflächenmodell (DOM), ein Digitales Geländemodell (DGM) sowie das Wegenetz aus OpenStreetMap. Für jeden Straßen- und Wegabschnitt wird ein Solar-Exposure-Index berechnet, der die Sonneneinstrahlung auf den begehbaren Bereich beschreibt. Grundlage hierfür sind vorab berechnete Schattenverläufe für die Monate Mai bis August zu den Tageszeiten 09:00, 12:00, 15:00 und 18:00 Uhr. Diese Informationen fließen als Gewichtung in die Routenberechnung ein.",
+          "introduction": "Schattige Wegführung berechnet Fußwege, die eine möglichst geringe Sonneneinstrahlung aufweisen und dadurch insbesondere an heißen Tagen die Hitzebelastung reduzieren können.",
+          "researchLink": {
+            "introduction": "Die wissenschaftliche Grundlage des Verfahrens ist beschrieben in: Kolaxidis, N. et al. (2025):",
+            "link": "https://onlinelibrary.wiley.com/doi/10.1111/tgis.70110",
+            "publicationTitle": "Mitigating Heat Stress by Reducing Solar Exposure in Pedestrian Routing. Transactions in GIS."
+          },
+          "restrictions": {
+            "bufferZone": "Um realistische Routen zu ermöglichen, wird um bebaute Stadtgebiete eine Pufferzone berücksichtigt. Außerhalb der Städte stehen keine flächendeckenden Datengrundlagen zur Verfügung, sodass dort keine schattenoptimierte Routenberechnung erfolgt.",
+            "header": "Datengrundlagen und Einschränkungen",
+            "introduction":"Die Berechnung berücksichtigt die Verschattung durch Gebäude, Vegetation sowie überdachte Bereiche. Da die Schatteninformationen auf vorab berechneten Geodaten basieren, werden kurzfristige Einflüsse wie Bewölkung oder temporäre Hindernisse nicht berücksichtigt.",
+            "notice": "Die Berechnung erfolgt ausschließlich für Städte in Deutschland mit mehr als 100.000 Einwohnerinnen und Einwohnern."
+          },
+          "title": "Informationen zu Schattige Wegführung"
+        },
+        "shares": {
+          "fastestRoute": "Schnellste Route",
+          "shadedRoute": "Schattige Route",
+          "title": "Routenanteile"
+        },
+        "title": "Schattige Wegführung"
+      },
       "speedprofiles": {
         "CAR": "PKW",
         "CYCLING": "Fahrrad",

@@ -3737,6 +3737,24 @@ Routing module. Enables user to plan routes between multiple points with multipl
             "active": false,
             "limit": 1000,
             "maximumConcurrentRequests": 3
+        },
+        "shadedRoutingData": {
+            "serviceId": "heigit_ors_shaded",
+            "isShadedRoutingEnabled": true,
+            "shadedRoutingProfiles": ["FOOT"],
+            "shadedFactor": 0.8,
+            "monthReferences": [
+                "141",
+                "172",
+                "202",
+                "233"
+            ],
+            "timeReferences": [
+                "9",
+                "12",
+                "15",
+                "18"
+            ]
         }
     },
     "isochronesSettings": {
@@ -3915,6 +3933,7 @@ Routing-tool geosearch reverse options.
 [type:StyleRoute]: # (Datatypes.StyleRoute)
 [type:CustomPreferences]: # (Datatypes.CustomPreferences)
 [type:CustomAvoidFeatures]: # (Datatypes.CustomAvoidFeatures)
+[type:ShadedRoutingData]: # (Datatypes.ShadedRoutingData)
 
 Routing-tool directions options.
 
@@ -3931,6 +3950,7 @@ Routing-tool directions options.
 |styleWaypoint|no|**[StyleWaypoint](#datatypesstylewaypoint)**||Stylewaypointoptions|false|
 |styleAvoidAreas|no|**[StyleAvoidAreas](#datatypesstyleavoidareas)**||Styleavoidareasoptions|false|
 |batchProcessing|no|**[BatchProcessing](#datatypesbatchprocessing)**||Batchprocessingoptions|false|
+|shadedRoutingData|no|**[ShadedRoutingData](#datatypesshadedroutingdata)**||Shadedroutingdataoptions|false|
 
 **Example**
 
@@ -3979,6 +3999,24 @@ Routing-tool directions options.
             "active": false,
             "limit": 1000,
             "maximumConcurrentRequests": 3
+        },
+        "shadedRoutingData": {
+            "serviceId": "heigit_ors_shaded",
+            "isShadedRoutingEnabled": true,
+            "shadedRoutingProfiles": ["FOOT"],
+            "shadedFactor": 0.8,
+            "monthReferences": [
+                "141",
+                "172",
+                "202",
+                "233"
+            ],
+            "timeReferences": [
+                "9",
+                "12",
+                "15",
+                "18"
+            ]
         }
     }
 }
@@ -7060,6 +7098,44 @@ Routing-tool directions batch processing options.
     }
 }
 ```
+
+***
+
+### Datatypes.ShadedRoutingData {data-toc-label='ShadedRoutingData'}
+Routing-tool directions for shaded routing
+
+|Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
+|----|-------------|---|-------|------------|------|
+|serviceId|no|String||The service id to be used.|false|
+|isShadedRoutingEnabled|no|Boolean|false|If shaded routing should be enabled.|false|
+|shadedRoutingProfiles|no|String[]|["FOOT"]|Which profiles should be used for shaded routing (currently only "FOOT").|false|
+|shadedFactor|no|Number|0.8|The factor determining how much emphasis should be placed on shaded routes when calculating a route. Minimum 0, maximum 1|false|
+|monthReferences|nein|String[]|["141","172","202","233"]|The monthly reference dates (day of the year) sent to the service.|false|
+|timeReferences|nein|String[]|["9","12","15","18"]|The time references sent to the service.|false|
+
+**Beispiel**
+
+```json
+{
+    "shadedRoutingData": {
+        "serviceId": "heigit_ors_shaded",
+        "isShadedRoutingEnabled": true,
+        "shadedRoutingProfiles": ["FOOT"],
+        "shadedFactor": 0.8,
+        "monthReferences": [
+            "141",
+            "172",
+            "202",
+            "233"
+        ],
+        "timeReferences": [
+            "9",
+            "12",
+            "15",
+            "18"
+        ]
+    }
+}
 
 ***
 

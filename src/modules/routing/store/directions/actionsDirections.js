@@ -6,6 +6,7 @@ import Circle from "ol/geom/Circle.js";
 import Point from "ol/geom/Point.js";
 import {toRaw} from "vue";
 import {fromCircle} from "ol/geom/Polygon.js";
+import gettersDirections from "./gettersDirections.js";
 
 /**
  * The actions for the routing directions.
@@ -24,7 +25,8 @@ export default {
         const {waypoints, directionsRouteSource, routingAvoidFeaturesOptions, settings, directionsAvoidSource} = state,
             map = await mapCollection.getMap(rootState.Maps.mode),
             wgs84Coords = await dispatch("getDirectionsCoordinatesWgs84"),
-            lineStringFeature = await dispatch("getRouteFeature");
+            lineStringFeature = await dispatch("getRouteFeature"),
+            lineStringFeatureAlt = await dispatch("getAlternativeRouteFeature");
 
         if (!getters.allHGVRestrictionsValid && state.settings.speedProfile === "HGV") {
             directionsRouteSource.getFeatures().forEach(feature => feature.getGeometry().setCoordinates([]));
@@ -44,6 +46,15 @@ export default {
         try {
             const result = await dispatch("fetchDirections", {wgs84Coords: wgs84Coords, instructions: true});
 
+            let resultAlt;
+
+            if (gettersDirections.isShadedRoutingActive()) {
+                commit("updateShadedFactor", 0);
+                resultAlt = await dispatch("fetchDirections", {wgs84Coords: wgs84Coords, instructions: true});
+                commit("updateShadedFactor", 0.8);
+                commit("setAlternativeRouteActive", false);
+            }
+
             if (JSON.stringify(wgs84Coords) !== JSON.stringify(await dispatch("getDirectionsCoordinatesWgs84"))) {
                 return;
             }
@@ -52,10 +63,28 @@ export default {
                 .getGeometry()
                 .setCoordinates(result.getLineString());
 
+            if (resultAlt) {
+                lineStringFeatureAlt
+                    .getGeometry()
+                    .setCoordinates(resultAlt.getLineString());
+            }
+
             lineStringFeature.set("avoidFeaturesOptions", JSON.parse(JSON.stringify(routingAvoidFeaturesOptions)));
             lineStringFeature.set("speedProfile", JSON.parse(JSON.stringify(settings.speedProfile)));
             lineStringFeature.set("preference", JSON.parse(JSON.stringify(settings.preference)));
             lineStringFeature.set("hasAvoidPolygons", directionsAvoidSource.getFeatures().length > 0);
+
+            if (gettersDirections.isShadedRoutingActive()) {
+                lineStringFeature.set("csv", result.extras.csv.values);
+            }
+
+            if (resultAlt) {
+                lineStringFeatureAlt.set("avoidFeaturesOptions", JSON.parse(JSON.stringify(routingAvoidFeaturesOptions)));
+                lineStringFeatureAlt.set("speedProfile", JSON.parse(JSON.stringify(settings.speedProfile)));
+                lineStringFeatureAlt.set("preference", JSON.parse(JSON.stringify(settings.preference)));
+                lineStringFeatureAlt.set("hasAvoidPolygons", directionsAvoidSource.getFeatures().length > 0);
+                lineStringFeatureAlt.set("csv", resultAlt.extras.csv.values);
+            }
 
             waypoints.forEach((waypoint, index) => {
                 waypoint.setIndexDirectionsLineString(
@@ -64,6 +93,11 @@ export default {
             });
             map.getView().fit(directionsRouteSource.getExtent());
             commit("setRoutingDirections", result);
+
+            if (resultAlt) {
+                commit("setRoutingDirectionsAlt", resultAlt);
+            }
+
         }
         catch (err) {
             dispatch("Alerting/addSingleAlert", {
@@ -81,10 +115,17 @@ export default {
      * @returns {void}
      */
     async resetRoutingDirectionsResults ({dispatch, commit}) {
-        const lineStringFeature = await dispatch("getRouteFeature");
+        const lineStringFeature = await dispatch("getRouteFeature"),
+            lineStringFeatureAlt = await dispatch("getAlternativeRouteFeature");
 
         commit("setRoutingDirections", null);
+        commit("setRoutingDirectionsAlt", null);
+
         lineStringFeature
+            .getGeometry()
+            .setCoordinates([]);
+
+        lineStringFeatureAlt
             .getGeometry()
             .setCoordinates([]);
     },
@@ -134,7 +175,18 @@ export default {
     getRouteFeature ({state}) {
         const {directionsRouteSource} = state;
 
-        return directionsRouteSource.getFeatures().find(feature => !feature.get("isHighlight"));
+        return directionsRouteSource.getFeatures().find(feature => !feature.get("isHighlight") && !feature.get("alternative"));
+    },
+
+    /**
+     * Returns the feature to display as alternative route
+     * @param {Object} context actions context object.
+     * @returns {module:ol/Feature} alternative Feature
+     */
+    getAlternativeRouteFeature ({state}) {
+        const {directionsRouteSource} = state;
+
+        return directionsRouteSource.getFeatures().find(feature => feature.get("alternative"));
     },
 
     /**
@@ -147,6 +199,37 @@ export default {
 
         return directionsRouteSource.getFeatures().find(feature => feature.get("isHighlight"));
     },
+
+    /**
+     * Switches active and alternative route.
+     * @param {Object} context actions context object.
+     * @returns {void}
+     */
+    /**
+     * Switches active and alternative route.
+     * @param {Object} context actions context object.
+     * @returns {void}
+     */
+    async switchRoutes ({dispatch, commit, state}) {
+        const {routingDirections, routingDirectionsAlt, alternativeRouteActive} = state,
+            activeFeature = await dispatch("getRouteFeature"),
+            alternativeFeature = await dispatch("getAlternativeRouteFeature"),
+            activeFeatureCoords = activeFeature.getGeometry().getCoordinates(),
+            alternativeFeatureCoords = alternativeFeature.getGeometry().getCoordinates();
+
+        activeFeature.set("alternative", true);
+        activeFeature.getGeometry().setCoordinates(activeFeatureCoords);
+        commit("setRoutingDirectionsAlt", routingDirections);
+
+        alternativeFeature.set("alternative", false);
+        alternativeFeature.getGeometry().setCoordinates(alternativeFeatureCoords);
+        commit("setRoutingDirections", routingDirectionsAlt);
+
+        commit("setAlternativeRouteActive", !alternativeRouteActive);
+
+        state.directionsRouteSelectInteraction.getFeatures().clear();
+    },
+
 
     /**
      * Resets the highlighting
@@ -331,6 +414,7 @@ export default {
             dispatch("createDirectionsAvoidModifyInteractionListener");
             dispatch("createDirectionsAvoidPointTranslateInteractionListener");
             dispatch("createDirectionsRouteModifyInteractionListener");
+            dispatch("createDirectionsRouteSelectInteractionListener");
             commit("setMapListenerAdded", true);
         }
 
@@ -376,6 +460,7 @@ export default {
             }
             directionsRouteSource.getFeatures().forEach(feature => feature.getGeometry().setCoordinates([]));
             commit("setRoutingDirections", null);
+            commit("setRoutingDirectionsAlt", null);
             directionsAvoidSource.clear();
             directionsAvoidPointSource.clear();
         }
@@ -603,6 +688,49 @@ export default {
     },
 
     /**
+     * Creates event listener to be called when user wants to select alternative route
+     * @param {Object} context actions context object.
+     * @returns {void}
+     */
+    createDirectionsRouteSelectInteractionListener ({state, rootState, dispatch}) {
+        const {directionsRouteSelectInteraction} = state,
+            map = mapCollection.getMap(rootState.Maps.mode);
+
+        let editWaypointInteraction = false;
+
+        map.on("pointermove", event => {
+            if (rootState.Modules.Routing.activeRoutingToolOption === "DIRECTIONS") {
+                const {mapInteractionMode} = state;
+                let isAlternativeRouteFeature = false;
+
+                map.forEachFeatureAtPixel(event.pixel, feature => {
+                    if (feature.get("alternative")) {
+                        isAlternativeRouteFeature = true;
+                        map.getTargetElement().style.cursor = "pointer";
+                        return true;
+                    }
+                    map.getTargetElement().style.cursor = "";
+                    return false;
+                });
+
+                if (isAlternativeRouteFeature !== editWaypointInteraction && mapInteractionMode === "WAYPOINTS") {
+                    editWaypointInteraction = isAlternativeRouteFeature;
+                    isAlternativeRouteFeature ?
+                        dispatch("removeDirectionsWaypointsDrawInteraction") :
+                        dispatch("createDirectionsWaypointsDrawInteraction");
+                }
+            }
+        });
+
+        directionsRouteSelectInteraction.on("select", async event => {
+            if (event.selected.length > 0 && rootState.Modules.Routing.activeRoutingToolOption === "DIRECTIONS") {
+                await dispatch("switchRoutes");
+            }
+        });
+    },
+
+
+    /**
      * Adds a new waypoint to the array.
      * @param {Object} context actions context object.
      * @param {Object} payload payload object.
@@ -687,6 +815,7 @@ export default {
             waypoints[index].reset();
             directionsRouteSource.getFeatures().forEach(feature => feature.getGeometry().setCoordinates([]));
             commit("setRoutingDirections", null);
+            commit("setRoutingDirectionsAlt", null);
             return;
         }
         if (waypoints[index].addedToSource) {
@@ -864,11 +993,13 @@ export default {
             directionsWaypointsSnapInteraction,
             directionsWaypointsDrawInteraction,
             directionsRouteModifyInteraction,
-            directionsRouteSnapInteraction
+            directionsRouteSnapInteraction,
+            directionsRouteSelectInteraction
         } = state;
 
         dispatch("Maps/addInteraction", directionsRouteModifyInteraction, {root: true});
         dispatch("Maps/addInteraction", directionsRouteSnapInteraction, {root: true});
+        dispatch("Maps/addInteraction", directionsRouteSelectInteraction, {root: true});
 
         dispatch("Maps/addInteraction", directionsWaypointsDrawInteraction, {root: true});
         dispatch("Maps/addInteraction", directionsWaypointsModifyInteraction, {root: true});

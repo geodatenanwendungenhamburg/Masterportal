@@ -22,6 +22,7 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
         setMapInteractionModeSpy,
         activeSpeedProfile,
         elevation,
+        isShadedRoutingEnabled,
         store,
         wrapper;
 
@@ -32,6 +33,7 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
         routingDirections = null;
         activeSpeedProfile = "CAR";
         elevation = false;
+        isShadedRoutingEnabled = false;
         directionsWaypointsSourceSpy = sinon.spy(() => ({
             getFeatures: sinon.stub().returns([])
         }));
@@ -70,7 +72,10 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
                                         routingDirections: () => routingDirections,
                                         settings: () => {
                                             return {
-                                                speedProfile: activeSpeedProfile
+                                                speedProfile: activeSpeedProfile,
+                                                shadedRoutingData: {
+                                                    toggleState: false
+                                                }
                                             };
                                         },
                                         waypoints: () => [
@@ -109,6 +114,10 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
                                         batchProcessing: {
                                             active: batchProcessingActive,
                                             enabled: batchProcessingEnabled
+                                        },
+                                        shadedRoutingData: {
+                                            isShadedRoutingEnabled: isShadedRoutingEnabled,
+                                            shadedRoutingProfiles: ["FOOT"]
                                         }
                                     };
                                 }

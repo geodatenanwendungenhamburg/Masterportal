@@ -55,6 +55,13 @@ const getters = {
      */
     allHGVRestrictionsValid (state) {
         return Object.values(state.routingRestrictionIsValid).every(val => val);
+    },
+    /**
+     * Returns whether or not shaded routing is active
+     * @returns {Boolean} true if shaded routing is active
+     */
+    isShadedRoutingActive () {
+        return directionsState.settings.shadedRoutingData.toggleState && directionsState.settings.speedProfile === "FOOT";
     }
 };
 

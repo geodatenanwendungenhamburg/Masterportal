@@ -6,11 +6,18 @@ export default new VectorSource({
     features: [
         new Feature({
             geometry: new LineString([]),
-            isHighlight: false
+            isHighlight: false,
+            alternative: false
         }),
         new Feature({
             geometry: new LineString([]),
-            isHighlight: true
+            isHighlight: true,
+            alternative: false
+        }),
+        new Feature({
+            geometry: new LineString([]),
+            isHighlight: false,
+            alternative: true
         })
     ]
 });

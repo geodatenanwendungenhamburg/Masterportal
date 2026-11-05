@@ -3726,6 +3726,24 @@ Routing-Werkzeug. Ermöglicht Nutzern das Planen von Routen zwischen mehreren Pu
             "active": false,
             "limit": 1000,
             "maximumConcurrentRequests": 3
+        },
+        "shadedRoutingData": {
+            "serviceId": "heigit_ors_shaded",
+            "isShadedRoutingEnabled": true,
+            "shadedRoutingProfiles": ["FOOT"],
+            "shadedFactor": 0.8,
+            "monthReferences": [
+                "141",
+                "172",
+                "202",
+                "233"
+            ],
+            "timeReferences": [
+                "9",
+                "12",
+                "15",
+                "18"
+            ]
         }
     },
     "isochronesSettings": {
@@ -3904,6 +3922,7 @@ Routing-Werkzeug Geosuche Reverse Optionen.
 [type:StyleRoute]: # (Datatypes.StyleRoute)
 [type:CustomPreferences]: # (Datatypes.CustomPreferences)
 [type:CustomAvoidFeatures]: # (Datatypes.CustomAvoidFeatures)
+[type:ShadedRoutingData]: # (Datatypes.ShadedRoutingData)
 
 Routing-Werkzeug Routenplanung Optionen.
 
@@ -3920,6 +3939,7 @@ Routing-Werkzeug Routenplanung Optionen.
 |styleWaypoint|nein|**[StyleWaypoint](#datatypesstylewaypoint)**||Stylewaypointoptionen|false|
 |styleAvoidAreas|nein|**[StyleAvoidAreas](#datatypesstyleavoidareas)**||Styleavoidareasoptionen|false|
 |batchProcessing|nein|**[BatchProcessing](#datatypesbatchprocessing)**||Batchprocessingoptionen|false|
+|shadedRoutingData|nein|**[ShadedRoutingData](#datatypesshadedroutingdata)**||Shadedroutingoptionen|false|
 
 **Beispiel**
 
@@ -3968,6 +3988,24 @@ Routing-Werkzeug Routenplanung Optionen.
             "active": false,
             "limit": 1000,
             "maximumConcurrentRequests": 3
+        },
+        "shadedRoutingData": {
+            "serviceId": "heigit_ors_shaded",
+            "isShadedRoutingEnabled": true,
+            "shadedRoutingProfiles": ["FOOT"],
+            "shadedFactor": 0.8,
+            "monthReferences": [
+                "141",
+                "172",
+                "202",
+                "233"
+            ],
+            "timeReferences": [
+                "9",
+                "12",
+                "15",
+                "18"
+            ]
         }
     }
 }
@@ -7042,6 +7080,46 @@ Routing-Werkzeug Routenplanung und Erreichbarkeitsanalysen Stapelverarbeitung Op
         "active": false,
         "limit": 1000,
         "maximumConcurrentRequests": 3
+    }
+}
+
+```
+
+***
+
+### Datatypes.ShadedRoutingData {data-toc-label='ShadedRoutingData'}
+Routing-Werkzeug Routenplanung für schattige Wegführung
+
+|Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
+|----|-------------|---|-------|------------|------|
+|serviceId|nein|String||Welche Service ID verwendet werden soll.|false|
+|isShadedRoutingEnabled|nein|Boolean|false|Ob schattige Wegführung aktiviert sein soll.|false|
+|shadedRoutingProfiles|nein|String[]|["FOOT"]|Welche Profile schattige Wegführung unterstützen und verwenden (zur Zeit nur "FOOT").|false|
+|shadedFactor|nein|Number|0.8|Der Faktor, wie stark eine schattige Wegführung bei der Routenberechnung ins Gewicht fallen soll. Minimum 0, Maximum 1|false|
+|monthReferences|nein|String[]|["141","172","202","233"]|Die Monatsreferenzen (Tag im Jahr), die an den Dienst geschickt werden.|false|
+|timeReferences|nein|String[]|["9","12","15","18"]|Die Uhrzeitreferenzen, die an den Dienst geschickt werden.|false|
+
+**Beispiel**
+
+```json
+{
+    "shadedRoutingData": {
+        "serviceId": "heigit_ors_shaded",
+        "isShadedRoutingEnabled": true,
+        "shadedRoutingProfiles": ["FOOT"],
+        "shadedFactor": 0.8,
+        "monthReferences": [
+            "141",
+            "172",
+            "202",
+            "233"
+        ],
+        "timeReferences": [
+            "9",
+            "12",
+            "15",
+            "18"
+        ]
     }
 }
 

@@ -8,6 +8,7 @@ import directionsRouteSource from "../../js/map/directions/route/directionsRoute
 import directionsRouteLayer from "../../js/map/directions/route/directionsRouteLayer.js";
 import directionsRouteModifyInteraction from "../../js/map/directions/route/directionsRouteModify.js";
 import directionsRouteSnapInteraction from "../../js/map/directions/route/directionsRouteSnap.js";
+import directionsRouteSelectInteraction from "../../js/map/directions/route/directionsRouteSelect.js";
 
 import directionsAvoidSource from "../../js/map/directions/avoid/directionsAvoidSource.js";
 import directionsAvoidLayer from "../../js/map/directions/avoid/directionsAvoidLayer.js";
@@ -48,6 +49,7 @@ import stateRouting from "../stateRouting.js";
  * @property {Object} directionsWaypointsDrawInteraction The draw interaction of the directions waypoints.
  * @property {Object} directionsRouteModifyInteraction The modify interaction of the directions route.
  * @property {Object} directionsRouteSnapInteraction The snap interaction of the directions route.
+ * @property {Object} directionsRouteSelectInteraction The select interaction of the directions route.
  * @property {Object} directionsAvoidModifyInteraction The modify interaction of the directions avoid polygons.
  * @property {Object} directionsAvoidSnapInteraction The snap interaction of the directions avoid polygons.
  * @property {Object} directionsAvoidDrawInteraction The draw interaction of the directions avoid polygons.
@@ -92,6 +94,7 @@ const state = {
 
     directionsRouteModifyInteraction,
     directionsRouteSnapInteraction,
+    directionsRouteSelectInteraction,
 
     directionsAvoidModifyInteraction,
     directionsAvoidSnapInteraction,
@@ -124,6 +127,8 @@ const state = {
     addStartEndPoint: -1,
     keepRoutes: true,
     routingDirections: null,
+    routingDirectionsAlt: null,
+    alternativeRouteActive: false,
     mapListenerAdded: false,
     isLoadingDirections: false,
     mapInteractionMode: "WAYPOINTS",

@@ -1,6 +1,7 @@
 import axios from "axios";
 import state from "../../store/stateRouting.js";
 import stateDirections from "../../store/directions/stateDirections.js";
+import gettersDirections from "@modules/routing/store/directions/gettersDirections.js";
 import store from "@appstore/index.js";
 import {RoutingDirections} from "../classes/routing-directions.js";
 import {RoutingDirectionsStep} from "../classes/routing-directions-step.js";
@@ -81,7 +82,8 @@ async function fetchRoutingOrsDirections ({
             units: "m",
             geometry: true,
             instructions: instructions,
-            elevation: elevation
+            elevation: elevation,
+            extra_info: ["waytype", "steepness", "csv"]
         };
 
         if (speedProfile === "HGV") {
@@ -95,6 +97,15 @@ async function fetchRoutingOrsDirections ({
                 hazmat: stateDirections.routingRestrictionsInputData.hazmat
             };
         }
+
+        if (gettersDirections.isShadedRoutingActive()) {
+            postParams.options.profile_params = {};
+            postParams.options.profile_params.weightings = {
+                csv_factor: state.directionsSettings.shadedRoutingData.shadedFactor,
+                csv_column: state.directionsSettings.shadedRoutingData.shadedTime
+            };
+        }
+
 
         response = await axios.post(url, postParams);
     }
@@ -157,7 +168,8 @@ async function fetchRoutingOrsDirections ({
         distance: feature.properties.summary.distance,
         duration: feature.properties.summary.duration,
         lineStringWaypointIndex: feature.properties.way_points,
-        elevationProfile: elevationProfile
+        elevationProfile: elevationProfile,
+        extras: feature.properties.extras
     });
 
     if (feature.properties.segments) {
@@ -193,8 +205,9 @@ async function fetchRoutingOrsDirections ({
  * @returns {Object} the url
  */
 function getRoutingDirectionsSettingsUrl (speedProfile) {
-    const path = `v2/directions/${routingOrsSpeedProfile(speedProfile)}/geojson`;
-    let serviceUrl = store.getters.restServiceById(state.directionsSettings.serviceId).url,
+    const path = `v2/directions/${routingOrsSpeedProfile(speedProfile)}/geojson`,
+        serviceId = !gettersDirections.isShadedRoutingActive() ? state.directionsSettings.serviceId : state.directionsSettings.shadedRoutingData.serviceId;
+    let serviceUrl = store.getters.restServiceById(serviceId).url,
         url;
 
     if (serviceUrl.endsWith("/")) {
