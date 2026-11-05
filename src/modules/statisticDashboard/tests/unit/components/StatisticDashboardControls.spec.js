@@ -3,6 +3,7 @@ import {expect} from "chai";
 import {createStore} from "vuex";
 import ButtonGroup from "@shared/modules/buttons/components/ButtonGroup.vue";
 import NavTab from "@shared/modules/tabs/components/NavTab.vue";
+import InputText from "@shared/modules/inputs/components/InputText.vue";
 import StatisticDashboardCarousel from "@modules/statisticDashboard/components/StatisticDashboardCarousel.vue";
 import StatisticDashboardControls from "@modules/statisticDashboard/components/StatisticDashboardControls.vue";
 import indexStatisticDashboard from "@modules/statisticDashboard/store/indexStatisticDashboard.js";
@@ -89,6 +90,31 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
 
     describe("Component DOM", () => {
+        [
+            {manualValueRange: true, isValueRangeValid: false, visible: true},
+            {manualValueRange: true, isValueRangeValid: true, visible: false},
+            {manualValueRange: false, isValueRangeValid: false, visible: false}
+        ].forEach(({manualValueRange, isValueRangeValid, visible}) => {
+            it(`should ${visible ? "show" : "hide"} the range error for manual mode ${manualValueRange} and validity ${isValueRangeValid}`, () => {
+                showSpecificsChart();
+                const wrapper = createWrapper({showChart: true, manualValueRange, isValueRangeValid}),
+                    error = wrapper.find("#statistic-dashboard-value-range-error");
+
+                expect(error.exists()).to.equal(visible);
+                if (visible) {
+                    expect(error.attributes("role")).to.equal("alert");
+                    expect(error.text()).to.equal("common:modules.statisticDashboard.chartSettings.valueAxis.invalidRange");
+                }
+            });
+        });
+        it("should remove the range error when the bounds become valid", async () => {
+            showSpecificsChart();
+            const wrapper = createWrapper({showChart: true, manualValueRange: true, isValueRangeValid: false});
+
+            await wrapper.setProps({isValueRangeValid: true});
+
+            expect(wrapper.find("#statistic-dashboard-value-range-error").exists()).to.be.false;
+        });
         it("should exist", () => {
             expect(createWrapper().exists()).to.be.true;
         });
@@ -285,6 +311,23 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
     });
 
     describe("User Interaction", () => {
+        it("should request numeric input emission and forward raw bounds including empty values", async () => {
+            showSpecificsChart();
+            const wrapper = createWrapper({showChart: true, manualValueRange: true}),
+                inputs = wrapper.findAllComponents(InputText);
+
+            expect(inputs).to.have.lengthOf(2);
+            expect(inputs.every(input => input.props("emitNumber"))).to.be.true;
+
+            inputs[0].vm.$emit("update:modelValue", -20.5);
+            inputs[1].vm.$emit("update:modelValue", "");
+            expect(wrapper.emitted("update:valueRangeMinimum")).to.deep.equal([[-20.5]]);
+            expect(wrapper.emitted("update:valueRangeMaximum")).to.deep.equal([[""]]);
+
+            await wrapper.setProps({valueRangeMinimum: -20.5, valueRangeMaximum: ""});
+            expect(inputs[0].props("modelValue")).to.equal(-20.5);
+            expect(inputs[1].props("modelValue")).to.equal("");
+        });
         it("should emit showChartTable with the view of the clicked tab", () => {
             const wrapper = createWrapper();
 

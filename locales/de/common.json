@@ -1341,10 +1341,11 @@
       },
       "chartSettings": {
         "title": "Einstellungen",
-        "scaleYAxis": "Y-Achse skalieren",
-        "yAxis": {
+        "scaleYAxis": "Achse für Wertebereich skalieren",
+        "valueAxis": {
           "automatic": "automatisch",
-          "manual": "manuell"
+          "manual": "manuell",
+          "invalidRange": "Ungültiger Wertebereich"
         },
         "valueDisplay": {
           "title": "Wertedarstellung",
@@ -1474,6 +1475,8 @@
       "filterHint": "Alle Felder müssen vollständig ausgefüllt sein, um die Filterergebnisse anzuzeigen.",
       "backToOverview": "Diagrammübersicht",
       "downloadDiagram": "Diagramm herunterladen",
+      "minimum": "minimum",
+      "maximum": "maximum",
       "backToStatisticDashboard": "Zurück zur Übersicht",
       "carouselStatistics": "Statistik {{index}} von {{total}}"
     },

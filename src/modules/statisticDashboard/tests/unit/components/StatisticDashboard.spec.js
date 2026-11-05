@@ -1,9 +1,12 @@
 Error.stackTraceLimit = 50;
 import {flushPromises, shallowMount} from "@vue/test-utils";
+import {isReactive} from "vue";
 import {expect} from "chai";
+import {vi} from "vitest";
 import {createStore} from "vuex";
 import dayjs from "dayjs";
 import StatisticDashboard from "@modules/statisticDashboard/components/StatisticDashboard.vue";
+import StatisticDashboardControls from "@modules/statisticDashboard/components/StatisticDashboardControls.vue";
 import FeatureHandler from "@modules/statisticDashboard/js/handleFeatures.js";
 import indexStatisticDashboard from "@modules/statisticDashboard/store/indexStatisticDashboard.js";
 import LegendComponent from "@modules/statisticDashboard/components/StatisticDashboardLegend.vue";
@@ -71,11 +74,12 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
     /**
      * Creates a shallow-mounted wrapper of the StatisticDashboard component
      * using the global Vuex store instance.
-     *
+     * @param {Object} computed Optional computed property overrides.
      * @returns {Wrapper} The Vue Test Utils wrapper for the component.
      */
-    function createWrapper () {
+    function createWrapper (computed = {}) {
         return shallowMount(StatisticDashboard, {
+            computed: {...StatisticDashboard.computed, ...computed},
             global: {
                 plugins: [store]
             }
@@ -1554,6 +1558,84 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
         });
         describe("prepareChartData", () => {
+            [
+                {type: "line", direction: "vertical", valueAxis: "y"},
+                {type: "bar", direction: "vertical", valueAxis: "y"},
+                {type: "bar", direction: "horizontal", valueAxis: "x"}
+            ].forEach(({type, direction, valueAxis}) => {
+                it(`should synchronize calculated value range bounds on ${direction} ${type} chart creation and updates`, async () => {
+                    const {default: Chart} = await vi.importActual("chart.js/auto"),
+                        canvas = document.createElement("canvas"),
+                        preparedData = type === "line"
+                            ? {Hamburg: {2020: 23500, 2021: 147000}}
+                            : {Hamburg: {2020: 23500}, Bremen: {2020: 147000}};
+
+                    wrapper = createWrapper();
+                    wrapper.vm.prepareChartData("bounds", preparedData, canvas, type, direction, false);
+                    const config = wrapper.vm.currentChart.bounds.chart.config;
+
+                    expect(isReactive(wrapper.vm.currentChart.bounds.chart)).to.be.false;
+                    config.options.responsive = false;
+                    config.options.animation = false;
+                    const chart = new Chart(canvas.getContext("2d"), config);
+
+                    try {
+                        expect(wrapper.vm.valueRangeMinimum).to.equal(chart.scales[valueAxis].min);
+                        expect(wrapper.vm.valueRangeMaximum).to.equal(chart.scales[valueAxis].max);
+                        expect(wrapper.vm.valueRangeMaximum).to.be.at.least(147000);
+
+                        chart.data.datasets[0].data = [-45000, 280000];
+                        chart.update("none");
+
+                        expect(wrapper.vm.valueRangeMinimum).to.equal(chart.scales[valueAxis].min);
+                        expect(wrapper.vm.valueRangeMaximum).to.equal(chart.scales[valueAxis].max);
+                        expect(wrapper.vm.valueRangeMinimum).to.be.at.most(-45000);
+                        expect(wrapper.vm.valueRangeMaximum).to.be.at.least(280000);
+
+                        wrapper.vm.manualValueRange = true;
+                        wrapper.vm.valueRangeMinimum = -100000;
+                        wrapper.vm.valueRangeMaximum = 500000;
+                        chart.update("none");
+
+                        expect(chart.scales[valueAxis].min).to.equal(-100000);
+                        expect(chart.scales[valueAxis].max).to.equal(500000);
+
+                        wrapper.vm.manualValueRange = false;
+                        chart.update("none");
+
+                        expect(chart.options.scales[valueAxis].min).to.equal(undefined);
+                        expect(chart.options.scales[valueAxis].max).to.equal(undefined);
+                        expect(wrapper.vm.valueRangeMinimum).to.equal(chart.scales[valueAxis].min);
+                        expect(wrapper.vm.valueRangeMaximum).to.equal(chart.scales[valueAxis].max);
+                    }
+                    finally {
+                        chart.destroy();
+                    }
+                });
+            });
+            [
+                {renderSimple: true, renderToModal: false},
+                {renderSimple: false, renderToModal: true}
+            ].forEach(({renderSimple, renderToModal}) => {
+                it(`should not synchronize bounds from a preview or modal (${renderSimple}, ${renderToModal})`, () => {
+                    wrapper = createWrapper();
+                    wrapper.vm.valueRangeMinimum = -100;
+                    wrapper.vm.valueRangeMaximum = 100;
+                    wrapper.vm.prepareChartData("preview", {Hamburg: {2020: 147000}}, document.createElement("canvas"), "line", undefined, false, renderSimple, renderToModal);
+                    const chart = wrapper.vm.currentChart[renderToModal ? "modal-preview" : "preview"].chart;
+
+                    try {
+                        expect(chart.config.plugins).to.deep.equal([]);
+                        chart.update("none");
+
+                        expect(wrapper.vm.valueRangeMinimum).to.equal(-100);
+                        expect(wrapper.vm.valueRangeMaximum).to.equal(100);
+                    }
+                    finally {
+                        chart.destroy();
+                    }
+                });
+            });
             it("should set canvas and chart to property currentChart", () => {
                 sinon.stub(ChartProcessor, "createLineChart").returns(null);
                 wrapper = createWrapper();
@@ -1598,6 +1680,184 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.prepareChartData(topic, undefined, undefined, "line");
 
                 expect(wrapper.vm.currentChart).to.deep.equal(expected);
+            });
+        });
+        describe("value range", () => {
+            it("should pass the computed range validity to the controls as raw bounds change", async () => {
+                wrapper = createWrapper({isFeatureLoaded: () => true, areAllFilterSettingsSet: () => true});
+                const controls = wrapper.findComponent(StatisticDashboardControls);
+
+                expect(controls.props("isValueRangeValid")).to.be.true;
+                controls.vm.$emit("update:valueRangeMinimum", "");
+                await wrapper.vm.$nextTick();
+                expect(controls.props("isValueRangeValid")).to.be.false;
+
+                controls.vm.$emit("update:valueRangeMinimum", -10);
+                await wrapper.vm.$nextTick();
+                expect(controls.props("isValueRangeValid")).to.be.true;
+            });
+            [-20.5, 250, "", "invalid", "25", Infinity, NaN, null, undefined].forEach(value => {
+                it(`should retain raw emitted bounds "${value}"`, () => {
+                    wrapper = createWrapper({isFeatureLoaded: () => true, areAllFilterSettingsSet: () => true});
+                    const controls = wrapper.findComponent(StatisticDashboardControls);
+
+                    controls.vm.$emit("update:valueRangeMinimum", value);
+                    controls.vm.$emit("update:valueRangeMaximum", value);
+
+                    expect(wrapper.vm.valueRangeMinimum).to.deep.equal(value);
+                    expect(wrapper.vm.valueRangeMaximum).to.deep.equal(value);
+                });
+            });
+            [
+                {min: -20.5, max: 250, valid: true},
+                {min: 0, max: 0.1, valid: true},
+                {min: 10, max: 10, valid: false},
+                {min: 20, max: 10, valid: false},
+                ...["", "invalid", "25", Infinity, -Infinity, NaN, null, undefined].flatMap(value => [
+                    {min: value, max: 100, valid: false},
+                    {min: 0, max: value, valid: false}
+                ])
+            ].forEach(({min, max, valid}) => {
+                it(`should validate bounds ${min} to ${max} as ${valid} without coercion`, () => {
+                    wrapper = createWrapper();
+                    wrapper.vm.valueRangeMinimum = min;
+                    wrapper.vm.valueRangeMaximum = max;
+
+                    expect(wrapper.vm.isValueRangeValid).to.equal(valid);
+                });
+            });
+            it("getManualValueRangeBound should return the bounds of a valid manual range", () => {
+                wrapper = createWrapper();
+                wrapper.vm.manualValueRange = true;
+                wrapper.vm.valueRangeMinimum = -10;
+                wrapper.vm.valueRangeMaximum = 10;
+
+                expect(wrapper.vm.getManualValueRangeBound("min")).to.equal(-10);
+                expect(wrapper.vm.getManualValueRangeBound("max")).to.equal(10);
+            });
+            it("getManualValueRangeBound should return undefined in automatic mode or for an invalid range", () => {
+                wrapper = createWrapper();
+                wrapper.vm.manualValueRange = false;
+                wrapper.vm.valueRangeMinimum = -10;
+                wrapper.vm.valueRangeMaximum = 10;
+
+                expect(wrapper.vm.getManualValueRangeBound("min")).to.be.undefined;
+
+                wrapper.vm.manualValueRange = true;
+                wrapper.vm.valueRangeMinimum = 10;
+
+                expect(wrapper.vm.getManualValueRangeBound("min")).to.be.undefined;
+                expect(wrapper.vm.getManualValueRangeBound("max")).to.be.undefined;
+            });
+            it("should apply a manual range on chart creation without overwriting it", async () => {
+                const {default: Chart} = await vi.importActual("chart.js/auto"),
+                    canvas = document.createElement("canvas");
+
+                wrapper = createWrapper();
+                wrapper.vm.manualValueRange = true;
+                wrapper.vm.valueRangeMinimum = -500;
+                wrapper.vm.valueRangeMaximum = 500;
+                wrapper.vm.prepareChartData("bounds", {Hamburg: {2020: 100}, Bremen: {2020: 200}}, canvas, "bar", "horizontal", false);
+                const config = wrapper.vm.currentChart.bounds.chart.config;
+
+                config.options.responsive = false;
+                config.options.animation = false;
+                const chart = new Chart(canvas.getContext("2d"), config);
+
+                try {
+                    expect(chart.scales.x.min).to.equal(-500);
+                    expect(chart.scales.x.max).to.equal(500);
+                    expect(wrapper.vm.valueRangeMinimum).to.equal(-500);
+                    expect(wrapper.vm.valueRangeMaximum).to.equal(500);
+                }
+                finally {
+                    chart.destroy();
+                }
+            });
+            it("should update the chart when the manual range or the mode changes", async () => {
+                const update = sinon.spy(),
+                    vm = createWrapper({isFeatureLoaded: () => true, areAllFilterSettingsSet: () => true}).vm,
+                    canvas = document.createElement("canvas"),
+                    container = vm.$refs.chartContainer;
+
+                container.appendChild(canvas);
+                vm.currentChart = {bounds: {chart: {canvas, update, config: {plugins: [vm.createValueRangePlugin()]}}}};
+                vm.manualValueRange = true;
+                await vm.$nextTick();
+                vm.valueRangeMinimum = -1;
+                await vm.$nextTick();
+                vm.valueRangeMaximum = 1000;
+                await vm.$nextTick();
+
+                expect(update.callCount).to.equal(3);
+            });
+            it("should not update the chart when the range changes in automatic mode", async () => {
+                const update = sinon.spy();
+
+                wrapper = createWrapper({isFeatureLoaded: () => true, areAllFilterSettingsSet: () => true});
+                const canvas = document.createElement("canvas"),
+                    container = wrapper.vm.$refs.chartContainer;
+
+                container.appendChild(canvas);
+                wrapper.vm.currentChart = {bounds: {chart: {canvas, update, config: {plugins: [wrapper.vm.createValueRangePlugin()]}}}};
+                wrapper.vm.valueRangeMinimum = -1;
+                wrapper.vm.valueRangeMaximum = 1000;
+                await wrapper.vm.$nextTick();
+
+                expect(update.notCalled).to.be.true;
+            });
+            ["", "25", NaN, Infinity, 100, 200].forEach(value => {
+                it(`should skip invalid manual bounds "${value}" and update when corrected`, async () => {
+                    wrapper = createWrapper();
+                    const vm = wrapper.vm,
+                        update = sinon.stub(vm, "updateValueRangeChart");
+
+                    vm.manualValueRange = true;
+                    await vm.$nextTick();
+                    update.resetHistory();
+
+                    vm.valueRangeMinimum = value;
+                    await vm.$nextTick();
+                    expect(update.notCalled).to.be.true;
+
+                    vm.valueRangeMinimum = -10;
+                    await vm.$nextTick();
+                    expect(update.calledOnce).to.be.true;
+
+                    update.resetHistory();
+                    vm.valueRangeMaximum = -20;
+                    await vm.$nextTick();
+                    expect(update.notCalled).to.be.true;
+
+                    vm.valueRangeMaximum = 20;
+                    await vm.$nextTick();
+                    expect(update.calledOnce).to.be.true;
+                });
+            });
+            it("should update only the displayed main chart, not stale, preview or modal charts", () => {
+                wrapper = createWrapper({isFeatureLoaded: () => true, areAllFilterSettingsSet: () => true});
+                const canvas = document.createElement("canvas"),
+                    container = wrapper.vm.$refs.chartContainer,
+                    update = sinon.spy(),
+                    excludedUpdate = sinon.spy(),
+                    plugins = [wrapper.vm.createValueRangePlugin()];
+
+                container.appendChild(canvas);
+                wrapper.vm.currentChart = {
+                    stale: {chart: {canvas: document.createElement("canvas"), config: {plugins}, update: excludedUpdate}},
+                    preview: {chart: {canvas, config: {plugins: []}, update: excludedUpdate}},
+                    "modal-topic": {chart: {canvas: document.createElement("canvas"), config: {plugins: []}, update: excludedUpdate}},
+                    topic: {chart: {canvas, config: {plugins}, update}}
+                };
+
+                wrapper.vm.updateValueRangeChart();
+
+                expect(update.calledOnce).to.be.true;
+                expect(excludedUpdate.notCalled).to.be.true;
+                canvas.remove();
+                wrapper.vm.updateValueRangeChart();
+
+                expect(update.calledOnce).to.be.true;
             });
         });
         describe("formatFilterExpression", () => {

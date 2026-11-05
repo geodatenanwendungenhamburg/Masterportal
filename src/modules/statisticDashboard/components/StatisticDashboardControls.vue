@@ -1,5 +1,6 @@
 <script>
 import ButtonGroup from "@shared/modules/buttons/components/ButtonGroup.vue";
+import InputText from "@shared/modules/inputs/components/InputText.vue";
 import {mapGetters, mapMutations} from "vuex";
 import NavTab from "@shared/modules/tabs/components/NavTab.vue";
 import StatisticDashboardCarousel from "./StatisticDashboardCarousel.vue";
@@ -8,6 +9,7 @@ export default {
     name: "StatisticDashboardControls",
     components: {
         ButtonGroup,
+        InputText,
         NavTab,
         StatisticDashboardCarousel
     },
@@ -22,23 +24,25 @@ export default {
             required: false,
             default: "total"
         },
-        yAxisScale: {
-            type: String,
+        manualValueRange: {
+            type: Boolean,
             required: false,
-            default: "automatic"
+            default: false
+        },
+        isValueRangeValid: {
+            type: Boolean,
+            required: false,
+            default: true
+        },
+        showChart: {
+            type: Boolean,
+            required: false,
+            default: false
         },
         valueDisplay: {
             type: String,
             required: false,
             default: "absolute"
-        },
-        yAxisOptions: {
-            type: Array,
-            required: false,
-            default: () => [
-                {value: "automatic", label: "common:modules.statisticDashboard.chartSettings.yAxis.automatic"},
-                {value: "manual", label: "common:modules.statisticDashboard.chartSettings.yAxis.manual"}
-            ]
         },
         valueDisplayOptions: {
             type: Array,
@@ -47,13 +51,25 @@ export default {
                 {value: "absolute", label: "common:modules.statisticDashboard.chartSettings.valueDisplay.absolute"},
                 {value: "relative", label: "common:modules.statisticDashboard.chartSettings.valueDisplay.relative"}
             ]
+        },
+        valueRangeMinimum: {
+            type: [Number, String],
+            required: false,
+            default: 0
+        },
+        valueRangeMaximum: {
+            type: [Number, String],
+            required: false,
+            default: 100
         }
     },
     emits: [
         "showChartTable",
         "showChartsInGrid",
         "updateSpecificOption",
-        "updateYAxisScale",
+        "update:manualValueRange",
+        "update:valueRangeMinimum",
+        "update:valueRangeMaximum",
         "updateValueDisplay"
     ],
     data () {
@@ -74,6 +90,18 @@ export default {
             "selectedStatistics",
             "selectedSpecificsTags"
         ]),
+
+        localManualValueRange: {
+            get () {
+                return this.manualValueRange;
+            },
+            /**
+             * @param {boolean} newValue New value for `manualValueRange`
+             */
+            set (newValue) {
+                this.$emit("update:manualValueRange", newValue);
+            }
+        },
 
         /**
          * Gets the currently chosen statistic.
@@ -184,6 +212,7 @@ export default {
             />
         </div>
         <div
+            v-if="showChart"
             class="d-flex justify-content-end my-3"
         >
             <div class="dropdown">
@@ -203,28 +232,72 @@ export default {
                         <legend class="fs-6 fw-bold">
                             {{ $t("common:modules.statisticDashboard.chartSettings.scaleYAxis") }}
                         </legend>
-                        <div
-                            v-for="option in yAxisOptions"
-                            :key="option.value"
-                            class="form-check"
-                        >
+                        <div class="form-check">
                             <input
-                                :id="`chart-y-axis-${option.value}`"
+                                id="chart-value-axis-automatic"
+                                v-model="localManualValueRange"
                                 class="form-check-input"
                                 type="radio"
-                                name="chart-y-axis"
-                                :value="option.value"
-                                :checked="yAxisScale === option.value"
-                                @change="$emit('updateYAxisScale', option.value)"
+                                name="chart-value-axis"
+                                :value="false"
                             >
                             <label
                                 class="form-check-label"
-                                :for="`chart-y-axis-${option.value}`"
+                                for="chart-value-axis-automatic"
                             >
-                                {{ $t(option.label) }}
+                                {{ $t("common:modules.statisticDashboard.chartSettings.valueAxis.automatic") }}
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input
+                                id="chart-value-axis-manual"
+                                v-model="localManualValueRange"
+                                class="form-check-input"
+                                type="radio"
+                                name="chart-value-axis"
+                                :value="true"
+                            >
+                            <label
+                                class="form-check-label"
+                                for="chart-value-axis-manual"
+                            >
+                                {{ $t("common:modules.statisticDashboard.chartSettings.valueAxis.manual") }}
                             </label>
                         </div>
                     </fieldset>
+                    <div
+                        v-if="manualValueRange"
+                        class="d-flex gap-2 ms-3 mt-2"
+                    >
+                        <InputText
+                            id="statistic-dashboard-value-range-minimum"
+                            label="common:modules.statisticDashboard.minimum"
+                            :placeholder="$t('common:modules.statisticDashboard.minimum')"
+                            type="number"
+                            emit-number
+                            floating-label
+                            :model-value="valueRangeMinimum"
+                            @update:model-value="$emit('update:valueRangeMinimum', $event)"
+                        />
+                        <InputText
+                            id="statistic-dashboard-value-range-maximum"
+                            label="common:modules.statisticDashboard.maximum"
+                            :placeholder="$t('common:modules.statisticDashboard.maximum')"
+                            type="number"
+                            emit-number
+                            floating-label
+                            :model-value="valueRangeMaximum"
+                            @update:model-value="$emit('update:valueRangeMaximum', $event)"
+                        />
+                    </div>
+                    <div
+                        v-if="manualValueRange && !isValueRangeValid"
+                        id="statistic-dashboard-value-range-error"
+                        class="text-danger ms-3"
+                        role="alert"
+                    >
+                        {{ $t('common:modules.statisticDashboard.chartSettings.valueAxis.invalidRange') }}
+                    </div>
                     <hr>
                     <fieldset>
                         <legend class="fs-6 fw-bold">
@@ -284,6 +357,6 @@ export default {
 }
 
 .chart-settings-menu {
-    min-width: 145px;
+    min-width: 300px;
 }
 </style>

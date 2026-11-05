@@ -13,6 +13,7 @@
 - Statistic Dashboard:
     - Statistics can now be displayed in charts based on configured attributes  (e.g., gender, age).
     - The info icon in the statistic carousel opens the metadata of the chosen statistic's layer.
+    - The charts now allow for manually scaling the value axis.
 
 ### Changed
 - TableComponent: The column filter uses the shared component DropdownAutocomplete instead of vue-multiselect. The values can be searched and the selected values are shown as chips in the column header.

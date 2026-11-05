@@ -8,6 +8,7 @@
  * @vue-prop {String} placeholder provides the placeholder of the input-field as long as no user input is made.
  * @vue-prop {T} modelValue holds the value of the input-field and is not explicitly typed to allow for diverse inputs.
  * @vue-prop {String} type specifies the type of the inputField, defaulting to "text".
+ * @vue-prop {Boolean} emitNumber emits numeric values for number inputs, retaining an empty string when cleared. This matches the standard vue v-model behavior for inputs of type number.
  * @vue-prop {String} maxLength specifies the maximum length of input.
  * @vue-prop {Function} onInput can define a function to be executed every time the input and modelValue get changed.
  * @vue-prop {Function} onChange can define a function to be executed on any change of the inputs modelValue.
@@ -49,6 +50,10 @@ export default {
             type: String,
             default: "text",
             required: false
+        },
+        emitNumber: {
+            type: Boolean,
+            default: false
         },
         maxLength: {
             type: String,
@@ -108,6 +113,19 @@ export default {
     emits: ["update:modelValue", "focus", "blur", "click"],
     methods: {
         /**
+         * Emits the input value, optionally as a number for numeric inputs.
+         * @param {HTMLInputElement} input The input element.
+         * @returns {void}
+         */
+        updateModelValue (input) {
+            const value = this.emitNumber && this.type === "number" && input.value !== ""
+                ? input.valueAsNumber
+                : input.value;
+
+            this.$emit("update:modelValue", value);
+            this.onInput?.(input.value);
+        },
+        /**
          * Sets focus to the input element of the component.
          * Can be called from parent components using $refs.
          * @public
@@ -140,7 +158,7 @@ export default {
             :step="step"
             :error-message="errorMessage"
             :style="htmlType === 'textarea' ? 'height: 100px' : ''"
-            @input="$emit('update:modelValue', $event.target.value); onInput?.($event.target.value)"
+            @input="updateModelValue($event.target)"
             @change="event => onChange?.(event.target.value)"
             @focus="$emit('focus', $event)"
             @blur="$emit('blur', $event)"

@@ -3,21 +3,27 @@ import {convertToRgbaString, getCssColorMap} from "@shared/js/utils/convertColor
 import isObject from "@shared/js/utils/isObject.js";
 
 /**
+ * @import {Plugin} from "chart.js"
+ */
+
+/**
  * Creates a line chart and returns the reference.
  * @param {String} topic The topic of the chart.
  * @param {Object} preparedData The prepared data.
  * @param {HTMLCanvasElement} canvas The canvas to render the chart on.
  * @param {Object[]} colors The colors to render the lines.
  * @param {Boolean} renderSimple true if should be rendered as simple chart. Default is false.
+ * @param {Plugin[]} [plugins=[]] Plugins scoped to this chart.
  * @returns {Chart} The chart.
  */
-function createLineChart (topic, preparedData, canvas, colors, renderSimple = false) {
+function createLineChart (topic, preparedData, canvas, colors, renderSimple = false, plugins = []) {
     const chart = canvas,
         lineChartData = parsePreparedDataToLineChartFormat(preparedData, colors),
         datasets = lineChartData?.datasets,
         labels = lineChartData?.labels,
         lineChartConfig = {
             type: "line",
+            plugins,
             data: {
                 labels,
                 datasets
@@ -93,14 +99,16 @@ function createLineChart (topic, preparedData, canvas, colors, renderSimple = fa
  * @param {Number|Boolean} numberOfColouredBars - indicates how many bars should be colored ohterwise false.
  * @param {Boolean} [renderSimple=false] -  true if should be rendered as simple chart.
  * @param {Object[]} [color = ["#d3d3d3"]] -  The color to render the bar.
+ * @param {Plugin[]} [plugins=[]] Plugins scoped to this chart.
  * @returns {Chart} The chart.
  */
-function createBarChart (topic, preparedData, direction, canvas, differenceMode, numberOfColouredBars, renderSimple = false, color = ["#d3d3d3"]) {
+function createBarChart (topic, preparedData, direction, canvas, differenceMode, numberOfColouredBars, renderSimple = false, color = ["#d3d3d3"], plugins = []) {
     const chart = canvas,
         dataValues = parsePreparedDataToBarChartFormat(preparedData),
         dataColors = getBarChartColors(dataValues, color, differenceMode, numberOfColouredBars),
         barChartConfig = {
             type: "bar",
+            plugins,
             data: {
                 labels: Object.keys(preparedData),
                 datasets: [{

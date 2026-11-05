@@ -2,6 +2,8 @@
 /**
  * @import { StatisticDashboardLevel } from "../types/typesStatisticDashboard"
  * @import {StatisticDashboardMapGetters, StatisticDashboardMapMutations} from "../types/helpers.js"
+ * @import Chart from "chart.js/auto"
+ * @import {Plugin} from "chart.js"
  */
 
 import {and as andFilter, equalTo as equalToFilter, or as orFilter} from "ol/format/filter.js";
@@ -25,6 +27,7 @@ import isNumber from "@shared/js/utils/isNumber.js";
 import isObject from "@shared/js/utils/isObject.js";
 import LegendComponent from "./StatisticDashboardLegend.vue";
 import {mapActions, mapGetters, mapMutations} from "vuex";
+import {markRaw} from "vue";
 import Overlay from "ol/Overlay.js";
 import {pointerMove} from "ol/events/condition.js";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
@@ -108,7 +111,10 @@ export default {
             maxDecimalPlaces: 2,
             showMapLabels: true,
             showMapTooltips: true,
-            specificOption: "total"
+            specificOption: "total",
+            manualValueRange: false,
+            valueRangeMinimum: 0,
+            valueRangeMaximum: 100
         };
     },
     computed: {
@@ -234,6 +240,16 @@ export default {
          */
         isLineChart () {
             return this.selectedDatesValues.length >= 2;
+        },
+
+        /**
+         * Checks that both value range bounds are finite numbers in ascending order.
+         * @returns {boolean} Whether the value range is valid.
+         */
+        isValueRangeValid () {
+            return Number.isFinite(this.valueRangeMinimum) &&
+                Number.isFinite(this.valueRangeMaximum) &&
+                this.valueRangeMinimum < this.valueRangeMaximum;
         }
     },
     watch: {
@@ -462,6 +478,31 @@ export default {
             if (!value) {
                 this.overlay?.setPosition(undefined);
                 this.clearHoverInfo();
+            }
+        },
+        /**
+         * Redraws the chart upon change of manual range mode selection.
+         * @returns {void}
+         */
+        manualValueRange () {
+            this.updateValueRangeChart();
+        },
+        /**
+         * Redraws the chart with the manual minimum.
+         * @returns {void}
+         */
+        valueRangeMinimum () {
+            if (this.manualValueRange && this.isValueRangeValid) {
+                this.updateValueRangeChart();
+            }
+        },
+        /**
+         * Redraws the chart with the manual maximum.
+         * @returns {void}
+         */
+        valueRangeMaximum () {
+            if (this.manualValueRange && this.isValueRangeValid) {
+                this.updateValueRangeChart();
             }
         }
     },
@@ -1330,7 +1371,8 @@ export default {
          */
         prepareChartData (topic, preparedData, canvas, type, direction, differenceMode, renderSimple = false, renderToModal = false) {
             const canvasTmp = canvas || document.createElement("canvas"),
-                  uniqueTopic = renderToModal ? `modal-${topic}` : topic;
+                  uniqueTopic = renderToModal ? `modal-${topic}` : topic,
+                  plugins = renderSimple || renderToModal ? [] : [this.createValueRangePlugin()];
 
             if (!canvas && this.$refs.chartContainer) {
                 if (this.$refs.chartContainer.hasChildNodes()) {
@@ -1340,38 +1382,38 @@ export default {
                 this.$refs.chartContainer.appendChild(canvasTmp);
             }
             this.diagramType = type;
-            this.currentChart[uniqueTopic] = {};
+            this.currentChart[uniqueTopic] = markRaw({});
             if (type === "line") {
                 if (this.lineLimit !== null && preparedData && Object.keys(preparedData)?.length > this.lineLimit) {
                     if (!this.showLimitView) {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(topic, this.limitingDataForChart(preparedData, 3), canvasTmp, this.colorScheme.lineCharts, renderSimple);
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(topic, this.limitingDataForChart(preparedData, 3), canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
                     }
                     else {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(topic, this.getNewLimitedData(this.selectedFilteredRegions, preparedData), canvasTmp, this.colorScheme.lineCharts, renderSimple);
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(topic, this.getNewLimitedData(this.selectedFilteredRegions, preparedData), canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
                     }
 
                 }
                 else {
                     this.showLimitView = false;
-                    this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(topic, preparedData, canvasTmp, this.colorScheme.lineCharts, renderSimple);
+                    this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(topic, preparedData, canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
                 }
             }
             else if (type === "bar") {
                 if (this.barLimit !== null && preparedData && Object.keys(preparedData)?.length > this.barLimit) {
                     if (typeof differenceMode === "string") {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, false, renderSimple, this.colorArrayDifference);
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, false, renderSimple, this.colorArrayDifference, plugins);
                     }
                     else {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, this.numberOfColouredBars, renderSimple, ["#DCE2F3", "#d3d3d3"]);
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, this.numberOfColouredBars, renderSimple, ["#DCE2F3", "#d3d3d3"], plugins);
                     }
                 }
                 else {
                     this.showLimitView = false;
                     if (typeof differenceMode === "string") {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceMode, false, renderSimple, this.colorArrayDifference);
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceMode, false, renderSimple, this.colorArrayDifference, plugins);
                     }
                     else {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceMode, false, renderSimple);
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceMode, false, renderSimple, undefined, plugins);
                     }
                 }
                 if (renderSimple) {
@@ -1407,11 +1449,11 @@ export default {
 
             this.showLimitView = false;
             this.diagramType = asLine ? "line" : "bar";
-            this.currentChart[this.chosenStatisticName] = {
+            this.currentChart[this.chosenStatisticName] = markRaw({
                 chart: asLine
                     ? ChartProcessor.createLineChart(this.chosenStatisticName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts)
                     : ChartProcessor.createGroupedBarChart(this.chosenStatisticName, dataByStatistic, direction, canvas, this.colorScheme.lineCharts)
-            };
+            });
         },
 
         /**
@@ -2064,6 +2106,66 @@ export default {
         },
 
         /**
+         * Returns the value axis id of a chart.
+         * @param {Chart} chart The chart.
+         * @returns {"x"|"y"} "x" for horizontal bar charts, otherwise "y".
+         */
+        getValueAxis (chart) {
+            return chart.config.options?.indexAxis === "y" ? "x" : "y";
+        },
+
+        /**
+         * Returns the manual bound of the value range if the manual mode is active and the range is valid.
+         * @param {"min"|"max"} bound Either "min" or "max".
+         * @returns {number|undefined} The bound or undefined to let the chart calculate it.
+         */
+        getManualValueRangeBound (bound) {
+            if (!this.manualValueRange || !this.isValueRangeValid) {
+                return undefined;
+            }
+            return bound === "min" ? this.valueRangeMinimum : this.valueRangeMaximum;
+        },
+
+        /**
+         * Creates the chart plugin which applies the manual value range and synchronizes the calculated range.
+         * @returns {Plugin} The chart.js plugin.
+         */
+        createValueRangePlugin () {
+            return {
+                id: "statistic-dashboard-value-range",
+                beforeInit: chart => {
+                    const scaleOptions = chart.config.options?.scales?.[this.getValueAxis(chart)];
+
+                    if (!scaleOptions) {
+                        return;
+                    }
+                    scaleOptions.min = () => this.getManualValueRangeBound("min");
+                    scaleOptions.max = () => this.getManualValueRangeBound("max");
+                },
+                afterUpdate: chart => {
+                    if (!this.manualValueRange) {
+                        const valueScale = chart.scales[this.getValueAxis(chart)];
+
+                        this.valueRangeMinimum = valueScale.min;
+                        this.valueRangeMaximum = valueScale.max;
+                    }
+                }
+            };
+        },
+
+        /**
+         * Updates the chart using the value range plugin to apply the current value range.
+         * @returns {void}
+         */
+        updateValueRangeChart () {
+            const canvas = this.$refs.chartContainer?.firstElementChild,
+                  chart = canvas && Object.values(this.currentChart).find(entry => entry.chart?.canvas === canvas
+                      && entry.chart?.config.plugins?.some(plugin => plugin.id === "statistic-dashboard-value-range"))?.chart;
+
+            chart?.update();
+        },
+
+        /**
          * Gets the prepared data of the specific statistics to show together in one chart.
          * @param {Object} preparedData The prepared data.
          * @param {Array} specificsChartNames - the names of the specific statistics to include in the chart.
@@ -2135,6 +2237,11 @@ export default {
         </div>
         <template v-if="isFeatureLoaded && areAllFilterSettingsSet">
             <StatisticDashboardControls
+                v-model:manual-value-range="manualValueRange"
+                v-model:value-range-minimum="valueRangeMinimum"
+                v-model:value-range-maximum="valueRangeMaximum"
+                :is-value-range-valid="isValueRangeValid"
+                :show-chart="showChart"
                 class="mb-3"
                 :specific-option="specificOption"
                 @show-chart-table="toggleChartTable"
