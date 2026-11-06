@@ -88,6 +88,14 @@ export default {
             "valueDisplay"
         ]),
 
+        /**
+         * Checks if the specific options are shown, which needs at least one active specifics tag besides the total option.
+         * @returns {Boolean} true if there is more than the total option to choose from, false otherwise.
+         */
+        showSpecificOptions () {
+            return this.isStatisticBrokenDown && this.showStatisticnameInChart && this.specificOptions.length > 1;
+        },
+
         localManualValueRange: {
             get () {
                 return this.manualValueRange;
@@ -155,6 +163,9 @@ export default {
          * @returns {Array} An array of specific options including the total option.
          */
         specificOptions () {
+            if (!this.currentStatistic?.specifics) {
+                return [];
+            }
             const activeTags = this.selectedSpecificsTags[this.currentStatistic.key] ?? [],
                   items = Object.keys(this.currentStatistic.specifics)
                       .filter(key => activeTags.includes(key))
@@ -169,6 +180,20 @@ export default {
         }
     },
     watch: {
+        /**
+         * Resets the specific option to the total option if the chosen option is no longer available, e.g. because its tag was removed.
+         * @param {Object[]} options The available specific options including the total option.
+         * @returns {void}
+         */
+        specificOptions (options) {
+            if (options.length === 0) {
+                return;
+            }
+            if (!options.some(option => option.value === this.specificOption)) {
+                this.$emit("updateSpecificOption", "total");
+            }
+        },
+
         /**
          * Switches back to the absolute display if relative data is no longer available.
          * @param {Boolean} available True if relative data is available for the chosen statistic.
@@ -220,7 +245,7 @@ export default {
         </ul>
         <StatisticDashboardCarousel v-if="!showGrid && chartTableToggle !== 'map'" />
         <div
-            v-if="isStatisticBrokenDown && showStatisticnameInChart && specificOptions.length > 1 && !showGrid"
+            v-if="showSpecificOptions"
             class="row justify-content-center mb-4"
         >
             <ButtonGroup

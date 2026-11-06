@@ -35,6 +35,9 @@
 - StatisticDashboard: 
     - The map no longer throws an error if the chosen statistic has no loaded data yet.
     - Hovering over a bar in the chart grid no longer throws an error if another chart has fewer bars.
+    - All the colors in Choropleth map can be printed.
+    - Selecting all areas no longer lists every region in the request filter, which failed with a too long URL on OAF layers.
+    - Selecting many single areas on OAF layers no longer fails: The areas are now loaded with several requests if the URL would be too long.
 
 ---
 
@@ -82,7 +85,6 @@
 - StatisticDashboard:
     - The categories, statistics and region dropdowns are sorted alphabetically and show the selected entries first, which are sorted alphabetically as well. The chips of the selected entries, including the year dropdown, are shown in alphabetical order.
     - A loading spinner is shown while the module code and the initial data are loaded, and an error message if the module cannot be loaded. Requests for multiple layers are now sent in parallel to speed up loading.
-- TableComponent: The column filter uses the shared component DropdownAutocomplete instead of vue-multiselect. The values can be searched and the selected values are shown as chips in the column header.
 - Changed Node.js support: Minimum supported versions are now Node.js **22.23.4** (LTS) and **24.22.1** (LTS). This update is required to address known security vulnerabilities in older Node.js versions.
 
 ### Deprecated
@@ -99,9 +101,6 @@
         - Reopening the module from the menu no longer leaves it stuck in the loading state without controls.
         - The module is now cached when switching between menu entries, so it is no longer rebuilt and its data is no longer reloaded each time it is opened. The hover info on the map is removed while the module is closed.
         - The "All areas" option of the region dropdowns is now a "Select all" entry above the list: selecting it checks all areas, and selecting all areas manually checks it as well.
-        - All the colors in Choropleth map can be printed.
-        - Selecting all areas no longer lists every region in the request filter, which failed with a too long URL on OAF layers.
-        - Selecting many single areas on OAF layers no longer fails: The areas are now loaded with several requests if the URL would be too long.
 - Menu: Module caching (keep-alive) now also works for lazy loaded core modules, e.g. the StatisticDashboard is no longer rebuilt and its data reloaded each time it is opened.
 - Draw: Fixed an error when editing imported multi geometries (e.g. from KML files), which prevented the measurement tooltip from being positioned.
 - Legend: Legend images of secured services are now loaded with the auth token of the login module, so that no 401 error occurs.

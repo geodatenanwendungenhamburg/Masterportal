@@ -214,8 +214,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
             await wrapper.vm.$nextTick();
 
-            expect(wrapper.find(".back-overview span").text())
-                .to.equal(wrapper.vm.$t("common:modules.statisticDashboard.backToAllRegions"));
+            expect(wrapper.find(".back-overview span").text()).to.equal(wrapper.vm.$t("common:modules.statisticDashboard.backToAllRegions"));
         });
 
         it("should show the regular overview label outside the specifics region grid", async () => {
@@ -224,8 +223,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
             await wrapper.vm.$nextTick();
 
-            expect(wrapper.find(".back-overview span").text())
-                .to.equal(wrapper.vm.$t("common:modules.statisticDashboard.backToOverview"));
+            expect(wrapper.find(".back-overview span").text()).to.equal(wrapper.vm.$t("common:modules.statisticDashboard.backToOverview"));
         });
     });
 
@@ -451,6 +449,115 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             await wrapper.find("#chart-value-display-relative").trigger("change");
 
             expect(store.getters["Modules/StatisticDashboard/valueDisplay"]).to.equal("absolute");
+        });
+    });
+
+    describe("specific options", () => {
+        describe("specificOptions without a chosen statistic", () => {
+            it("should return an empty array if no statistic is chosen", () => {
+                setSelectedStatistics(specificsStatistics);
+
+                expect(createWrapper().vm.specificOptions).to.deep.equal([]);
+            });
+            it("should return an empty array if the chosen statistic has no specifics", () => {
+                setSelectedStatistics(specificsStatistics);
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Male");
+
+                expect(createWrapper().vm.specificOptions).to.deep.equal([]);
+            });
+        });
+
+        describe("showSpecificOptions", () => {
+            it("should be true if a specifics tag is active", () => {
+                showSpecificsChart();
+
+                expect(createWrapper().vm.showSpecificOptions).to.be.true;
+            });
+            it("should be false if no specifics tag is active", () => {
+                showSpecificsChart();
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {});
+
+                expect(createWrapper().vm.showSpecificOptions).to.be.false;
+            });
+            it("should be false if only tags of other statistics are active", () => {
+                showSpecificsChart();
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {other: ["age"]});
+
+                expect(createWrapper().vm.showSpecificOptions).to.be.false;
+            });
+            it("should be false if the statistic is not shown as chart", () => {
+                showSpecificsChart();
+                store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+
+                expect(createWrapper().vm.showSpecificOptions).to.be.false;
+            });
+            it("should be false if no statistic is chosen", () => {
+                setSelectedStatistics(specificsStatistics);
+                store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+
+                expect(createWrapper().vm.showSpecificOptions).to.be.false;
+            });
+            it("should hide the button group if the last specifics tag is removed", async () => {
+                showSpecificsChart();
+                const wrapper = createWrapper();
+
+                expect(wrapper.findComponent(ButtonGroup).exists()).to.be.true;
+
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: []});
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.findComponent(ButtonGroup).exists()).to.be.false;
+            });
+            it("should keep the button group if another specifics tag is still active", async () => {
+                showSpecificsChart();
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender", "age"]});
+                const wrapper = createWrapper();
+
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["age"]});
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.findComponent(ButtonGroup).exists()).to.be.true;
+            });
+        });
+
+        describe("specificOptions watcher", () => {
+            it("should reset to the total option if the tag of the selected option is removed", async () => {
+                showSpecificsChart();
+                const wrapper = createWrapper({specificOption: "gender"});
+
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: []});
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.emitted("updateSpecificOption")).to.deep.equal([["total"]]);
+            });
+            it("should not emit if the total option is selected", async () => {
+                showSpecificsChart();
+                const wrapper = createWrapper({specificOption: "total"});
+
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: []});
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.emitted("updateSpecificOption")).to.be.undefined;
+            });
+            it("should not emit if the selected option is still available", async () => {
+                showSpecificsChart();
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender", "age"]});
+                const wrapper = createWrapper({specificOption: "gender"});
+
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.emitted("updateSpecificOption")).to.be.undefined;
+            });
+            it("should not emit if no statistic is chosen anymore", async () => {
+                showSpecificsChart();
+                const wrapper = createWrapper({specificOption: "gender"});
+
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "");
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.emitted("updateSpecificOption")).to.be.undefined;
+            });
         });
     });
 
