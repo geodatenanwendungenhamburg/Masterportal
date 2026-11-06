@@ -120,6 +120,7 @@
         - DropdownAutocomplete: Added the prop `selectAllTitle` to set the title of the "Select all" option.
 - SearchInterfaceTopicTree: Added parameter `foldersFirst` to control the order of the result categories.
 - Make Pinia store available in addons
+- Routing: Shaded Routing added
 
 ### Changed
 - The following packages have been updated:
