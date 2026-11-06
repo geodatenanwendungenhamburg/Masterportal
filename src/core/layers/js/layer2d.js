@@ -421,22 +421,41 @@ Layer2d.prototype.extractBoundingBox = function (layerNode) {
  */
 Layer2d.prototype.requestCapabilitiesToFitExtent = async function () {
     const capabilitiesUrl = this.get("capabilitiesUrl"),
-        layerType = this.get("typ"),
-        nameProperty = layerType === "WFS" ? "Title" : "Name",
-        layerIdentification = layerType === "WFS" ? "FeatureType" : "Layer",
-        specificLayer = layerType === "WFS" ? this.get("featureType") : this.get("layers");
+        isWFS = this.get("typ") === "WFS",
+        featureNS = this.get("featureNS"),
+        layerIdentification = isWFS ? "FeatureType" : "Layer",
+        specificLayer = isWFS ? this.get("featureType") : this.get("layers");
 
     await axios.get(capabilitiesUrl)
         .then((response) => handleAxiosResponse(response))
         .then((xmlCapabilities) => new DOMParser().parseFromString(xmlCapabilities, "text/xml"))
         .then((xmlDocument) => xmlDocument.querySelectorAll(layerIdentification))
-        .then((layerNodes) => layerNodes.forEach(layerNode => {
-            const layerNameNode = layerNode.querySelector(nameProperty);
+        .then((layerNodes) => {
+            const layerNames = isWFS ? [] : specificLayer.split(",").map(name => name.trim()).filter(name => name),
+                matchingLayers = Array.from(layerNodes).filter(layerNode => {
+                    const layerNameNode = Array.from(layerNode.children).find(node => node.localName === "Name"),
+                        layerName = layerNameNode?.textContent.trim();
 
-            if (layerNameNode && layerNameNode.textContent.includes(specificLayer)) {
-                this.zoomToLayerExtent(layerNode);
+                    if (!layerName) {
+                        return false;
+                    }
+                    if (!isWFS) {
+                        return layerNames.includes(layerName);
+                    }
+                    const nameParts = layerName.split(":"),
+                        localName = nameParts.pop(),
+                        namespaceURI = layerNameNode.lookupNamespaceURI(nameParts[0] || null);
+
+                    return nameParts.length <= 1
+                    && localName === specificLayer
+                    && (nameParts.length === 0 || namespaceURI !== null)
+                    && (!featureNS || namespaceURI === featureNS);
+                });
+
+            if (!isWFS || featureNS || matchingLayers.length === 1) {
+                matchingLayers.forEach(layerNode => this.zoomToLayerExtent(layerNode));
             }
-        }))
+        })
         .catch((error) => {
             console.error("Request failed:", error);
         });

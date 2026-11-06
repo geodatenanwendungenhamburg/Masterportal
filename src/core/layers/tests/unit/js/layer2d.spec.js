@@ -463,6 +463,125 @@ describe("src/core/js/layers/layer2d.js", () => {
         it("should call zoomToLayerExtent with the correct layer node if the specific layer is found", async () => {
             await layer.requestCapabilitiesToFitExtent();
             sinon.assert.calledOnce(zoomToLayerExtentSpy);
+            expect(zoomToLayerExtentSpy.firstCall.args[0].querySelector("Name").textContent).to.equal("TestLayer");
+        });
+        ["workspace", "alias"].forEach(prefix => {
+            it(`matches WFS Name rather than Title and resolves the ${prefix} prefix at the Name node`, async () => {
+                layer.set("typ", "WFS");
+                layer.set("featureType", "berlin_parks");
+                layer.set("featureNS", "urn:parks");
+                axiosGetStub.resolves({
+                    status: 200,
+                    statusText: "OK",
+                    data: `<Capabilities xmlns:wfs="http://www.opengis.net/wfs" xmlns:other="urn:other">
+                    <wfs:FeatureType><wfs:Name>other:berlin_parks</wfs:Name><wfs:Title>berlin_parks</wfs:Title></wfs:FeatureType>
+                    <wfs:FeatureType><wfs:Name xmlns:${prefix}="urn:parks">${prefix}:berlin_parks</wfs:Name><wfs:Title>Parks (Berlin)</wfs:Title></wfs:FeatureType>
+                    <wfs:FeatureType><wfs:Name xmlns:${prefix}="urn:parks">${prefix}:berlin_parks_extra</wfs:Name><wfs:Title>berlin_parks</wfs:Title></wfs:FeatureType>
+                </Capabilities>`
+                });
+
+                await layer.requestCapabilitiesToFitExtent();
+                sinon.assert.calledOnce(zoomToLayerExtentSpy);
+                expect(zoomToLayerExtentSpy.firstCall.args[0].querySelector("Name").textContent).to.equal(`${prefix}:berlin_parks`);
+            });
+        });
+        ["urn:wrong", "workspace"].forEach(featureNS => {
+            it(`does not accept an incorrect WFS namespace URI ${featureNS} or an unresolved prefix`, async () => {
+                layer.set("typ", "WFS");
+                layer.set("featureType", "berlin_parks");
+                layer.set("featureNS", featureNS);
+                axiosGetStub.resolves({
+                    status: 200,
+                    statusText: "OK",
+                    data: `<Capabilities xmlns:workspace="urn:parks">
+                    <FeatureType><Name>workspace:berlin_parks</Name><Title>berlin_parks</Title></FeatureType>
+                    <FeatureType><Name>unknown:berlin_parks</Name><Title>berlin_parks</Title></FeatureType>
+                </Capabilities>`
+                });
+
+                await layer.requestCapabilitiesToFitExtent();
+                sinon.assert.notCalled(zoomToLayerExtentSpy);
+            });
+        });
+        ["berlin_parks", "workspace:berlin_parks"].forEach(name => {
+            it(`accepts an unambiguous WFS name ${name} without featureNS`, async () => {
+                layer.set("typ", "WFS");
+                layer.set("featureType", "berlin_parks");
+                axiosGetStub.resolves({
+                    status: 200,
+                    statusText: "OK",
+                    data: `<Capabilities xmlns:workspace="urn:parks">
+                    <FeatureType><Name>${name}</Name><Title>Parks (Berlin)</Title></FeatureType>
+                    <FeatureType><Name>unknown:berlin_parks</Name><Title>berlin_parks</Title></FeatureType>
+                </Capabilities>`
+                });
+
+                await layer.requestCapabilitiesToFitExtent();
+                sinon.assert.calledOnce(zoomToLayerExtentSpy);
+                expect(zoomToLayerExtentSpy.firstCall.args[0].querySelector("Name").textContent).to.equal(name);
+            });
+        });
+        it("does not choose between ambiguous WFS local names without featureNS", async () => {
+            layer.set("typ", "WFS");
+            layer.set("featureType", "berlin_parks");
+            axiosGetStub.resolves({
+                status: 200,
+                statusText: "OK",
+                data: `<Capabilities xmlns:a="urn:parks" xmlns:b="urn:other">
+                    <FeatureType><Name>a:berlin_parks</Name><Title>berlin_parks</Title></FeatureType>
+                    <FeatureType><Name>b:berlin_parks</Name><Title>berlin_parks</Title></FeatureType>
+                </Capabilities>`
+            });
+
+            await layer.requestCapabilitiesToFitExtent();
+            sinon.assert.notCalled(zoomToLayerExtentSpy);
+        });
+        ["1", "Missing"].forEach(name => {
+            it(`matches WMS name ${name} exactly instead of matching 10`, async () => {
+                layer.set("layers", name);
+                axiosGetStub.resolves({
+                    status: 200,
+                    statusText: "OK",
+                    data: "<Capabilities><Layer><Name>1</Name></Layer><Layer><Name>10</Name></Layer></Capabilities>"
+                });
+
+                await layer.requestCapabilitiesToFitExtent();
+                expect(zoomToLayerExtentSpy.callCount).to.equal(name === "1" ? 1 : 0);
+                if (name === "1") {
+                    expect(zoomToLayerExtentSpy.firstCall.args[0].querySelector("Name").textContent).to.equal("1");
+                }
+            });
+        });
+        it("matches trimmed WMS list entries only on named layers and preserves separate extent dispatches in document order", async () => {
+            const dispatch = sinon.stub(store, "dispatch"),
+                view = {
+                    getProjection: () => ({getCode: () => "EPSG:25832"}),
+                    getResolutionForExtent: sinon.stub().returns(0.0001),
+                    getZoomForResolution: sinon.stub().returns(5)
+                };
+
+            sinon.stub(crs, "transform").callsFake((sourceProjection, targetProjection, coords) => coords);
+            sinon.stub(mapCollection, "getMap").returns({
+                getView: () => view,
+                getSize: () => [100, 100]
+            });
+            layer.set("layers", " layerB, layerA, ,layerA ");
+            axiosGetStub.resolves({
+                status: 200,
+                statusText: "OK",
+                data: `<Capabilities><Layer>
+                    <Layer><Name>layerA</Name><BoundingBox CRS="EPSG:4326" minx="10" miny="20" maxx="30" maxy="40"/></Layer>
+                    <Layer><Name>layerAB</Name></Layer>
+                    <Layer><Name></Name></Layer>
+                    <Layer><Name>layerB</Name><BoundingBox CRS="EPSG:4326" minx="50" miny="60" maxx="70" maxy="80"/></Layer>
+                </Layer></Capabilities>`
+            });
+
+            await layer.requestCapabilitiesToFitExtent();
+            expect(zoomToLayerExtentSpy.getCalls().map(call => call.args[0].querySelector("Name").textContent)).to.deep.equal(["layerA", "layerB"]);
+            sinon.assert.calledTwice(dispatch);
+            expect(dispatch.firstCall.args).to.deep.equal(["Maps/zoomToExtent", {extent: [20, 10, 40, 30], options: {maxZoom: 5}}, {root: true}]);
+            expect(dispatch.secondCall.args).to.deep.equal(["Maps/zoomToExtent", {extent: [60, 50, 80, 70], options: {maxZoom: 5}}, {root: true}]);
         });
         it("should handle errors from axios.get gracefully", async () => {
             const error = sinon.spy();

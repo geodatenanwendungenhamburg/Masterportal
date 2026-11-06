@@ -28,6 +28,8 @@
 ### Removed
 
 ### Fixed
+- Read WFS bounding box corners separately so `fitCapabilitiesExtent` also works without whitespace between XML corner elements.
+- Issue \#1672: Correct `fitCapabilitiesExtent` matching of WFS feature type names and namespaces and exact WMS names, including comma-separated layer lists and unnamed parent layers.
 - Issue \#1667: Respect map rotation when displaying user moving direction.
 - Accessibility:
     - LayerPills: Pressing any key on a layer pill, e.g. Tab, no longer opens the layer information, and Enter opens it only once.
