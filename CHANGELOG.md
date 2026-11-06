@@ -15,6 +15,10 @@
 
 ### Removed
 
+---
+
+## 2026-11-06 v3.28.1
+
 ### Fixed
 - Issue \#1667: Respect map rotation when displaying user moving direction.
 - Draw: Fixed an issue where the drawn features would not appear on prints from the print module.
