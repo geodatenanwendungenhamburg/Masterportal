@@ -69,13 +69,17 @@
     - All the colors in Choropleth map can be printed.
     - Selecting all areas no longer lists every region in the request filter, which failed with a too long URL on OAF layers.
     - Selecting many single areas on OAF layers no longer fails: The areas are now loaded with several requests if the URL would be too long.
-- Menu: Modules are not shown in menu unless their supported modes match the current map mode.
-
 ---
+
+## 2026-11-16 v3.28.2
+
+### Fixed
+- Menu: Modules are not shown in menu unless their supported modes match the current map mode.
 
 ## 2026-11-06 v3.28.1
 
 ### Fixed
+- Issue \#1667: Respect map rotation when displaying user moving direction.
 - Draw: Fixed an issue where the drawn features would not appear on prints from the print module.
 
 ---
