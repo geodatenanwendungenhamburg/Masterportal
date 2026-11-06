@@ -49,7 +49,9 @@ const state = {
         sortField: null,
         typeName: null,
         propertyNames: null,
-        geometryName: null
+        geometryName: null,
+        bkgSearchPrefix: null,
+        bkgSearchPrefixType: null
     },
     geosearchReverse: {
         type: null,

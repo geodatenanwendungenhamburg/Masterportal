@@ -28,7 +28,10 @@ async function fetchRoutingBkgGeosearch (search) {
 async function getRoutingBkgGeosearchUrl (search) {
     const serviceUrl = store.getters.restServiceById(state.geosearch.serviceId).url,
         checkConfiguredBboxValue = await checkConfiguredBbox(),
-        bBoxValue = await checkConfiguredBboxValue !== false ? checkConfiguredBboxValue : false;
+        bBoxValue = await checkConfiguredBboxValue !== false ? checkConfiguredBboxValue : false,
+        prefixType = state.geosearch.bkgSearchPrefixType?.trim(),
+        prefix = state.geosearch.bkgSearchPrefix?.trim(),
+        filter = prefixType && prefix ? `${prefixType}:${prefix}` : null;
     let url;
 
     if (serviceUrl.startsWith("/")) {
@@ -40,6 +43,9 @@ async function getRoutingBkgGeosearchUrl (search) {
     url.searchParams.set("count", state.geosearch.limit);
     url.searchParams.set("properties", "text");
     url.searchParams.set("query", search);
+    if (filter) {
+        url.searchParams.set("filter", filter);
+    }
     if (bBoxValue) {
         url.searchParams.set("bbox", bBoxValue);
     }

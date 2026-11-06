@@ -282,6 +282,24 @@ describe("src/modules/routing/js/geosearch/routing-bkg-geosearch.js", () => {
             expect(createdUrl.searchParams.get("query")).to.eql("search");
             expect(createdUrl.searchParams.get("bbox")).to.eql("10,20,30,40");
         });
+        it("includes the configured prefix", async () => {
+            state.geosearch.bkgSearchPrefixType = "typ";
+            state.geosearch.bkgSearchPrefix = "2****";
+
+            const createdUrl = await getRoutingBkgGeosearchUrl("search");
+
+            expect(createdUrl.searchParams.get("query")).to.eql("search");
+            expect(createdUrl.searchParams.get("filter")).to.eql("typ:2****");
+        });
+        it("omits an empty configured prefix", async () => {
+            state.geosearch.bkgSearchPrefixType = "typ";
+            state.geosearch.bkgSearchPrefix = " ";
+
+            const createdUrl = await getRoutingBkgGeosearchUrl("search");
+
+            expect(createdUrl.searchParams.get("query")).to.eql("search");
+            expect(createdUrl.searchParams.has("filter")).to.be.false;
+        });
         it("service url with backslash at start", async () => {
             service = "/tmp/";
             const search = "search",

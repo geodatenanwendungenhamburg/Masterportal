@@ -3819,6 +3819,8 @@ Routing-Werkzeug Geosuche Optionen.
 |epsg|nein|String|4326|Welcher EPSG-Code vom Service genutzt wird (z.B. 4326, 25832).|false|
 |searchField|nein|String||Der Pfad zum Feld welches bei der Nutzung von Elastic Search gesucht werden soll.|false|
 |sortField|nein|String||Der Pfad zum Feld welches bei der Nutzung von Elastic Search die Sortierung der Ergebnisse in aufsteigender Reihenfolge vorgibt.|false|
+|bkgSearchPrefix|nein|String||(Nur bei 'BKG') Prefix für die BKG-Suche um Autovervollständigung und Ergebnisse zu beschränken. |false|
+|bkgSearchPrefixType|nein|String||(Nur bei 'BKG') Typ des Prefixes. Generell können alle Attribute aus https://sg.geodatenzentrum.de/web_public/gdz/dokumentation/deu/geokodierungsdienst.pdf Abschnitt 2.1.1 benutzt werden, empfohlen und getestet sind Ort, Gemeinde, Bundesland und PLZ. |false|
 
 **Beispiel für BKG**
 
@@ -3827,7 +3829,9 @@ Routing-Werkzeug Geosuche Optionen.
     "geosearch": {
         "type": "BKG",
         "serviceId": "bkg_geosearch",
-        "bbox": {"CYCLING": "9.6,53.40,10.4,53.84"}
+        "bbox": {"CYCLING": "9.6,53.40,10.4,53.84"},
+        "bkgSearchPrefix": "Hamburg",
+        "bkgSearchPrefixType": "Ort"
     }
 }
 ```

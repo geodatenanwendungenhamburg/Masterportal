@@ -8,6 +8,7 @@
 ### __Breaking Changes__
 
 ### Added
+- Issue \#1666: Routing: Added optional config-parameters to geographically limit bkg-search, including documentation in config.json.md.
 
 ### Changed
 
