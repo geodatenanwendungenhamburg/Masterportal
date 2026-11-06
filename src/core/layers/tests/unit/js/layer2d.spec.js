@@ -429,6 +429,23 @@ describe("src/core/js/layers/layer2d.js", () => {
             expect(result).to.deep.equal([[9.887604, 53.575237], [9.899925, 53.583582]]);
             expect(crsTransformStub.called).to.be.true;
         });
+        it("should transform both WFS corners when prefixed corner elements have no separating whitespace", () => {
+            const lowerCorner = [13.081211620775324, 52.36674162430964],
+                upperCorner = [13.730856014185838, 52.652826407801335];
+
+            layer.set("typ", "WFS");
+            layerNode = new DOMParser().parseFromString(
+                "<FeatureType xmlns:ows=\"http://www.opengis.net/ows/1.1\"><ows:WGS84BoundingBox><ows:LowerCorner>13.081211620775324 52.36674162430964</ows:LowerCorner><ows:UpperCorner>13.730856014185838 52.652826407801335</ows:UpperCorner></ows:WGS84BoundingBox></FeatureType>",
+                "text/xml"
+            ).documentElement;
+
+            const result = layer.extractBoundingBox(layerNode);
+
+            sinon.assert.calledTwice(crsTransformStub);
+            expect(crsTransformStub.firstCall.args).to.deep.equal(["EPSG:4326", "EPSG:25832", lowerCorner]);
+            expect(crsTransformStub.secondCall.args).to.deep.equal(["EPSG:4326", "EPSG:25832", upperCorner]);
+            expect(result).to.deep.equal([lowerCorner, upperCorner]);
+        });
         it("should return null if bounding box is not found", () => {
             layerNode = new DOMParser().parseFromString(`
                 <Layer>

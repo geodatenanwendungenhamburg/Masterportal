@@ -395,11 +395,8 @@ Layer2d.prototype.extractBoundingBox = function (layerNode) {
             let lowerCorner, upperCorner;
 
             if (!isWMS) {
-                const trimmedText = boundingBoxNode.textContent.trim(),
-                    coordinatesArray = trimmedText.split(/\s+/);
-
-                lowerCorner = coordinatesArray.slice(0, 2).map(parseFloat);
-                upperCorner = coordinatesArray.slice(2, 4).map(parseFloat);
+                lowerCorner = boundingBoxNode.getElementsByTagNameNS("*", "LowerCorner")[0].textContent.trim().split(/\s+/).map(Number);
+                upperCorner = boundingBoxNode.getElementsByTagNameNS("*", "UpperCorner")[0].textContent.trim().split(/\s+/).map(Number);
             }
             else {
                 lowerCorner = [parseFloat(boundingBoxNode.getAttribute("miny")), parseFloat(boundingBoxNode.getAttribute("minx"))];
