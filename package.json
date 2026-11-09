@@ -58,7 +58,7 @@
     "i18next-http-backend": "^4.0.10",
     "i18next-vue": "^5.4.0",
     "jsts": "^2.12.1",
-    "mqtt": "^5.16.0",
+    "mqtt": "^5.16.1",
     "object-hash": "^3.0.0",
     "pinia": "^4.0.2",
     "qrcode": "1.5.4",
@@ -123,8 +123,7 @@
   },
   "overrides": {
     "@cesium/engine": "npm:dry-uninstall",
-    "@cesium/widgets": "npm:dry-uninstall",
-    "ip-address": "^10.7.3"
+    "@cesium/widgets": "npm:dry-uninstall"
   },
   "engines": {
     "node": ">=24.22.1 <25",

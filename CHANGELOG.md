@@ -38,11 +38,13 @@
     - Migrated store from Vuex to Pinia.
 - Refactoring: Replaced hardcoded `mainMenu` and `secondaryMenu` values with shared constants in menu-related files.
 - Gitignore: Cleaned up outdated entries in `.gitignore`.
+- Added allowScripts configuration to explicitly control dependency install scripts and resolve npm warnings when using Node.js 24.
 - The following packages have been updated:
     - dependencies:
         - i18next: "^26.1.0" to "^27.1.0"
         - i18next-browser-languagedetector: "^8.2.1" to "^8.3.0"
         - i18next-http-backend: "^4.0.0" to "^4.0.10"
+        - mqtt: "^5.16.0" to "^5.16.1"
         - rimraf: "^6.1.3" to "^6.1.4"
         - three: "^0.184.0" to "^0.187.0"
         - vue: "^3.5.33" to "^3.5.45"
