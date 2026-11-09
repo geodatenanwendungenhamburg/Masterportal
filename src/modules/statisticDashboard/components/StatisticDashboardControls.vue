@@ -263,7 +263,7 @@ export default {
             class="d-flex justify-content-between"
         >
             <div
-                v-if="specificOption === 'total'"
+                v-if="specificOption === 'total' || isSpecificsRegionGrid"
                 class="back-overview d-flex"
                 role="button"
                 tabindex="0"

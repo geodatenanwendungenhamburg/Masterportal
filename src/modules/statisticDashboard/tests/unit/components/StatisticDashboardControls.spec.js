@@ -217,6 +217,24 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             expect(wrapper.find(".back-overview span").text()).to.equal(wrapper.vm.$t("common:modules.statisticDashboard.backToAllRegions"));
         });
 
+        it("should show the back to overview element for a broken down statistic in the specifics region grid", async () => {
+            showSpecificsChart();
+            const wrapper = createWrapper({isSpecificsRegionGrid: true, specificOption: "gender"});
+
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.find(".back-overview").exists()).to.be.true;
+        });
+
+        it("should not show the back to overview element for a broken down statistic outside the specifics region grid", async () => {
+            showSpecificsChart();
+            const wrapper = createWrapper({isSpecificsRegionGrid: false, specificOption: "gender"});
+
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.find(".back-overview").exists()).to.be.false;
+        });
+
         it("should show the regular overview label outside the specifics region grid", async () => {
             showSpecificsChart();
             const wrapper = createWrapper({isSpecificsRegionGrid: false});

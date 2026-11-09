@@ -2208,10 +2208,9 @@ export default {
             }
 
             this.showGrid = true;
-            // this.setChosenStatisticName("");
             this.$nextTick(() => {
                 this.handleChartData(
-                    this.statisticNameOfChart,
+                    this.isSpecificsRegionGrid ? this.statisticNameOfChart : this.selectedStatisticsNames,
                     this.selectedRegionsValues,
                     this.selectedDatesValues,
                     this.chartData,

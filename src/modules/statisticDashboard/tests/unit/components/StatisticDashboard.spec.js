@@ -1758,6 +1758,32 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(destroyChartStub.calledOnce).to.be.true;
                 expect(wrapper.vm.selectedSpecificRegion).to.be.null;
                 expect(handleChartDataStub.calledOnce).to.be.true;
+                expect(handleChartDataStub.firstCall.args[0]).to.deep.equal(["Population"]);
+            });
+            it("should draw the charts of all selected statistics when returning to the overview", async () => {
+                setStatisticsLevel();
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Bevölkerung maennlich");
+                wrapper = createWrapper();
+
+                const handleChartDataStub = sinon.stub(wrapper.vm, "handleChartData");
+
+                wrapper.vm.handleGrid(true);
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.vm.showGrid).to.be.true;
+                expect(handleChartDataStub.firstCall.args[0]).to.deep.equal(["Bevölkerung maennlich", "Bevölkerung weiblich"]);
+                expect(store.getters["Modules/StatisticDashboard/chosenStatisticName"]).to.equal("Bevölkerung maennlich");
+            });
+            it("should not draw any chart when leaving the overview", async () => {
+                wrapper = createWrapper();
+
+                const handleChartDataStub = sinon.stub(wrapper.vm, "handleChartData");
+
+                wrapper.vm.handleGrid(false);
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.vm.showGrid).to.be.false;
+                expect(handleChartDataStub.called).to.be.false;
             });
         });
         describe("relative values", () => {
