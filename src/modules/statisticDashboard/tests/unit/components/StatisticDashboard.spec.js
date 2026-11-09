@@ -552,6 +552,43 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
         });
 
+        describe("defaultSpecificOption", () => {
+            beforeEach(() => {
+                setLevel({mappingFilter: {statisticsAttributes: {
+                    popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM"], age: ["popOld"]}},
+                    popM: {name: "Male", category: "Pop"},
+                    popOld: {name: "Old", category: "Pop"}
+                }}});
+                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM", "popOld"]);
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+            });
+
+            it("should return the first active tag in the order of the specifics", () => {
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["age", "gender"]});
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.defaultSpecificOption).to.equal("gender");
+            });
+            it("should return total if no tag is active", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.defaultSpecificOption).to.equal("total");
+            });
+            it("should return total if only tags of other statistics are active", () => {
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {other: ["age"]});
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.defaultSpecificOption).to.equal("total");
+            });
+            it("should return total if no statistic is chosen", () => {
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "");
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.defaultSpecificOption).to.equal("total");
+            });
+        });
+
         describe("specificsChartNames with relative statistics", () => {
             beforeEach(() => {
                 setLevel({mappingFilter: {statisticsAttributes: {
@@ -683,6 +720,104 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             await wrapper.vm.$nextTick();
 
             expect(wrapper.vm.specificOption).to.equal("total");
+        });
+
+        it("should set the first active specifics tag if chosenStatisticName is changed", async () => {
+            setLevel({mappingFilter: {statisticsAttributes: {
+                popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM"], age: ["popOld"]}},
+                popM: {name: "Male", category: "Pop"},
+                popOld: {name: "Old", category: "Pop"}
+            }}});
+            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM", "popOld"]);
+            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["age", "gender"]});
+            wrapper = createWrapper();
+            sinon.stub(wrapper.vm, "getTableData");
+            sinon.stub(wrapper.vm, "handleChartData");
+
+            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.vm.specificOption).to.equal("gender");
+        });
+
+        it("should set the first active specifics tag if a tag is activated", async () => {
+            setLevel({mappingFilter: {statisticsAttributes: {
+                popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM"]}},
+                popM: {name: "Male", category: "Pop"}
+            }}});
+            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM"]);
+            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+            wrapper = createWrapper();
+            sinon.stub(wrapper.vm, "checkFilterSettings");
+
+            expect(wrapper.vm.specificOption).to.equal("total");
+
+            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.vm.specificOption).to.equal("gender");
+        });
+
+        describe("activeSpecificTags watcher", () => {
+            beforeEach(() => {
+                setLevel({mappingFilter: {statisticsAttributes: {
+                    popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM"], age: ["popOld"]}},
+                    popM: {name: "Male", category: "Pop"},
+                    popOld: {name: "Old", category: "Pop"}
+                }}});
+                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM", "popOld"]);
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender", "age"]});
+                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+            });
+
+            it("should switch to the first remaining tag if the tag of the chosen option is deactivated", async () => {
+                const component = createWrapper();
+
+                wrapper = component;
+                sinon.stub(component.vm, "checkFilterSettings");
+                await component.setData({specificOption: "age"});
+
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+                await component.vm.$nextTick();
+
+                expect(component.vm.specificOption).to.equal("gender");
+            });
+            it("should switch to total if the last tag is deactivated", async () => {
+                const component = createWrapper();
+
+                wrapper = component;
+                sinon.stub(component.vm, "checkFilterSettings");
+                await component.setData({specificOption: "age"});
+
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {});
+                await component.vm.$nextTick();
+
+                expect(component.vm.specificOption).to.equal("total");
+            });
+            it("should keep the chosen option if another tag is deactivated", async () => {
+                const component = createWrapper();
+
+                wrapper = component;
+                sinon.stub(component.vm, "checkFilterSettings");
+                await component.setData({specificOption: "gender"});
+
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+                await component.vm.$nextTick();
+
+                expect(component.vm.specificOption).to.equal("gender");
+            });
+            it("should keep the total option if a tag is deactivated", async () => {
+                const component = createWrapper();
+
+                wrapper = component;
+                sinon.stub(component.vm, "checkFilterSettings");
+                await component.setData({specificOption: "total"});
+
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+                await component.vm.$nextTick();
+
+                expect(component.vm.specificOption).to.equal("total");
+            });
         });
 
         it("should not change the specific option if chosenStatisticName is not changed", async () => {

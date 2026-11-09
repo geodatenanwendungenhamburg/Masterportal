@@ -584,6 +584,16 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
                 expect(wrapper.emitted("updateSpecificOption")).to.deep.equal([["total"]]);
             });
+            it("should reset to the first remaining specifics tag if the tag of the selected option is removed", async () => {
+                showSpecificsChart();
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender", "age"]});
+                const wrapper = createWrapper({specificOption: "gender"});
+
+                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["age"]});
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.emitted("updateSpecificOption")).to.deep.equal([["age"]]);
+            });
             it("should not emit if the total option is selected", async () => {
                 showSpecificsChart();
                 const wrapper = createWrapper({specificOption: "total"});

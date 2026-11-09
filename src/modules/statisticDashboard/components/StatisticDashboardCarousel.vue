@@ -37,7 +37,7 @@ export default {
                 return [];
             }
 
-            return this.selectedSpecificsTags[currentStatistic.key];
+            return this.selectedSpecificsTags[currentStatistic.key] ?? [];
         },
 
         /**

@@ -40,9 +40,9 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
                                 selectedLevel: () => ({layerId: ["layer1", "layer2"]}),
                                 selectedReferenceData: () => "",
                                 selectedRegionsValues: () => [""],
-                                selectedSpecificsTags: () => ({
+                                selectedSpecificsTags: (state) => state.selectedSpecificsTags ?? {
                                     "arbeitslose_jahresdurchschnitt": ["key1"]
-                                }),
+                                },
                                 selectedStatistics: () => {
                                     return {
                                         "arbeitnehmer_inland_tausend": {
@@ -223,6 +223,32 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             });
 
             expect(wrapper.vm.totalStatistics).to.equal(2);
+        });
+
+        it("should return the active specifics tags of the current statistic", async () => {
+            const wrapper = shallowMount(StatisticDashboardCarousel, {
+                global: {
+                    plugins: [store]
+                }
+            });
+
+            await wrapper.setData({indexSelectedStatistics: 1});
+
+            expect(wrapper.vm.specificsTags).to.deep.equal(["key1"]);
+        });
+
+        it("should return an empty array if the current statistic has specifics but no active tag", async () => {
+            store.state.Modules.StatisticDashboard.selectedSpecificsTags = {"arbeitnehmer_inland_tausend": ["key1"]};
+            const wrapper = shallowMount(StatisticDashboardCarousel, {
+                global: {
+                    plugins: [store]
+                }
+            });
+
+            await wrapper.setData({indexSelectedStatistics: 1});
+
+            expect(wrapper.vm.specificsTags).to.deep.equal([]);
+            expect(wrapper.find(".statistic-name").exists()).to.be.true;
         });
 
         it("should return the metadata link if show_doc_url and md_id are set", () => {

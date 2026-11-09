@@ -198,7 +198,7 @@ export default {
     },
     watch: {
         /**
-         * Resets the specific option to the total option if the chosen option is no longer available, e.g. because its tag was removed.
+         * Resets the specific option to the first specifics tag, or to the total option if there is none, if the chosen option is no longer available, e.g. because its tag was removed.
          * @param {Object[]} options The available specific options including the total option.
          * @returns {void}
          */
@@ -207,7 +207,7 @@ export default {
                 return;
             }
             if (!options.some(option => option.value === this.specificOption)) {
-                this.$emit("updateSpecificOption", "total");
+                this.$emit("updateSpecificOption", options[1]?.value ?? "total");
             }
         },
 

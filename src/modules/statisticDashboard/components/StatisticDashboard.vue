@@ -157,6 +157,7 @@ export default {
             "addTotalCount",
             "isFeatureLoaded",
             "downloadFilename",
+            "selectedSpecificsTags",
             "specificStatisticKeys",
             "valueDisplay"
         ]),
@@ -226,12 +227,37 @@ export default {
         },
 
         /**
+         * Gets the selected statistic matching the chosen statistic name.
+         * @returns {Object|undefined} The chosen statistic, undefined if none is chosen.
+         */
+        chosenStatistic () {
+            return Object.values(this.selectedStatistics).find(({name}) => name === this.chosenStatisticName);
+        },
+
+        /**
+         * Gets the active specifics tags of the chosen statistic in the order of the button group.
+         * @returns {String[]} The active specifics tags, empty if none is active.
+         */
+        activeSpecificTags () {
+            const activeTags = this.selectedSpecificsTags[this.chosenStatistic?.key] ?? [];
+
+            return Object.keys(this.chosenStatistic?.specifics ?? {}).filter(tag => activeTags.includes(tag));
+        },
+
+        /**
+         * Gets the specific option that is active by default: the first active specifics tag of the chosen statistic in the order of the button group.
+         * @returns {String} The first active specifics tag, "total" if no tag is active.
+         */
+        defaultSpecificOption () {
+            return this.activeSpecificTags[0] ?? "total";
+        },
+
+        /**
          * Gets the names of the selected specific statistics of the chosen statistic for the chosen specific option.
          * @returns {String[]} The names, empty if the total statistic is shown.
          */
         specificsChartNames () {
-            const statistic = Object.values(this.selectedStatistics).find(({name}) => name === this.chosenStatisticName),
-                  keys = statistic?.specifics?.[this.specificOption] ?? [],
+            const keys = this.chosenStatistic?.specifics?.[this.specificOption] ?? [],
                   showRelative = this.valueDisplay === "relative";
 
             return keys
@@ -348,7 +374,7 @@ export default {
          * @param {String} statisticName - The new value of `chosenStatisticName`.
          */
         chosenStatisticName (statisticName) {
-            this.specificOption = "total";
+            this.specificOption = this.defaultSpecificOption;
             this.$nextTick(() => {
                 this.chosenTableData = this.getTableData(this.statisticsData, statisticName);
                 if (!this.statisticsData) {
@@ -373,6 +399,25 @@ export default {
                     this.specificsChartNames
                 );
             });
+        },
+        /**
+         * Activates the first specifics tag of the chosen statistic if the active specifics tags change.
+         * @param {String} option The new default specific option.
+         * @returns {void}
+         */
+        defaultSpecificOption (option) {
+            this.specificOption = option;
+        },
+        /**
+         * Switches to the first active specifics tag if the tag of the chosen specific option is deactivated.
+         * Done here and not only in the controls, because the controls are not mounted while the data is reloaded.
+         * @param {String[]} tags The active specifics tags of the chosen statistic.
+         * @returns {void}
+         */
+        activeSpecificTags (tags) {
+            if (this.specificOption !== "total" && !tags.includes(this.specificOption)) {
+                this.specificOption = this.defaultSpecificOption;
+            }
         },
         /**
          * Adjusts the chosen statistic name and filtered regions based on the new selection.
