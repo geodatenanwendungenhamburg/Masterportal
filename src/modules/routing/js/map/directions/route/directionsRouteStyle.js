@@ -43,12 +43,21 @@ function createDirectionsRouteStyle (feature) {
 
     if (stateRouting.directionsSettings.shadedRoutingData.toggleState && stateRouting.directionsSettings.speedProfile === "FOOT") {
         const geometry = feature.getGeometry(),
+            csv = feature.get("csv"),
             style = [];
+
+        if (!csv?.length || geometry.getCoordinates().length < 2) {
+            return [];
+        }
+
         let currentIdxExtra = 0,
             currentIdxLineString = 0,
-            currentStyleArray = feature.values_.csv[0];
+            currentStyleArray = csv[0];
 
-        geometry.forEachSegment(function (start, end) {
+        geometry.forEachSegment((start, end) => {
+            if (!currentStyleArray) {
+                return;
+            }
 
             let color;
 
@@ -65,7 +74,7 @@ function createDirectionsRouteStyle (feature) {
             style.push(new Style({
                 geometry: new LineString([start, end]),
                 stroke: new Stroke({
-                    color: color,
+                    color,
                     width: styleSetting.width
                 }),
                 zIndex: 2
@@ -73,7 +82,7 @@ function createDirectionsRouteStyle (feature) {
             currentIdxLineString++;
             if (currentStyleArray[1] === currentIdxLineString) {
                 currentIdxExtra++;
-                currentStyleArray = feature.values_.csv[currentIdxExtra];
+                currentStyleArray = csv[currentIdxExtra];
             }
         });
 
