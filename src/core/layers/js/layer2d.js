@@ -31,7 +31,7 @@ export default function Layer2d (attributes) {
     this.autoRefreshObserver = [];
 }
 
-Layer2d.prototype = Object.create(Layer.prototype);
+Object.setPrototypeOf(Layer2d.prototype, Layer.prototype);
 
 /**
  * Controls the automatic refresh of the layer source.

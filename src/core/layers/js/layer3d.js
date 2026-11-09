@@ -19,7 +19,7 @@ export default function Layer3d (attributes) {
     Layer.call(this, this.attributes);
 }
 
-Layer3d.prototype = Object.create(Layer.prototype);
+Object.setPrototypeOf(Layer3d.prototype, Layer.prototype);
 
 /**
  * Calls masterportalAPI's layer to set this layer visible.

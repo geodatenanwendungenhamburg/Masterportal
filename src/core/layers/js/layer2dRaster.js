@@ -19,4 +19,4 @@ export default function Layer2dRaster (attributes) {
     Layer2d.call(this, this.attributes);
 }
 
-Layer2dRaster.prototype = Object.create(Layer2d.prototype);
+Object.setPrototypeOf(Layer2dRaster.prototype, Layer2d.prototype);

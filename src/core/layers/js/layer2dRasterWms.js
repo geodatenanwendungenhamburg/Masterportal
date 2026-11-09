@@ -27,7 +27,7 @@ export default function Layer2dRasterWms (attributes) {
     Layer2dRaster.call(this, this.attributes);
 }
 
-Layer2dRasterWms.prototype = Object.create(Layer2dRaster.prototype);
+Object.setPrototypeOf(Layer2dRasterWms.prototype, Layer2dRaster.prototype);
 
 /**
  * Creates a layer of type WMS by using wms-layer of the masterportalapi.

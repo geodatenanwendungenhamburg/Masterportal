@@ -39,7 +39,7 @@ export default function Layer2dVector (attributes) {
     this.initStyle(attributes);
 }
 
-Layer2dVector.prototype = Object.create(Layer2d.prototype);
+Object.setPrototypeOf(Layer2dVector.prototype, Layer2d.prototype);
 
 /**
  * Sets values to the ol layer.
