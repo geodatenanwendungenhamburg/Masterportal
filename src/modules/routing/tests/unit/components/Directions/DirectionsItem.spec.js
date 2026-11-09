@@ -97,6 +97,7 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
                                         setDirectionsAvoidPointSource: sinon.stub(),
                                         setMapInteractionMode: sinon.stub(),
                                         setRoutingDirections: sinon.stub(),
+                                        setRoutingDirectionsAlt: sinon.stub(),
                                         setRoutingAvoidFeaturesOptions: sinon.stub()
                                     },
                                     actions: {
@@ -493,6 +494,7 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
         sinon.stub(DirectionsComponent.methods, "appendModalToBody");
         const removeWaypoint = sinon.spy(),
             setRoutingDirections = sinon.spy(),
+            setRoutingDirectionsAlt = sinon.spy(),
             clearDirectionsAvoidSource = sinon.spy(),
             clearDirectionsAvoidPointSource = sinon.spy();
 
@@ -508,11 +510,13 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
         }});
 
         wrapper.vm.setRoutingDirections = setRoutingDirections;
+        wrapper.vm.setRoutingDirectionsAlt = setRoutingDirectionsAlt;
         wrapper.vm.removeWaypoint = removeWaypoint;
         wrapper.vm.reset();
 
         expect(removeWaypoint.calledTwice).to.be.true;
         expect(setRoutingDirections.calledOnce).to.be.true;
+        expect(setRoutingDirectionsAlt.calledOnce).to.be.true;
         expect(clearDirectionsAvoidSource.calledOnce).to.be.true;
         expect(clearDirectionsAvoidPointSource.calledOnce).to.be.true;
     });
