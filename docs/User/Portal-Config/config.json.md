@@ -4569,6 +4569,7 @@ The shadow tool provides a UI element to define a point in time by using sliders
 |key|yes|String|""|The key of the Statistic attributes.|false|
 |name|yes|String|""|The name of the statisticsAttributes.|false|
 |Category|yes|String|""|The category of the statisticsAttributes. If the category is set, it will be grouped under this category in the category selection.|false|
+|isRelative|no|Boolean|false|Marks the statistic as relative (percentage). Used for the switch between absolute and relative values.|false|
 
 **Example**
 
@@ -4585,6 +4586,11 @@ The shadow tool provides a UI element to define a point in time by using sliders
     "arbeitslose_15_bis_u25_jahresdurchschnitt": {
         "name": "Arbeitslose 15 bis unter 25 Jahre",
         "category": "Beschäftigte"
+    },
+    "arbeitslose_15_bis_u25_prozent_aller_arbeitslosen_jd": {
+        "name": "Arbeitslose 15 bis unter 25 Jahre in % aller Arbeitslosen",
+        "category": "Beschäftigte",
+        "isRelative": true
     }
 }
 ```

@@ -4557,6 +4557,7 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
 |key|ja|String|""|Der Schlüssel des statistik Attributes.|false|
 |name|ja|String|""|Die Bezeichnung des statistik Attributes.|false|
 |Category|ja|String|""|Die Kategorie des statistik Attributes. Wenn die Kategorie gesetzt ist, wird es in der Kategorieauswahl unter dieser Kategorie gruppiert.|false|
+|isRelative|nein|Boolean|false|Kennzeichnet die Statistik als relativ (Prozentwert). Wird für den Umschalter zwischen absoluten und relativen Werten verwendet.|false|
 
 **Beispiel**
 
@@ -4573,6 +4574,11 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
     "arbeitslose_15_bis_u25_jahresdurchschnitt": {
         "name": "Arbeitslose 15 bis unter 25 Jahre",
         "category": "Beschäftigte"
+    },
+    "arbeitslose_15_bis_u25_prozent_aller_arbeitslosen_jd": {
+        "name": "Arbeitslose 15 bis unter 25 Jahre in % aller Arbeitslosen",
+        "category": "Beschäftigte",
+        "isRelative": true
     }
 }
 ```

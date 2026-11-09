@@ -21,8 +21,8 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         popTotal: {name: "Population", category: "Category", specifics: {gender: ["pop_m", "pop_f", "pop_m_prozent_aller", "pop_f_prozent_aller"]}},
         pop_m: {name: "Male", category: "Category"},
         pop_f: {name: "Female", category: "Category"},
-        pop_m_prozent_aller: {name: "Male (%)", category: "Category"},
-        pop_f_prozent_aller: {name: "Female (%)", category: "Category"}
+        pop_m_prozent_aller: {name: "Male (%)", category: "Category", isRelative: true},
+        pop_f_prozent_aller: {name: "Female (%)", category: "Category", isRelative: true}
     };
 
     let store;
@@ -450,10 +450,10 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
             expect(createWrapper({showChart: true}).find("#chart-settings-button").exists()).to.be.true;
         });
-        it("should not be shown if the chart is not shown", () => {
+        it("should not be shown if the charts are shown in the grid", () => {
             showSpecificsChart();
 
-            expect(createWrapper({showStatisticnameInChart: false, showGrid: true}).find("#chart-settings-button").exists()).to.be.false;
+            expect(createWrapper({showChart: true, showGrid: true}).find("#chart-settings-button").exists()).to.be.false;
         });
         it("should disable the relative option if there is no relative data", () => {
             showSpecificsChart();

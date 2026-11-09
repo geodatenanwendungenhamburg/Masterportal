@@ -3,31 +3,28 @@ import RelativeStatistics from "@modules/statisticDashboard/js/relativeStatistic
 
 describe("src/modules/statisticDashboard/js/relativeStatistics.js", () => {
     describe("isRelativeStatisticKey", () => {
-        it("should return true if the key contains _prozent_ in the middle", () => {
-            expect(RelativeStatistics.isRelativeStatisticKey("beschaeftigte_frauen_prozent_aller_beschaeftigten")).to.be.true;
-            expect(RelativeStatistics.isRelativeStatisticKey("einwohner_maennlich_prozent_aller_einwohner")).to.be.true;
+        const statisticsAttributes = {
+            arbeitslosenquote_frauen: {name: "Arbeitslosenquote Frauen in %", isRelative: true},
+            beschaeftigte_frauen_prozent_aller_beschaeftigten: {name: "Beschäftigte Frauen in %", isRelative: false},
+            einwohner_insgesamt: {name: "Einwohner Insgesamt"}
+        };
+
+        it("should return true if isRelative is true", () => {
+            expect(RelativeStatistics.isRelativeStatisticKey("arbeitslosenquote_frauen", statisticsAttributes)).to.be.true;
         });
-        it("should return true if the key ends with _prozent", () => {
-            expect(RelativeStatistics.isRelativeStatisticKey("beschaeftigungsquote_frauen_prozent")).to.be.true;
+        it("should return false if isRelative is false, even if the key contains 'prozent'", () => {
+            expect(RelativeStatistics.isRelativeStatisticKey("beschaeftigte_frauen_prozent_aller_beschaeftigten", statisticsAttributes)).to.be.false;
         });
-        it("should return false for absolute keys", () => {
-            expect(RelativeStatistics.isRelativeStatisticKey("beschaeftigte_frauen")).to.be.false;
-            expect(RelativeStatistics.isRelativeStatisticKey("einwohner_weiblich")).to.be.false;
+        it("should return false if isRelative is not set", () => {
+            expect(RelativeStatistics.isRelativeStatisticKey("einwohner_insgesamt", statisticsAttributes)).to.be.false;
         });
-        it("should return false if prozent is only part of a longer word", () => {
-            expect(RelativeStatistics.isRelativeStatisticKey("anteil_prozentsatz")).to.be.false;
-            expect(RelativeStatistics.isRelativeStatisticKey("prozent_anteil")).to.be.false;
-            expect(RelativeStatistics.isRelativeStatisticKey("prozentual_x")).to.be.false;
+        it("should return false if the key is not configured", () => {
+            expect(RelativeStatistics.isRelativeStatisticKey("unknown_prozent", statisticsAttributes)).to.be.false;
         });
-        it("should return false if the key is not a string", () => {
-            expect(RelativeStatistics.isRelativeStatisticKey(undefined)).to.be.false;
-            expect(RelativeStatistics.isRelativeStatisticKey(null)).to.be.false;
-            expect(RelativeStatistics.isRelativeStatisticKey(5)).to.be.false;
-            expect(RelativeStatistics.isRelativeStatisticKey({})).to.be.false;
-            expect(RelativeStatistics.isRelativeStatisticKey(["a_prozent_b"])).to.be.false;
-        });
-        it("should return false for an empty string", () => {
-            expect(RelativeStatistics.isRelativeStatisticKey("")).to.be.false;
+        it("should return false for invalid input", () => {
+            expect(RelativeStatistics.isRelativeStatisticKey(undefined, statisticsAttributes)).to.be.false;
+            expect(RelativeStatistics.isRelativeStatisticKey("arbeitslosenquote_frauen", undefined)).to.be.false;
+            expect(RelativeStatistics.isRelativeStatisticKey("arbeitslosenquote_frauen", null)).to.be.false;
         });
     });
 });

@@ -235,7 +235,7 @@ export default {
                   showRelative = this.valueDisplay === "relative";
 
             return keys
-                .filter(key => key in this.selectedStatistics && RelativeStatistics.isRelativeStatisticKey(key) === showRelative)
+                .filter(key => key in this.selectedStatistics && RelativeStatistics.isRelativeStatisticKey(key, this.selectedStatistics) === showRelative)
                 .map(key => this.selectedStatistics[key].name);
         },
 

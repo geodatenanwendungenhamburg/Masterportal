@@ -144,7 +144,7 @@ export default {
         hasRelativeData () {
             const keys = this.currentStatistic?.specifics?.[this.specificOption];
 
-            return Array.isArray(keys) && keys.some(key => key in this.selectedStatistics && RelativeStatistics.isRelativeStatisticKey(key));
+            return Array.isArray(keys) && keys.some(key => key in this.selectedStatistics && RelativeStatistics.isRelativeStatisticKey(key, this.selectedStatistics));
         },
 
         /**
@@ -277,7 +277,7 @@ export default {
         </div>
         <div
             v-if="showStatisticnameInChart && !showGrid"
-            class="d-flex justify-content-between"
+            class="d-flex justify-content-end gap-2 mb-3"
         >
             <div
                 v-if="specificOption === 'total' || isSpecificsRegionGrid"

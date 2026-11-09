@@ -558,8 +558,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     popTotal: {name: "Population", category: "Pop", specifics: {gender: ["pop_m", "pop_f", "pop_m_prozent_aller", "pop_f_prozent_aller"]}},
                     pop_m: {name: "Male", category: "Pop"},
                     pop_f: {name: "Female", category: "Pop"},
-                    pop_m_prozent_aller: {name: "Male (%)", category: "Pop"},
-                    pop_f_prozent_aller: {name: "Female (%)", category: "Pop"}
+                    pop_m_prozent_aller: {name: "Male (%)", category: "Pop", isRelative: true},
+                    pop_f_prozent_aller: {name: "Female (%)", category: "Pop", isRelative: true}
                 }}});
                 store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_f", "pop_m_prozent_aller", "pop_f_prozent_aller"]);
                 store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
@@ -1795,8 +1795,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             beforeEach(async () => {
                 setLevel({mappingFilter: {statisticsAttributes: {
                     popTotal: {name: "Population", category: "Pop", specifics: {gender: ["pop_m_prozent_aller", "pop_f_prozent_aller"]}},
-                    pop_m_prozent_aller: {name: "Male (%)", category: "Pop"},
-                    pop_f_prozent_aller: {name: "Female (%)", category: "Pop"}
+                    pop_m_prozent_aller: {name: "Male (%)", category: "Pop", isRelative: true},
+                    pop_f_prozent_aller: {name: "Female (%)", category: "Pop", isRelative: true}
                 }}});
                 store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m_prozent_aller", "pop_f_prozent_aller"]);
                 store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");

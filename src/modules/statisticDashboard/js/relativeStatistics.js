@@ -1,12 +1,16 @@
 /**
- * Checks if the given statistic key belongs to a relative statistic (share in percent).
+ * Checks if the given statistic is configured as relative.
+ * The decision is based on the "isRelative" flag in the statisticsAttributes config.
  * @param {String} key The key of the statistic, e.g. "einwohner_maennlich_prozent_aller_einwohner".
- * @returns {Boolean} True if the key marks a relative statistic.
+ * @param {Object} statisticsAttributes The configured statisticsAttributes of the current level.
+ * @returns {Boolean} True if the statistic is configured with "isRelative": true.
  */
-function isRelativeStatisticKey (key) {
-    const relativeKeyPattern = /_prozent(_|$)/;
+function isRelativeStatisticKey (key, statisticsAttributes) {
+    if (typeof key !== "string" || statisticsAttributes === null || typeof statisticsAttributes !== "object") {
+        return false;
+    }
 
-    return typeof key === "string" && relativeKeyPattern.test(key);
+    return statisticsAttributes[key]?.isRelative === true;
 }
 
 export default {
