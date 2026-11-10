@@ -37,6 +37,7 @@
     - devDependencies:
         - @vue/compiler-sfc: "3.5.33" to "3.5.45"
         - @vue/server-renderer: "3.5.33" to "3.5.45"
+- Added allowScripts configuration to explicitly control dependency install scripts and resolve npm warnings when using Node.js 24.
 
 ### Deprecated
 
