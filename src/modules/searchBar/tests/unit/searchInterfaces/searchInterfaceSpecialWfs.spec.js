@@ -122,11 +122,10 @@ describe("src/modules/searchBar/searchInterfaces/searchInterfaceSpecialWfs.js", 
             ];
 
             expect(SearchInterface1.getWFS110Xml(definitions[0], "abc")).to.equals(
-                "<wfs:GetFeature service='WFS' xmlns:wfs='http://www.opengis.net/wfs' xmlns:ogc='http://www.opengis.net/ogc' xmlns:gml='http://www.opengis.net/gml' xmlns:app='http://www.deegree.org/app' traverseXlinkDepth='*' version='1.1.0'>" +
+                "<wfs:GetFeature service='WFS' maxFeatures='20' xmlns:wfs='http://www.opengis.net/wfs' xmlns:ogc='http://www.opengis.net/ogc' xmlns:gml='http://www.opengis.net/gml' xmlns:app='http://www.deegree.org/app' traverseXlinkDepth='*' version='1.1.0'>" +
                 "<wfs:Query typeName='app:hh_hh_festgestellt'>" +
                 "<wfs:PropertyName>app:geltendes_planrecht</wfs:PropertyName>" +
                 "<wfs:PropertyName>app:geom</wfs:PropertyName>" +
-                "<wfs:maxFeatures>20</wfs:maxFeatures>" +
                 "<ogc:Filter>" +
                 "<ogc:PropertyIsLike matchCase='false' wildCard='*' singleChar='#' escapeChar='!'><ogc:PropertyName>app:geltendes_planrecht</ogc:PropertyName><ogc:Literal>*abc*</ogc:Literal></ogc:PropertyIsLike>" +
                 "</ogc:Filter></wfs:Query></wfs:GetFeature>"
