@@ -46,6 +46,7 @@
 - Issue \#1667: Respect map rotation when displaying user moving direction.
 - Issue \#1672: Correct `fitCapabilitiesExtent` matching of WFS feature type names and namespaces and exact WMS names, including comma-separated layer lists and unnamed parent layers.
 - Issue \#1673: Read WFS bounding box corners separately so `fitCapabilitiesExtent` also works without whitespace between XML corner elements.
+- Issue \#1680: Fixed maxFeatures attribute placement in specialWfs POST request to comply with WFS 1.1.0 XML schema.
 - Accessibility:
     - LayerPills: Pressing any key on a layer pill, e.g. Tab, no longer opens the layer information, and Enter opens it only once.
     - PortalFooter: The imprint link is now a native button, so it opens with Enter or Space and no longer when moving the focus with Tab.

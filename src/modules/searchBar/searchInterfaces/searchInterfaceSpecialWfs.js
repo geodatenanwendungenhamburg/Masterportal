@@ -124,7 +124,7 @@ SearchInterfaceSpecialWfs.prototype.getWFS110Xml = function (definition, searchS
         namespaces = definition.namespaces ? this.namespaces + " " + definition.namespaces : this.namespaces;
     let data, propertyName;
 
-    data = "<wfs:GetFeature service='WFS' ";
+    data = "<wfs:GetFeature service='WFS' maxFeatures='" + maxFeatures + "' ";
     data += namespaces + " traverseXlinkDepth='*' version='1.1.0'>";
     data += "<wfs:Query typeName='" + typeName + "'>";
 
@@ -132,8 +132,6 @@ SearchInterfaceSpecialWfs.prototype.getWFS110Xml = function (definition, searchS
         data += "<wfs:PropertyName>" + propertyName + "</wfs:PropertyName>";
     }
     data += "<wfs:PropertyName>" + geometryName + "</wfs:PropertyName>";
-
-    data += "<wfs:maxFeatures>" + maxFeatures + "</wfs:maxFeatures>";
     data += "<ogc:Filter>";
     if (propertyNames.length > 1) {
         data += "<ogc:Or>";
