@@ -18,6 +18,9 @@
     - The colors of the bars in difference mode are configured with the new parameter `colorScheme.differenceCharts`. Portals using the difference mode have to set this parameter.
 
 ### Changed
+- The following packages have been updated:
+    - devDependencies:
+        - jsDom: "^30.1.2" to "^30.1.3"
 - TableComponent: The column filter uses the shared component DropdownAutocomplete instead of vue-multiselect. The values can be searched and the selected values are shown as chips in the column header.
 - StatisticDashboard:
     - The time periods of the year dropdown (e.g. "Last 5 years", "All years") are now entries above the list: selecting one checks all of its years, and selecting these years manually checks it as well.
