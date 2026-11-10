@@ -211,7 +211,7 @@ export default {
             overflow: auto;
         }
 
-        .bootstrap-icon {
+        > :deep(div > .bootstrap-icon) {
             position:absolute;
             right:2px;
             top:4px;

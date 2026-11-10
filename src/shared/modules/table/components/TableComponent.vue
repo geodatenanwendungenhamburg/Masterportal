@@ -53,6 +53,9 @@ import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
  * @vue-prop {Boolean} manualSorting - if set to true, the sorting of the table is handled externally. Setting this to true requires the sorting prop to be set and the update:sorting event to be handled externally.
  * @vue-prop {Array} selectedRowIds - array of data item ids; rows that match the item.id are styled as selected.
  * @vue-prop {String} groupBy - optional name of an item property whose value groups the rows. Each group is rendered with its own group header row, the first column is used as row header, sorting is done by group and the total is calculated per value of the first column.
+ * @vue-prop {Boolean} modalViewEnabled - if set to true, a button is displayed that emits toggleModalView to open or close the table in a modal.
+ * @vue-prop {Boolean} modalViewOpened - if set to true, the modal view button is displayed as close button, e.g. for the table shown inside the modal.
+ * @vue-prop {Boolean} compactActions - if set to true, the reset button is displayed as round icon button without text.
  */
 export default {
     name: "TableComponent",
@@ -229,9 +232,24 @@ export default {
             type: String,
             required: false,
             default: ""
+        },
+        modalViewEnabled: {
+            type: Boolean,
+            required: false,
+            default: false
+        },
+        modalViewOpened: {
+            type: Boolean,
+            required: false,
+            default: false
+        },
+        compactActions: {
+            type: Boolean,
+            required: false,
+            default: false
         }
     },
-    emits: ["columnSelected", "rowSelected", "setSortedRows", "removeItem", "rowOnHover", "update:sorting"],
+    emits: ["columnSelected", "rowSelected", "setSortedRows", "removeItem", "rowOnHover", "update:sorting", "toggleModalView"],
     data () {
         return {
             currentSorting: {
@@ -1324,9 +1342,26 @@ export default {
                     </Draggable>
                 </div>
             </div>
-            <div class="btn-group">
+            <div
+                v-if="enableSettings && compactActions"
+                class="d-flex"
+            >
+                <button
+                    id="table-reset"
+                    type="button"
+                    class="btn btn-secondary d-flex align-items-center justify-content-center me-3 mb-3 round-button"
+                    :title="$t('common:shared.modules.table.resetToolTip')"
+                    :aria-label="$t('common:shared.modules.table.reset')"
+                    @click="resetAll()"
+                >
+                    <i class="bi-arrow-counterclockwise" />
+                </button>
+            </div>
+            <div
+                v-else-if="enableSettings"
+                class="btn-group"
+            >
                 <FlatButton
-                    v-if="enableSettings"
                     id="table-reset"
                     aria-label="$t('common:shared.modules.table.reset')"
                     :text="$t('common:shared.modules.table.reset')"
@@ -1361,59 +1396,72 @@ export default {
                 </button>
             </div>
         </div>
-        <div
-            v-if="downloadable"
-            class="btn-group"
-        >
-            <FlatButton
-                v-if="exportDropdownRequired"
-                id="table-download"
-                :text="$t('common:shared.modules.table.download')"
-                :icon="'bi-download'"
-                :class="'me-3 rounded-pill dropdown-toggle'"
-                aria-haspopup="true"
-                :aria-expanded="showExportDropdown ? 'true' : 'false'"
-                @click="showExportDropdown = !showExportDropdown"
-            />
-            <div
-                v-if="exportDropdownRequired && showExportDropdown"
-                class="export-dropdown-menu"
+        <div class="d-flex">
+            <button
+                v-if="modalViewEnabled"
+                id="table-modal-view"
+                type="button"
+                class="btn btn-secondary d-flex align-items-center justify-content-center me-3 mb-3 round-button"
+                :title="modalViewOpened ? $t('common:shared.modules.table.closeModalView') : $t('common:shared.modules.table.openModalView')"
+                :aria-label="modalViewOpened ? $t('common:shared.modules.table.closeModalView') : $t('common:shared.modules.table.openModalView')"
+                @click="$emit('toggleModalView')"
             >
-                <button
-                    v-if="downloadFormat.includes('csv')"
-                    class="dropdown-item"
-                    @click="downloadExport('csv'); showExportDropdown = false;"
+                <i :class="modalViewOpened ? 'bi-arrows-angle-contract' : 'bi-arrows-angle-expand'" />
+            </button>
+            <div
+                v-if="downloadable"
+                class="btn-group"
+            >
+                <FlatButton
+                    v-if="exportDropdownRequired"
+                    id="table-download"
+                    :text="$t('common:shared.modules.table.download')"
+                    :icon="'bi-download'"
+                    :class="'me-3 rounded-pill dropdown-toggle'"
+                    aria-haspopup="true"
+                    :aria-expanded="showExportDropdown ? 'true' : 'false'"
+                    @click="showExportDropdown = !showExportDropdown"
+                />
+                <div
+                    v-if="exportDropdownRequired && showExportDropdown"
+                    class="export-dropdown-menu"
                 >
-                    CSV
-                </button>
-                <button
-                    v-if="downloadFormat.includes('geojson')"
-                    class="dropdown-item"
-                    @click="downloadExport('geojson'); showExportDropdown = false;"
-                >
-                    GeoJSON
-                </button>
+                    <button
+                        v-if="downloadFormat.includes('csv')"
+                        class="dropdown-item"
+                        @click="downloadExport('csv'); showExportDropdown = false;"
+                    >
+                        CSV
+                    </button>
+                    <button
+                        v-if="downloadFormat.includes('geojson')"
+                        class="dropdown-item"
+                        @click="downloadExport('geojson'); showExportDropdown = false;"
+                    >
+                        GeoJSON
+                    </button>
+                </div>
+                <ExportButtonCSV
+                    v-show="!exportDropdownRequired && downloadFormat.includes('csv')"
+                    id="table-download-csv"
+                    ref="exportCsvButton"
+                    :url="false"
+                    :data="!exportData ? exportTable('csv') : exportData"
+                    :filename="exportFileName"
+                    :use-semicolon="true"
+                    :title="$t('common:shared.modules.table.download')"
+                    :class="'me-3 rounded-pill export-button btn btn-secondary'"
+                />
+                <ExportButtonGeoJSON
+                    v-show="!exportDropdownRequired && downloadFormat.includes('geojson')"
+                    id="table-download-geojson"
+                    ref="exportGeoJsonButton"
+                    :data="exportTable('geojson')"
+                    :filename="exportFileName"
+                    :title="$t('common:shared.modules.table.download')"
+                    :class="'me-3 rounded-pill export-button btn btn-secondary'"
+                />
             </div>
-            <ExportButtonCSV
-                v-show="!exportDropdownRequired && downloadFormat.includes('csv')"
-                id="table-download-csv"
-                ref="exportCsvButton"
-                :url="false"
-                :data="!exportData ? exportTable('csv') : exportData"
-                :filename="exportFileName"
-                :use-semicolon="true"
-                :title="$t('common:shared.modules.table.download')"
-                :class="'me-3 rounded-pill export-button btn btn-secondary'"
-            />
-            <ExportButtonGeoJSON
-                v-show="!exportDropdownRequired && downloadFormat.includes('geojson')"
-                id="table-download-geojson"
-                ref="exportGeoJsonButton"
-                :data="exportTable('geojson')"
-                :filename="exportFileName"
-                :title="$t('common:shared.modules.table.download')"
-                :class="'me-3 rounded-pill export-button btn btn-secondary'"
-            />
         </div>
     </div>
     <div
@@ -1940,6 +1988,21 @@ table {
 .hint {
     font-size: 12px;
 }
+.round-button {
+    border-radius: 36px;
+    width: 36px;
+    height: 36px;
+    position: relative;
+    padding: 0;
+    > i {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        line-height: 0;
+    }
+}
+
 .export-button {
     height: 2.5rem;
     max-width: fit-content;

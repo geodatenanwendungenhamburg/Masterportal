@@ -64,6 +64,19 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
     });
 
     describe("DOM", () => {
+        it("should not render the modal view button by default", () => {
+            wrapper = createWrapper();
+
+            expect(wrapper.find("#table-modal-view").exists()).to.be.false;
+        });
+
+        it("should emit toggleModalView on click on the modal view button", async () => {
+            wrapper = createWrapper({modalViewEnabled: true});
+            await wrapper.find("#table-modal-view").trigger("click");
+
+            expect(wrapper.emitted("toggleModalView")).to.have.lengthOf(1);
+        });
+
         it("should render the title if present", () => {
             wrapper = createWrapper({title: "Titel"});
 
@@ -368,6 +381,20 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
             const button = wrapper.find("#table-reset"),
                 resetAllSpy = sinon.spy(wrapper.vm, "resetAll");
 
+            await button.trigger("click");
+            expect(resetAllSpy.calledOnce).to.be.true;
+        });
+        it("should render the reset button as text button by default", () => {
+            wrapper = createWrapper({enableSettings: true});
+
+            expect(wrapper.find("#table-reset .bi-arrow-counterclockwise").exists()).to.be.false;
+        });
+        it("should render the reset button as round icon button and reset on click if compactActions is set", async () => {
+            wrapper = createWrapper({enableSettings: true, compactActions: true});
+            const resetAllSpy = sinon.spy(wrapper.vm, "resetAll"),
+                button = wrapper.find("#table-reset");
+
+            expect(button.find(".bi-arrow-counterclockwise").exists()).to.be.true;
             await button.trigger("click");
             expect(resetAllSpy.calledOnce).to.be.true;
         });

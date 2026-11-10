@@ -483,6 +483,26 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
     });
 
     describe("computed properties", () => {
+        describe("tableModalSubtitle", () => {
+            it("should return an empty string if no specific option is chosen", async () => {
+                wrapper = createWrapper();
+
+                await wrapper.setData({specificOption: "total"});
+                expect(wrapper.vm.tableModalSubtitle).to.equal("");
+
+                await wrapper.setData({specificOption: ""});
+                expect(wrapper.vm.tableModalSubtitle).to.equal("");
+
+                await wrapper.setData({specificOption: undefined});
+                expect(wrapper.vm.tableModalSubtitle).to.equal("");
+            });
+            it("should return the subtitle for the chosen specific option", async () => {
+                wrapper = createWrapper();
+
+                await wrapper.setData({specificOption: "Geschlecht"});
+                expect(wrapper.vm.tableModalSubtitle).to.equal("common:modules.statisticDashboard.tableModalSubtitle");
+            });
+        });
         describe("statisticForStepValues", () => {
             it("should return expected statistic data", () => {
                 wrapper = createWrapper();
@@ -2379,6 +2399,48 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.prepareChartData(topic, undefined, undefined, "line");
 
                 expect(wrapper.vm.currentChart).to.deep.equal(expected);
+            });
+        });
+        describe("table modal", () => {
+            const activeTableData = [{headers: [], items: [1]}, {headers: [], items: [2]}];
+
+            /**
+             * Creates a wrapper rendering the default slot of stubbed components, e.g. the content of the table modal.
+             * @returns {Wrapper} The Vue Test Utils wrapper for the component.
+             */
+            function createModalWrapper () {
+                return shallowMount(StatisticDashboard, {
+                    computed: {
+                        ...StatisticDashboard.computed,
+                        isFeatureLoaded: () => true,
+                        areAllFilterSettingsSet: () => true,
+                        activeTableData: () => activeTableData,
+                        tableBindings: () => ({title: "Statistic", groupBy: "Gebiet", selectMode: false})
+                    },
+                    global: {
+                        plugins: [store],
+                        renderStubDefaultSlot: true
+                    }
+                });
+            }
+
+            it("should render the active table data with the table bindings but without title in the opened modal", async () => {
+                wrapper = createModalWrapper();
+                await wrapper.setData({showTableModal: true});
+                const modalTables = wrapper.findAllComponents({name: "TableComponent"}).filter(table => table.props("modalViewOpened"));
+
+                expect(modalTables.length).to.equal(activeTableData.length);
+                modalTables.forEach((table, index) => {
+                    expect(table.props("data")).to.deep.equal(activeTableData[index]);
+                    expect(table.props("groupBy")).to.equal("Gebiet");
+                    expect(table.props("title")).to.be.false;
+                });
+            });
+            it("should not render tables in the modal if it is closed", () => {
+                wrapper = createModalWrapper();
+                const modalTables = wrapper.findAllComponents({name: "TableComponent"}).filter(table => table.props("modalViewOpened"));
+
+                expect(modalTables.length).to.equal(0);
             });
         });
         describe("value range", () => {

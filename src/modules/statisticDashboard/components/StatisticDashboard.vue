@@ -29,6 +29,7 @@ import isObject from "@shared/js/utils/isObject.js";
 import LegendComponent from "./StatisticDashboardLegend.vue";
 import {mapActions, mapGetters, mapMutations} from "vuex";
 import {markRaw} from "vue";
+import ModalItem from "@shared/modules/modals/components/ModalItem.vue";
 import Overlay from "ol/Overlay.js";
 import {pointerMove} from "ol/events/condition.js";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
@@ -67,6 +68,7 @@ export default {
         SpinnerItem,
         StatisticDashboardControls,
         StatisticDashboardDataSelection,
+        ModalItem,
         StatisticDashboardMapSettings,
         TableComponent
     },
@@ -111,6 +113,7 @@ export default {
             fixedRow: undefined,
             exportTableData: {},
             hoverInteraction: null,
+            showTableModal: false,
             overlay: null,
             maxDecimalPlaces: 2,
             showMapLabels: true,
@@ -195,6 +198,16 @@ export default {
             return this.statisticsData[this.chosenStatisticName];
         },
 
+        /**
+         * Gets the subtitle of the table modal, which names the chosen specific option.
+         * @returns {String} The subtitle or an empty string if no specific option is chosen.
+         */
+        tableModalSubtitle () {
+            if (typeof this.specificOption !== "string" || this.specificOption === "" || this.specificOption === "total") {
+                return "";
+            }
+            return this.$t("common:modules.statisticDashboard.tableModalSubtitle", {specific: this.specificOption});
+        },
         /**
          * Gets the names of the selected statistics.
          * @returns {String[]} The names.
@@ -2641,10 +2654,56 @@ export default {
                     :sortable="sortable"
                     :enable-settings="true"
                     :max-decimal-places="maxDecimalPlaces"
+                    :compact-actions="true"
+                    :modal-view-enabled="true"
                     sort-by-numeric-value
                     @set-sorted-rows="setSortedRows"
                     @column-selected="setSelectedColumn"
+                    @toggle-modal-view="showTableModal = true"
                 />
+                <ModalItem
+                    :show-modal="showTableModal"
+                    modal-inner-wrapper-style="width: 90vw;"
+                    @modal-hid="showTableModal = false"
+                >
+                    <template #header>
+                        <div class="table-modal-header">
+                            <h4 class="mb-0">
+                                {{ chosenStatisticName }}
+                            </h4>
+                            <span v-if="tableModalSubtitle !== ''">
+                                {{ tableModalSubtitle }}
+                            </span>
+                            <span v-if="referenceSubTitle !== ''">
+                                {{ $t('common:modules.statisticDashboard.reference.difference') }} - {{ referenceSubTitle }}
+                            </span>
+                        </div>
+                    </template>
+                    <template v-if="showTableModal">
+                        <TableComponent
+                            v-for="(data, index) in activeTableData"
+                            :key="`modal-${tableKeyPrefix}-${index}`"
+                            v-bind="tableBindings"
+                            :title="false"
+                            :export-file-name="downloadFilename"
+                            :downloadable="true"
+                            :data="data"
+                            :show-header="showHeader"
+                            :dynamic-column-table="true"
+                            :font-size="'small'"
+                            :sortable="sortable"
+                            :enable-settings="true"
+                            :max-decimal-places="maxDecimalPlaces"
+                            :compact-actions="true"
+                            :modal-view-enabled="true"
+                            :modal-view-opened="true"
+                            sort-by-numeric-value
+                            @set-sorted-rows="setSortedRows"
+                            @column-selected="setSelectedColumn"
+                            @toggle-modal-view="showTableModal = false"
+                        />
+                    </template>
+                </ModalItem>
             </div>
             <div
                 v-show="showChart"
@@ -2762,6 +2821,12 @@ export default {
 </template>
 
 <style lang="scss" scoped>
+
+.table-modal-header {
+    display: flex;
+    flex-direction: column;
+    padding: 1rem 1rem 0;
+}
 
 .hover-overlay {
     position: absolute;

@@ -1377,6 +1377,7 @@
       },
       "infoText": "Note: For many areas, only a part is initially shown in the diagram. Additional areas can be added using the field at the bottom.",
       "infoTextNoData": "No or not all necessary filters have been added yet. To display statistical data in tables and diagrams, the data must first be filtered.",
+      "tableModalSubtitle": "by {{specific}}",
       "loadingData": "Loading data ...",
       "loadingError": "The statistic dashboard could not be loaded. Please try again later.",
       "infoTextFilter": "Please select all filters to display the statistical data.",
@@ -1822,6 +1823,8 @@
         "fullscreenViewActiveToolTip": "Switch to a smaller table view",
         "settingsTooltip": "Filter table contents",
         "resetToolTip": "Reset table filters",
+        "openModalView": "Enlarge table",
+        "closeModalView": "Reduce table",
         "fullscreenView": "Fullscreen view",
         "fullscreenViewActive": "Compact view"
       }

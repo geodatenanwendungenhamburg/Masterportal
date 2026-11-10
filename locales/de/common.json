@@ -1380,6 +1380,7 @@
       },
       "infoText": "Hinweis: Bei vielen Gebieten wird zunächst nur ein Teil im Diagramm gezeigt. Über das untere Feld lassen sich weitere Gebiete hinzufügen.",
       "infoTextNoData": "Es wurden noch keine oder nicht alle notwendigen Filter hinzugefügt. Um statistische Daten in Tabellen und Diagrammen anzeigen zu lassen, müssen die Daten erst gefiltert werden.",
+      "tableModalSubtitle": "nach {{specific}}",
       "loadingData": "Daten werden geladen ...",
       "loadingError": "Das Statistik-Dashboard konnte nicht geladen werden. Bitte versuchen Sie es später erneut.",
       "infoTextFilter": "Bitte wählen Sie alle Filter aus, um die Statistikdaten anzuzeigen.",
@@ -1824,6 +1825,8 @@
         "fullscreenViewActiveToolTip": "Zur kleineren Tabellenansicht wechseln",
         "settingsTooltip": "Tabelleninhalte filtern",
         "resetToolTip": "Tabellenfilter zurücksetzen",
+        "openModalView": "Tabelle vergrößern",
+        "closeModalView": "Tabelle verkleinern",
         "fullscreenView": "Vollbildansicht",
         "fullscreenViewActive": "Kompaktansicht"
       }

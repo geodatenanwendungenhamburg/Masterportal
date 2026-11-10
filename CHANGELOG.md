@@ -8,10 +8,15 @@
 ### __Breaking Changes__
 
 ### Added
+- TableComponent:
+    - Added the optional properties `modalViewEnabled` and `modalViewOpened`, which show a button emitting the event `toggleModalView` to open or close the table in a modal.
+    - Added the optional property `compactActions` to display the reset button as round icon button.
 - Issue \#1666: Routing: Added optional config-parameters to geographically limit bkg-search, including documentation in config.json.md.
 - ButtonGroup: Added an optional 'label' property to the component.
 - Statistic Dashboard:
     - Statistics can now be displayed in table based on configured attributes (e.g., gender, age).
+    - The table can be enlarged in a modal showing the statistic and the chosen specific as heading.
+    - The table actions are displayed more compactly: the reset button is a round icon button.
     - The charts can now be switched between absolute and relative values. Relative statistics are configured with the new attribute `isRelative` in `statisticsAttributes`.
     - Statistics can now be displayed in charts based on configured attributes (e.g., gender, age).
     - The info icon in the statistic carousel opens the metadata of the chosen statistic's layer.
@@ -49,6 +54,7 @@
 ### Removed
 
 ### Fixed
+- ModalItem: The close button is positioned in the upper right corner again.
 - Issue \#1667: Respect map rotation when displaying user moving direction.
 - Issue \#1672: Correct `fitCapabilitiesExtent` matching of WFS feature type names and namespaces and exact WMS names, including comma-separated layer lists and unnamed parent layers.
 - Issue \#1673: Read WFS bounding box corners separately so `fitCapabilitiesExtent` also works without whitespace between XML corner elements.
