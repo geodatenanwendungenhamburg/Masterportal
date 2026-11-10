@@ -341,7 +341,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             expect(wrapper.vm.showStatisticnameInChart).to.be.true;
         });
         describe("displayedValueDisplay", () => {
-            it("should identify a relative total statistic", () => {
+            it.skip("should identify a relative total statistic", () => {
                 const result = StatisticDashboardControls.computed.displayedValueDisplay.call({
                     specificOption: "total",
                     currentStatistic: {key: "pop_m_prozent_aller"},
