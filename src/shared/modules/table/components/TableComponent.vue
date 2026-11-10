@@ -52,6 +52,7 @@ import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
  * @vue-prop {Object} sorting - can be used to set the sorting of the table externally (e.g. {columnName: street, order: asc}). [order can be origin, desc or asc]
  * @vue-prop {Boolean} manualSorting - if set to true, the sorting of the table is handled externally. Setting this to true requires the sorting prop to be set and the update:sorting event to be handled externally.
  * @vue-prop {Array} selectedRowIds - array of data item ids; rows that match the item.id are styled as selected.
+ * @vue-prop {String} groupBy - optional name of an item property whose value groups the rows. Each group is rendered with its own group header row, the first column is used as row header, sorting is done by group and the total is calculated per value of the first column.
  */
 export default {
     name: "TableComponent",
@@ -223,6 +224,11 @@ export default {
             type: Array,
             required: false,
             default: () => []
+        },
+        groupBy: {
+            type: String,
+            required: false,
+            default: ""
         }
     },
     emits: ["columnSelected", "rowSelected", "setSortedRows", "removeItem", "rowOnHover", "update:sorting"],
@@ -287,6 +293,9 @@ export default {
                 if (item.geom) {
                     newItem.geom = item.geom;
                 }
+                if (this.isGrouped) {
+                    newItem[this.groupBy] = item[this.groupBy];
+                }
 
                 this.visibleHeaders.forEach(header => {
                     newItem[header.name] = item[header.name] ?? "";
@@ -306,8 +315,25 @@ export default {
         totalRow () {
             return this.getTotalData(this.totalProp, this.editedTable);
         },
+        /**
+         * Gets the total rows, one row for ungrouped tables and one row per value of the first column for grouped tables.
+         * @returns {Array[]} The total rows.
+         */
+        totalRows () {
+            if (!this.isGrouped) {
+                return [this.totalRow];
+            }
+            return this.getGroupedTotalData(this.totalProp, this.editedTable);
+        },
         actualSorting () {
             return this.sorting ?? this.currentSorting;
+        },
+        /**
+         * Checks if the rows are grouped by an item property.
+         * @returns {Boolean} true if the rows are grouped.
+         */
+        isGrouped () {
+            return this.groupBy !== "";
         }
     },
     watch: {
@@ -406,6 +432,9 @@ export default {
                 for (let i = 0; i < items.length; i++) {
                     const newItem = {};
 
+                    if (this.isGrouped) {
+                        newItem[this.groupBy] = items[i][this.groupBy];
+                    }
                     this.visibleHeaders.forEach(header => {
                         newItem[header.name] = items[i][header.name] ?? "";
                         // add id and geom for export and zoom
@@ -501,6 +530,9 @@ export default {
             if (order === "origin") {
                 return items;
             }
+            if (this.isGrouped) {
+                return this.getGroupSortedItems(items, order);
+            }
 
             if (this.sortAlphanumerical) {
                 sorted = this.getAlphanumericalSortedItems(items, columnToSort);
@@ -527,6 +559,58 @@ export default {
                 });
             }
             return order === "asc" ? sorted : sorted.reverse();
+        },
+        /**
+         * Sorts the items by their group and keeps the order of the items within a group.
+         * @param {Object[]} items - The items to sort.
+         * @param {String} order - The order to sort by. Can be desc or asc.
+         * @returns {Object[]} the sorted items.
+         */
+        getGroupSortedItems (items, order) {
+            const direction = order === "asc" ? 1 : -1;
+
+            return [...items].sort((a, b) => direction * localeCompare(a[this.groupBy], b[this.groupBy], this.currentLocale, {ignorePunctuation: true}));
+        },
+        /**
+         * Gets the rows in groups. Ungrouped tables return one group without label containing all rows.
+         * @param {Object[]} items - The rows to group.
+         * @returns {Object[]} The groups with their label and their rows, each row with the item and its index in the given items.
+         */
+        getItemGroups (items) {
+            if (!Array.isArray(items)) {
+                return [];
+            }
+            if (!this.isGrouped) {
+                return [{label: undefined, rows: items.map((item, idx) => ({item, idx}))}];
+            }
+            const groups = new Map();
+
+            items.forEach((item, idx) => {
+                const label = item[this.groupBy];
+
+                if (!groups.has(label)) {
+                    groups.set(label, {label, rows: []});
+                }
+                groups.get(label).rows.push({item, idx});
+            });
+
+            return [...groups.values()];
+        },
+        /**
+         * Checks if the sort icon is shown for the column with the given index. Grouped tables are only sortable by the first column, which sorts the groups.
+         * @param {Number} idx - The index of the column.
+         * @returns {Boolean} true if the column is sortable.
+         */
+        isColumnSortable (idx) {
+            return this.sortable && (!this.isGrouped || idx === 0);
+        },
+        /**
+         * Gets the tag of a body cell. The first column of grouped tables is rendered as row header.
+         * @param {Number} columnIdx - The index of the column.
+         * @returns {String} th for row header cells, td otherwise.
+         */
+        getCellTag (columnIdx) {
+            return this.isGrouped && columnIdx === 0 ? "th" : "td";
         },
         /**
          * Sorts the data alphanumerical.
@@ -904,9 +988,11 @@ export default {
          * Gets the total data.
          * @param {Object} totalProp The total prop from parent component.
          * @param {Object} data The editedTable data
+         * @param {String} [rowTitle] The title of the total row, defaults to the translated total label.
+         * @param {String} [titleColumn] The name of the column which shows the row title, defaults to the first column name.
          * @returns {Array} The total data.
          */
-        getTotalData (totalProp, data) {
+        getTotalData (totalProp, data, rowTitle = this.$t("common:shared.modules.table.total"), titleColumn = this.firstColumnName) {
             if (!totalProp || !totalProp?.enabled) {
                 return [];
             }
@@ -925,7 +1011,7 @@ export default {
                 data.headers.forEach((header, index) => {
                     let value = 0;
 
-                    if (Object.values(header).includes(this.firstColumnName)) {
+                    if (Object.values(header).includes(titleColumn)) {
                         indexOfFirstColumn = index;
                     }
 
@@ -950,10 +1036,31 @@ export default {
                     totalData.push(typeof value === "number" && !isNaN(value) ? value : "-");
 
                 });
-                indexOfFirstColumn !== "" ? totalData.splice(indexOfFirstColumn, 1, this.$t("common:shared.modules.table.total")) : "";
+                indexOfFirstColumn !== "" ? totalData.splice(indexOfFirstColumn, 1, rowTitle) : "";
             }
 
             return totalData;
+        },
+
+        /**
+         * Gets the total data of a grouped table, one total row per value of the first column, e.g. per characteristic over all groups.
+         * @param {Object} totalProp The total prop from parent component.
+         * @param {Object} data The editedTable data.
+         * @returns {Array[]} The total rows, empty if there is no data.
+         */
+        getGroupedTotalData (totalProp, data) {
+            if (!Array.isArray(data?.headers) || !Array.isArray(data?.items) || !isObject(data.headers[0])) {
+                return [];
+            }
+            const titleColumn = data.headers[0].name,
+                  titles = [...new Set(data.items.map(item => item[titleColumn]))];
+
+            return titles
+                .map(title => this.getTotalData(totalProp, {
+                    headers: data.headers,
+                    items: data.items.filter(item => item[titleColumn] === title)
+                }, title, titleColumn))
+                .filter(row => row.length > 0);
         },
 
         /**
@@ -1367,7 +1474,7 @@ export default {
                                 {{ column.displayName ? column.displayName : column.name }}
                             </span>
                             <span
-                                v-if="sortable"
+                                v-if="isColumnSortable(idx)"
                                 class="sortable-icon mt-1"
                                 role="button"
                                 tabindex="0"
@@ -1380,37 +1487,54 @@ export default {
                     </th>
                 </tr>
             </thead>
-            <tbody>
-                <template v-if="typeof fixedTopData !== 'undefined'">
-                    <tr
-                        class="fixed-row"
-                    >
-                        <td
-                            v-for="(entry, columnIdx) in draggableHeader"
-                            :key="'fixed-top-'+columnIdx"
-                            class="custom-p-2"
-                            :class="[
-                                selectMode === 'column' && columnIdx > 0 ? 'selectable' : '',
-                                getClassForSelectedColumn(columnIdx), fontSize === 'medium' ? 'medium-font-size' : '',
-                                fontSize === 'small' ? 'small-font-size' : '',
-                                typeof fixedTopData[entry.name] === 'number' ? 'pull-right' : 'pull-left',
-                                fixedColumn === entry.name ? 'fixedColumn' : '',
-                            ]"
-                        >
-                            <p>
-                                <span
-                                    v-if="typeof getFixedRowTitle(fixedTopData[entry?.name]) === 'string'"
-                                    class="subtitle"
-                                >
-                                    {{ getFixedRowTitle(fixedTopData[entry?.name]) }}
-                                </span>
-                                {{ fixedTopData[entry?.name] }}
-                            </p>
-                        </td>
-                    </tr>
-                </template>
+            <tbody v-if="typeof fixedTopData !== 'undefined'">
                 <tr
-                    v-for="(item, idx) in editedTable.items"
+                    class="fixed-row"
+                >
+                    <td
+                        v-for="(entry, columnIdx) in draggableHeader"
+                        :key="'fixed-top-'+columnIdx"
+                        class="custom-p-2"
+                        :class="[
+                            selectMode === 'column' && columnIdx > 0 ? 'selectable' : '',
+                            getClassForSelectedColumn(columnIdx), fontSize === 'medium' ? 'medium-font-size' : '',
+                            fontSize === 'small' ? 'small-font-size' : '',
+                            typeof fixedTopData[entry.name] === 'number' ? 'pull-right' : 'pull-left',
+                            fixedColumn === entry.name ? 'fixedColumn' : '',
+                        ]"
+                    >
+                        <p>
+                            <span
+                                v-if="typeof getFixedRowTitle(fixedTopData[entry?.name]) === 'string'"
+                                class="subtitle"
+                            >
+                                {{ getFixedRowTitle(fixedTopData[entry?.name]) }}
+                            </span>
+                            {{ fixedTopData[entry?.name] }}
+                        </p>
+                    </td>
+                </tr>
+            </tbody>
+            <tbody
+                v-for="(group, groupIdx) in getItemGroups(editedTable.items)"
+                :key="'group-' + groupIdx"
+                :class="isGrouped ? 'row-group' : ''"
+            >
+                <tr
+                    v-if="isGrouped"
+                    class="group-header-row"
+                >
+                    <th
+                        scope="rowgroup"
+                        :colspan="visibleHeaders.length + (removable ? 1 : 0)"
+                        class="custom-p-2 group-header"
+                        :class="[fontSize === 'medium' ? 'medium-font-size' : '', fontSize === 'small' ? 'small-font-size' : '']"
+                    >
+                        {{ group.label }}
+                    </th>
+                </tr>
+                <tr
+                    v-for="{item, idx} in group.rows"
                     :key="idx"
                     :class="[selectMode === 'row' ? 'selectable' : '', selectedRow === processedRow(item) || selectedRowIds.includes(item.id) ? 'selected' : '']"
                     @click="selectRow(item)"
@@ -1432,12 +1556,15 @@ export default {
                             <i class="bi-x-lg" />
                         </button>
                     </td>
-                    <td
+                    <component
+                        :is="getCellTag(columnIdx)"
                         v-for="(entry, columnIdx) in visibleHeaders"
                         v-show="columnIdx < maxAttributesToShow"
                         :key="columnIdx"
+                        :scope="getCellTag(columnIdx) === 'th' ? 'row' : undefined"
                         :class="[
                             'custom-p-2',
+                            getCellTag(columnIdx) === 'th' ? 'row-header' : '',
                             fixedColumn === entry.name ? 'fixedColumn' : '',
                             selectMode === 'column' && columnIdx > 0 ? 'selectable' : '',
                             getClassForSelectedColumn(columnIdx),
@@ -1494,40 +1621,60 @@ export default {
                                 {{ parseDecimalPlaces(item[entry.name]) }}
                             </p>
                         </template>
+                    </component>
+                </tr>
+            </tbody>
+            <tbody
+                v-if="showTotalData"
+                ref="totalDataRow"
+                :class="isGrouped ? 'row-group' : ''"
+            >
+                <tr
+                    v-if="isGrouped"
+                    class="group-header-row"
+                >
+                    <th
+                        scope="rowgroup"
+                        :colspan="visibleHeaders.length + (removable ? 1 : 0)"
+                        class="custom-p-2 group-header"
+                        :class="[fontSize === 'medium' ? 'medium-font-size' : '', fontSize === 'small' ? 'small-font-size' : '']"
+                    >
+                        {{ $t('common:shared.modules.table.total') }}
+                    </th>
+                </tr>
+                <tr
+                    v-for="(totalData, totalIdx) in totalRows"
+                    :key="'total-row-' + totalIdx"
+                    class="fixed"
+                >
+                    <component
+                        :is="getCellTag(index)"
+                        v-for="(entry, index) in totalData"
+                        :key="'total-'+index"
+                        :scope="getCellTag(index) === 'th' ? 'row' : undefined"
+                        :fixed="typeof fixedColumn !== 'undefined'"
+                        class="custom-p-2 total"
+                        :class="[getCellTag(index) === 'th' ? 'row-header' : '', selectMode === 'column' && index > 0 ? 'selectable' : '', getClassForSelectedColumn(index), typeof entry === 'number' ? 'pull-right' : '']"
+                    >
+                        {{ typeof entry === 'number' ? thousandsSeparator(entry, getSeparator('group'), getSeparator('decimal'), true) : entry }}
+                    </component>
+                </tr>
+            </tbody>
+            <tbody v-if="Array.isArray(fixedBottomData?.items) && fixedBottomData.items.length > 0">
+                <tr
+                    v-for="(row, idx) in fixedBottomData.items"
+                    :key="'fixed-'+idx"
+                    :class="[selectMode === 'row' ? 'selectable' : '', selectedRow === processedRow(row) ? 'selected' : '', 'fixed']"
+                >
+                    <td
+                        v-for="(entry, columnIdx) in row"
+                        :key="'fixed-'+columnIdx"
+                        class="p-2"
+                        :class="[selectMode === 'column' && columnIdx > 0 ? 'selectable' : '', getClassForSelectedColumn(columnIdx), fontSize === 'medium' ? 'medium-font-size' : '', fontSize === 'small' ? 'small-font-size' : '']"
+                    >
+                        {{ entry }}
                     </td>
                 </tr>
-                <template v-if="showTotalData">
-                    <tr
-                        ref="totalDataRow"
-                        class="fixed"
-                    >
-                        <td
-                            v-for="(entry, index) in totalRow"
-                            :key="'total-'+index"
-                            :fixed="typeof fixedColumn !== 'undefined'"
-                            class="custom-p-2 total"
-                            :class="[selectMode === 'column' && index > 0 ? 'selectable' : '', getClassForSelectedColumn(index), typeof entry === 'number' ? 'pull-right' : '']"
-                        >
-                            {{ typeof entry === 'number' ? thousandsSeparator(entry, getSeparator('group'), getSeparator('decimal'), true) : entry }}
-                        </td>
-                    </tr>
-                </template>
-                <template v-if="typeof fixedBottomData !== 'undefined' || Array.isArray(fixedBottomData?.items)">
-                    <tr
-                        v-for="(row, idx) in fixedBottomData.items"
-                        :key="'fixed-'+idx"
-                        :class="[selectMode === 'row' ? 'selectable' : '', selectedRow === processedRow(row) ? 'selected' : '', 'fixed']"
-                    >
-                        <td
-                            v-for="(entry, columnIdx) in row"
-                            :key="'fixed-'+columnIdx"
-                            class="p-2"
-                            :class="[selectMode === 'column' && columnIdx > 0 ? 'selectable' : '', getClassForSelectedColumn(columnIdx), fontSize === 'medium' ? 'medium-font-size' : '', fontSize === 'small' ? 'small-font-size' : '']"
-                        >
-                            {{ entry }}
-                        </td>
-                    </tr>
-                </template>
             </tbody>
         </table>
         <div
@@ -1639,6 +1786,30 @@ table {
         &.total:not(.selected) {
             background: $light_blue;
             font-family: "MasterPortalFont Bold";
+            color: #3C5F94;
+        }
+    }
+    tbody th {
+        position: static;
+        z-index: auto;
+        background: transparent;
+        font-weight: normal;
+        white-space: normal;
+        &:first-child,
+        &:last-child {
+            border-radius: 0;
+        }
+        &.group-header {
+            padding-top: 1rem;
+        }
+        &.row-header {
+            padding-left: 1.5rem;
+            &:not(.total) {
+                font-family: "MasterPortalFont";
+            }
+        }
+        &.total {
+            background: $light_blue;
             color: #3C5F94;
         }
     }

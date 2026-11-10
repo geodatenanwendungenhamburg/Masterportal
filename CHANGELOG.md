@@ -17,6 +17,8 @@
     - The info icon in the statistic carousel opens the metadata of the chosen statistic's layer.
     - The charts now allow for manually scaling the value axis.
     - The colors of the bars in difference mode are configured with the new parameter `colorScheme.differenceCharts`. Portals using the difference mode have to set this parameter.
+    - If multiple years and areas are selected, the table shows statistics based on configured attributes (e.g. gender) grouped by area with one row per attribute value and a total per attribute value.
+- TableComponent: Added the optional property `groupBy` to group the rows by an item property. Each group gets a header row, the first column is used as row header, sorting is done by group and the total is calculated per value of the first column.
 
 ### Changed
 - The following packages have been updated:

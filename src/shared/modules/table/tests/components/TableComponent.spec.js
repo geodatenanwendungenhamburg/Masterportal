@@ -1442,6 +1442,207 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                     ["common:shared.modules.table.total", 6, 6]
                 );
             });
+
+            it("should use the given row title in the given column", async () => {
+                wrapper = createWrapper();
+                const data = {
+                    headers: [{name: "foo", index: 0}, {name: "bar", index: 1}],
+                    items: [{foo: "a", bar: 1}, {foo: "a", bar: 2}]
+                };
+
+                await wrapper.vm.$nextTick();
+                expect(wrapper.vm.getTotalData({enabled: true, rowTitle: true}, data, "Title", "foo")).to.deep.equal(["Title", 3]);
+            });
+        });
+        describe("grouped rows", () => {
+            const groupedData = {
+                    headers: [{name: "Merkmal", index: 0}, {name: "2019", index: 1}, {name: "2018", index: 2}],
+                    items: [
+                        {group: "Lübeck", Merkmal: "weiblich", 2019: 1, 2018: 2},
+                        {group: "Lübeck", Merkmal: "männlich", 2019: 3, 2018: 4},
+                        {group: "Stormarn", Merkmal: "weiblich", 2019: 5, 2018: "-"},
+                        {group: "Stormarn", Merkmal: "männlich", 2019: 7, 2018: 8}
+                    ]
+                },
+                totalProp = {enabled: true, rowTitle: true};
+
+            /**
+             * Mounts the table with grouped data.
+             * @param {Object} [props] Additional props.
+             * @returns {Object} the wrapper.
+             */
+            function createGroupedWrapper (props) {
+                return mount(TableComponent, {
+                    global: {
+                        plugins: [store]
+                    },
+                    props: {
+                        data: groupedData,
+                        groupBy: "group",
+                        ...props
+                    }
+                });
+            }
+
+            it("should render one tbody with a rowgroup header per group", async () => {
+                wrapper = createGroupedWrapper();
+                await wrapper.vm.$nextTick();
+                const groupHeaders = wrapper.findAll("tbody.row-group th[scope='rowgroup']");
+
+                expect(groupHeaders.map(header => header.text())).to.deep.equal(["Lübeck", "Stormarn"]);
+                expect(groupHeaders[0].attributes("colspan")).to.equal("3");
+            });
+
+            it("should render the first column as row header", async () => {
+                wrapper = createGroupedWrapper();
+                await wrapper.vm.$nextTick();
+                const rowHeaders = wrapper.findAll("tbody.row-group th[scope='row']");
+
+                expect(rowHeaders.map(header => header.text())).to.deep.equal(["weiblich", "männlich", "weiblich", "männlich"]);
+            });
+
+            it("should not render group headers without groupBy", () => {
+                wrapper = createGroupedWrapper({groupBy: undefined});
+
+                expect(wrapper.find("th[scope='rowgroup']").exists()).to.be.false;
+                expect(wrapper.find("tbody th[scope='row']").exists()).to.be.false;
+            });
+
+            it("should only show the sort icon of the first column", async () => {
+                wrapper = createGroupedWrapper({sortable: true});
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.findAll("thead .sortable-icon")).to.have.lengthOf(1);
+            });
+
+            it("should render one total row per value of the first column", async () => {
+                wrapper = createGroupedWrapper({totalProp});
+                await wrapper.setData({showTotalData: true});
+                const totalRows = wrapper.findAll("tbody.row-group tr.fixed");
+
+                expect(totalRows).to.have.lengthOf(2);
+                expect(totalRows[0].find("th[scope='row']").text()).to.equal("weiblich");
+            });
+
+            describe("getItemGroups", () => {
+                it("should group the items by the groupBy property and keep their index", () => {
+                    wrapper = createGroupedWrapper();
+
+                    expect(wrapper.vm.getItemGroups(groupedData.items).map(({label, rows}) => [label, rows.map(({idx}) => idx)])).to.deep.equal([
+                        ["Lübeck", [0, 1]],
+                        ["Stormarn", [2, 3]]
+                    ]);
+                });
+
+                it("should return one group without label if groupBy is not set", () => {
+                    wrapper = createGroupedWrapper({groupBy: undefined});
+                    const groups = wrapper.vm.getItemGroups(groupedData.items);
+
+                    expect(groups).to.have.lengthOf(1);
+                    expect(groups[0].label).to.be.undefined;
+                    expect(groups[0].rows).to.have.lengthOf(4);
+                });
+
+                it("should return an empty array for invalid items", () => {
+                    wrapper = createGroupedWrapper();
+
+                    expect(wrapper.vm.getItemGroups(undefined)).to.deep.equal([]);
+                    expect(wrapper.vm.getItemGroups(null)).to.deep.equal([]);
+                    expect(wrapper.vm.getItemGroups({})).to.deep.equal([]);
+                });
+            });
+
+            describe("getGroupSortedItems", () => {
+                it("should sort the groups descending and keep the order within a group", () => {
+                    wrapper = createGroupedWrapper();
+
+                    expect(wrapper.vm.getGroupSortedItems(groupedData.items, "desc").map(item => item.group + item.Merkmal)).to.deep.equal([
+                        "Stormarnweiblich", "Stormarnmännlich", "Lübeckweiblich", "Lübeckmännlich"
+                    ]);
+                });
+
+                it("should sort the groups ascending", () => {
+                    wrapper = createGroupedWrapper();
+
+                    expect(wrapper.vm.getGroupSortedItems([...groupedData.items].reverse(), "asc").map(item => item.group)).to.deep.equal([
+                        "Lübeck", "Lübeck", "Stormarn", "Stormarn"
+                    ]);
+                });
+
+                it("should sort by group in getSortedItems regardless of the sorted column", () => {
+                    wrapper = createGroupedWrapper();
+
+                    expect(wrapper.vm.getSortedItems(groupedData.items, "2019", "desc").map(item => item.group)).to.deep.equal([
+                        "Stormarn", "Stormarn", "Lübeck", "Lübeck"
+                    ]);
+                });
+            });
+
+            describe("isColumnSortable", () => {
+                it("should return true only for the first column of grouped tables", () => {
+                    wrapper = createGroupedWrapper({sortable: true});
+
+                    expect(wrapper.vm.isColumnSortable(0)).to.be.true;
+                    expect(wrapper.vm.isColumnSortable(1)).to.be.false;
+                });
+
+                it("should return true for all columns of ungrouped tables and false if not sortable", () => {
+                    wrapper = createGroupedWrapper({sortable: true, groupBy: undefined});
+
+                    expect(wrapper.vm.isColumnSortable(1)).to.be.true;
+                    wrapper.unmount();
+                    wrapper = createGroupedWrapper({sortable: false});
+                    expect(wrapper.vm.isColumnSortable(0)).to.be.false;
+                });
+            });
+
+            describe("getCellTag", () => {
+                it("should return th for the first column of grouped tables", () => {
+                    wrapper = createGroupedWrapper();
+
+                    expect(wrapper.vm.getCellTag(0)).to.equal("th");
+                    expect(wrapper.vm.getCellTag(1)).to.equal("td");
+                });
+
+                it("should return td without groupBy", () => {
+                    wrapper = createGroupedWrapper({groupBy: undefined});
+
+                    expect(wrapper.vm.getCellTag(0)).to.equal("td");
+                });
+            });
+
+            describe("getGroupedTotalData", () => {
+                it("should return one total row per value of the first column", () => {
+                    wrapper = createGroupedWrapper();
+
+                    expect(wrapper.vm.getGroupedTotalData(totalProp, groupedData)).to.deep.equal([
+                        ["weiblich", 6, 2],
+                        ["männlich", 10, 12]
+                    ]);
+                });
+
+                it("should return an empty array for invalid data", () => {
+                    wrapper = createGroupedWrapper();
+
+                    expect(wrapper.vm.getGroupedTotalData(totalProp, undefined)).to.deep.equal([]);
+                    expect(wrapper.vm.getGroupedTotalData(totalProp, {headers: [], items: []})).to.deep.equal([]);
+                    expect(wrapper.vm.getGroupedTotalData(false, groupedData)).to.deep.equal([]);
+                });
+            });
+
+            describe("editedTable", () => {
+                it("should keep the group property of the items", () => {
+                    wrapper = createGroupedWrapper();
+
+                    expect(wrapper.vm.editedTable.items.map(item => item.group)).to.deep.equal(["Lübeck", "Lübeck", "Stormarn", "Stormarn"]);
+                });
+
+                it("should not add the group property without groupBy", () => {
+                    wrapper = createGroupedWrapper({groupBy: undefined});
+
+                    expect(wrapper.vm.editedTable.items.some(item => "group" in item)).to.be.false;
+                });
+            });
         });
         describe("getClassForSelectedColumn", () => {
             it("should return an empty string", async () => {

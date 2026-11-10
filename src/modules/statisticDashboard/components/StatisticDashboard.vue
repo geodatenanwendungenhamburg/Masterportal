@@ -18,6 +18,7 @@ import FeaturesHandler from "../js/handleFeatures.js";
 import FetchDataHandler from "../js/fetchData.js";
 import {GeoJSON} from "ol/format.js";
 import getFeature from "@shared/js/api/wfs/getFeature.js";
+import getGroupedSpecificsTableData from "../js/getGroupedSpecificsTableData.js";
 import getOAFFeature from "@shared/js/api/oaf/getOAFFeature.js";
 import getters from "../store/gettersStatisticDashboard.js";
 import getTimestepsMerged from "../js/getTimestepsMerged.js";
@@ -78,6 +79,7 @@ export default {
                 items: []
             },
             selectMode: "column",
+            regionColumnName: "Gebiet",
             showHeader: true,
             sortable: true,
             loadedFilterData: false,
@@ -270,7 +272,24 @@ export default {
             if (this.specificOption === "total") {
                 return [];
             }
+            if (this.isSpecificsRegionGrid) {
+                return this.groupedSpecificsTableData;
+            }
             return this.getSpecificsTableData(this.statisticsData, this.specificsChartNames);
+        },
+
+        /**
+         * Gets the table data of the chosen specific statistics, grouped by region with one row per specific statistic.
+         * @returns {Object[]} The grouped table data, empty if there are no specific statistics.
+         */
+        groupedSpecificsTableData () {
+            const tableData = getGroupedSpecificsTableData(
+                this.getSpecificsChartData(this.statisticsData, this.specificsChartNames),
+                this.$t("common:modules.statisticDashboard.regionBySpecific", {specific: this.specificOption}),
+                this.regionColumnName
+            );
+
+            return tableData ? [tableData] : [];
         },
 
         /**
@@ -305,6 +324,7 @@ export default {
             if (this.isSpecificsTable) {
                 return {
                     title: this.chosenStatisticName,
+                    groupBy: this.isSpecificsRegionGrid ? this.regionColumnName : "",
                     totalProp: this.getTotalProp(this.addTotalCount && this.valueDisplay !== "relative"),
                     selectMode: false
                 };

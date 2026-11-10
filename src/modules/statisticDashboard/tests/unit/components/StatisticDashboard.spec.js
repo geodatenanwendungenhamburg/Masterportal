@@ -589,6 +589,61 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
         });
 
+        describe("specificsTableData and groupedSpecificsTableData", () => {
+            const statisticsData = {
+                Population: {"Hamburg": {"2020": 30, "2021": 31}},
+                Male: {"Hamburg": {"2020": 10, "2021": 12}, "Bremen": {"2020": 11, "2021": 13}},
+                Female: {"Hamburg": {"2020": 20, "2021": 22}, "Bremen": {"2020": 21, "2021": 23}}
+            };
+
+            beforeEach(() => {
+                setSpecificsGridSelections();
+            });
+
+            it("should return the specifics grouped by region for multiple dates and regions", () => {
+                wrapper = createWrapper();
+                wrapper.vm.statisticsData = statisticsData;
+                wrapper.vm.specificOption = "gender";
+
+                expect(wrapper.vm.specificsTableData).to.deep.equal([{
+                    headers: [
+                        {name: "common:modules.statisticDashboard.regionBySpecific", index: 0},
+                        {name: "2021", index: 1},
+                        {name: "2020", index: 2}
+                    ],
+                    items: [
+                        {"Gebiet": "Hamburg", "common:modules.statisticDashboard.regionBySpecific": "Male", "2021": 12, "2020": 10},
+                        {"Gebiet": "Hamburg", "common:modules.statisticDashboard.regionBySpecific": "Female", "2021": 22, "2020": 20},
+                        {"Gebiet": "Bremen", "common:modules.statisticDashboard.regionBySpecific": "Male", "2021": 13, "2020": 11},
+                        {"Gebiet": "Bremen", "common:modules.statisticDashboard.regionBySpecific": "Female", "2021": 23, "2020": 21}
+                    ]
+                }]);
+                expect(wrapper.vm.specificsTableData).to.equal(wrapper.vm.groupedSpecificsTableData);
+            });
+            it("should return the ungrouped specifics table for a single date", () => {
+                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "2020", value: "2020"}]);
+                wrapper = createWrapper();
+                wrapper.vm.statisticsData = statisticsData;
+                wrapper.vm.specificOption = "gender";
+
+                expect(wrapper.vm.specificsTableData).to.deep.equal(wrapper.vm.getSpecificsTableData(statisticsData, ["Male", "Female"]));
+                expect(wrapper.vm.specificsTableData).to.not.equal(wrapper.vm.groupedSpecificsTableData);
+            });
+            it("should return an empty array for the total option", () => {
+                wrapper = createWrapper();
+                wrapper.vm.statisticsData = statisticsData;
+
+                expect(wrapper.vm.specificsTableData).to.be.an("array").that.is.empty;
+            });
+            it("should return an empty array if there is no statistics data", () => {
+                wrapper = createWrapper();
+                wrapper.vm.specificOption = "gender";
+
+                expect(wrapper.vm.specificsTableData).to.be.an("array").that.is.empty;
+                expect(wrapper.vm.groupedSpecificsTableData).to.be.an("array").that.is.empty;
+            });
+        });
+
         describe("specificsChartNames with relative statistics", () => {
             beforeEach(() => {
                 setLevel({mappingFilter: {statisticsAttributes: {
@@ -765,9 +820,15 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(result).to.deep.equal({
                     title: "Population",
+                    groupBy: "",
                     totalProp: {enabled: true},
                     selectMode: false
                 });
+            });
+            it("should group the specifics table by region for multiple dates and regions", () => {
+                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true, isSpecificsRegionGrid: true, regionColumnName: "Gebiet"});
+
+                expect(result.groupBy).to.equal("Gebiet");
             });
             it("should disable the total row of the specifics table for relative values", () => {
                 const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true, valueDisplay: "relative"});
