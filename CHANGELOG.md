@@ -26,6 +26,17 @@
     - The time periods of the year dropdown (e.g. "Last 5 years", "All years") are now entries above the list: selecting one checks all of its years, and selecting these years manually checks it as well.
     - If attributes (e.g. gender, age) are selected for a statistic, the chart of the first attribute is shown instead of the total chart.
 - Refactoring: Replaced hardcoded `mainMenu` and `secondaryMenu` values with shared constants in menu-related files.
+- The following packages have been updated:
+    - dependencies:
+        - i18next: "^26.1.0" to "^27.1.0"
+        - i18next-browser-languagedetector: "^8.2.1" to "^8.3.0"
+        - i18next-http-backend: "^4.0.0" to "^4.0.10"
+        - rimraf: "^6.1.3" to "^6.1.4"
+        - three: "^0.184.0" to "^0.187.0"
+        - vue: "^3.5.33" to "^3.5.45"
+    - devDependencies:
+        - @vue/compiler-sfc: "3.5.33" to "3.5.45"
+        - @vue/server-renderer: "3.5.33" to "3.5.45"
 
 ### Deprecated
 
