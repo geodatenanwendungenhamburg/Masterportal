@@ -345,6 +345,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
                 const result = StatisticDashboardControls.computed.displayedValueDisplay.call({
                     specificOption: "total",
                     currentStatistic: {key: "pop_m_prozent_aller"},
+                    selectedStatistics: relativeStatistics,
                     valueDisplay: "absolute"
                 });
 
@@ -355,10 +356,24 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
                 const result = StatisticDashboardControls.computed.displayedValueDisplay.call({
                     specificOption: "total",
                     currentStatistic: {key: "pop_m"},
+                    selectedStatistics: relativeStatistics,
                     valueDisplay: "relative"
                 });
 
                 expect(result).to.equal("absolute");
+            });
+
+            it("should identify a total statistic as absolute if no statistics are selected", () => {
+                [undefined, null, {}].forEach(selectedStatistics => {
+                    const result = StatisticDashboardControls.computed.displayedValueDisplay.call({
+                        specificOption: "total",
+                        currentStatistic: {key: "pop_m_prozent_aller"},
+                        selectedStatistics,
+                        valueDisplay: "relative"
+                    });
+
+                    expect(result).to.equal("absolute");
+                });
             });
         });
     });

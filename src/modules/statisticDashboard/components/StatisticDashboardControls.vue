@@ -97,7 +97,7 @@ export default {
                 const statisticKey = this.currentStatistic?.key;
 
                 return typeof statisticKey === "string" &&
-                    RelativeStatistics.isRelativeStatisticKey(statisticKey)
+                    RelativeStatistics.isRelativeStatisticKey(statisticKey, this.selectedStatistics)
                     ? "relative"
                     : "absolute";
             }
