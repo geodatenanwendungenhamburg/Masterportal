@@ -3820,7 +3820,7 @@ Routing-Werkzeug Geosuche Optionen.
 |searchField|nein|String||Der Pfad zum Feld welches bei der Nutzung von Elastic Search gesucht werden soll.|false|
 |sortField|nein|String||Der Pfad zum Feld welches bei der Nutzung von Elastic Search die Sortierung der Ergebnisse in aufsteigender Reihenfolge vorgibt.|false|
 |bkgSearchPrefix|nein|String||(Nur bei 'BKG') Prefix für die BKG-Suche um Autovervollständigung und Ergebnisse zu beschränken. |false|
-|bkgSearchPrefixType|nein|String||(Nur bei 'BKG') Typ des Prefixes. Generell können alle Attribute aus https://sg.geodatenzentrum.de/web_public/gdz/dokumentation/deu/geokodierungsdienst.pdf Abschnitt 2.1.1 benutzt werden, empfohlen und getestet sind Ort, Gemeinde, Bundesland und PLZ. |false|
+|bkgSearchPrefixType|nein|String||(Nur bei 'BKG') Typ des Prefixes. Generell können alle Attribute aus https://sg.geodatenzentrum.de/web_public/gdz/dokumentation/deu/geokodierungsdienst.pdf Abschnitt 2.1.1 benutzt werden, empfohlen und getestet sind ort, gemeinde, bundesland und plz. Muss kleingeschrieben werden. |false|
 
 **Beispiel für BKG**
 

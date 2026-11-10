@@ -3831,7 +3831,7 @@ Routing-tool geosearch options.
 |searchField|no|String||The path to the field to be searched for when using Elastic Search.|false|
 |sortField|no|String||The path to the field that specifies the sorting of the results in ascending order when using Elastic Search.|false|
 |bkgSearchPrefix|no|String||('BKG' only) Prefix for BKG-search to limit suggestions and search results. |false|
-|bkgSearchPrefixType|no|String||('BKG' only) Type of bkgSearchPrefix. Generally all attributes listed in https://sg.geodatenzentrum.de/web_public/gdz/dokumentation/deu/geokodierungsdienst.pdf Section 2.1.1 can be used, recommended and tested are Ort, Gemeinde, Bundesland and PLZ. |false|
+|bkgSearchPrefixType|no|String||('BKG' only) Type of bkgSearchPrefix. Generally all attributes listed in https://sg.geodatenzentrum.de/web_public/gdz/dokumentation/deu/geokodierungsdienst.pdf Section 2.1.1 can be used, recommended and tested are ort, gemeinde, bundesland and plz. Case-sensitive, lower case needed. |false|
 
 **Example for BKG**
 
