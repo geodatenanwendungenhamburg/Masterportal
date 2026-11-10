@@ -20,13 +20,13 @@ function getDates (dataOfStatistics) {
  * @param {Object} columns The column names.
  * @param {String} columns.titleColumn The name of the column which shows the statistic names.
  * @param {String} columns.groupColumn The name of the item property which holds the region.
- * @returns {Object[]} The items of the region.
+ * @returns {Object[]} The items of the region, each with the region as id to highlight the rows of the region.
  */
 function getRegionItems (region, statistics, dates, {titleColumn, groupColumn}) {
     return statistics.map(([name, data]) => {
         const values = Object.fromEntries(dates.map(date => [date, isNumber(data[region]?.[date]) ? data[region][date] : "-"]));
 
-        return {[groupColumn]: region, [titleColumn]: name, ...values};
+        return {id: region, [groupColumn]: region, [titleColumn]: name, ...values};
     });
 }
 

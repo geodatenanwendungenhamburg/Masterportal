@@ -293,8 +293,21 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
             const selectedRow = wrapper.findAll("tr").find(row => row.text().includes("selected row")),
                 ordinaryRow = wrapper.findAll("tr").find(row => row.text().includes("ordinary row"));
 
-            expect(selectedRow.classes()).to.include("selected");
-            expect(ordinaryRow.classes()).not.to.include("selected");
+            expect(selectedRow.classes()).to.include("selected-table-row");
+            expect(ordinaryRow.classes()).not.to.include("selected-table-row");
+        });
+        it("should mark the rows as selectable only if clickableRows is set", async () => {
+            const data = {
+                headers: [{name: "foo", index: 0}],
+                items: [{id: "row-1", foo: "first row"}]
+            };
+
+            wrapper = createWrapper({data});
+            await wrapper.vm.$nextTick();
+            expect(wrapper.findAll("tr").find(row => row.text().includes("first row")).classes()).not.to.include("selectable");
+
+            await wrapper.setProps({clickableRows: true});
+            expect(wrapper.findAll("tr").find(row => row.text().includes("first row")).classes()).to.include("selectable");
         });
     });
     describe("column visibility", () => {
@@ -1579,6 +1592,47 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                 });
             });
 
+            describe("selected group", () => {
+                const idData = {
+                    headers: groupedData.headers,
+                    items: groupedData.items.map(item => ({id: item.group, ...item}))
+                };
+
+                it("should mark the group header as selected if a row of the group is selected", async () => {
+                    wrapper = createGroupedWrapper({data: idData, selectedRowIds: ["Stormarn"]});
+                    await wrapper.vm.$nextTick();
+
+                    expect(wrapper.findAll("tr.group-header-row.selected-table-row").map(row => row.text())).to.deep.equal(["Stormarn"]);
+                });
+                it("should not mark a group header without selected rows", async () => {
+                    wrapper = createGroupedWrapper({data: idData});
+                    await wrapper.vm.$nextTick();
+
+                    expect(wrapper.find("tr.group-header-row.selected-table-row").exists()).to.be.false;
+                    expect(wrapper.vm.isGroupSelected(undefined)).to.be.false;
+                    expect(wrapper.vm.isGroupSelected({})).to.be.false;
+                });
+                it("should emit rowSelected with the first row of the clicked group header for clickable rows", async () => {
+                    wrapper = createGroupedWrapper({data: idData, clickableRows: true});
+                    await wrapper.vm.$nextTick();
+                    const header = wrapper.findAll("tr.group-header-row")[1];
+
+                    expect(header.classes()).to.include("selectable");
+                    await header.trigger("click");
+
+                    expect(wrapper.emitted("rowSelected")).to.deep.equal([[idData.items[2]]]);
+                });
+                it("should not emit rowSelected on clicking the group header if rows are not clickable", async () => {
+                    wrapper = createGroupedWrapper({data: idData});
+                    await wrapper.vm.$nextTick();
+
+                    await wrapper.findAll("tr.group-header-row")[1].trigger("click");
+                    wrapper.vm.selectGroup({rows: []});
+
+                    expect(wrapper.emitted("rowSelected")).to.be.undefined;
+                });
+            });
+
             describe("getGroupSortedItems", () => {
                 it("should sort the groups descending and keep the order within a group", () => {
                     wrapper = createGroupedWrapper();
@@ -1671,6 +1725,77 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                 });
             });
         });
+        describe("selectRow", () => {
+            it("should neither emit nor select if rows are not selectable or clickable", () => {
+                wrapper = createWrapper();
+                wrapper.vm.selectRow({foo: "bar"});
+
+                expect(wrapper.emitted("rowSelected")).to.be.undefined;
+                expect(wrapper.vm.selectedRow).to.equal("");
+            });
+            it("should select the row and emit rowSelected in the select mode row", () => {
+                const row = {foo: "bar"};
+
+                wrapper = createWrapper({selectMode: "row", runSelectRowOnMount: false});
+                wrapper.vm.selectRow(row);
+
+                expect(wrapper.emitted("rowSelected")).to.deep.equal([[row]]);
+                expect(wrapper.vm.selectedRow).to.deep.equal(row);
+            });
+            it("should emit rowSelected without selecting the row for clickable rows in another select mode", () => {
+                const row = {foo: "bar"};
+
+                wrapper = createWrapper({selectMode: "column", clickableRows: true});
+                wrapper.vm.selectRow(row);
+
+                expect(wrapper.emitted("rowSelected")).to.deep.equal([[row]]);
+                expect(wrapper.vm.selectedRow).to.equal("");
+            });
+        });
+
+        describe("scrollToSelectedRow", () => {
+            it("should scroll smoothly to the selected row and center it", () => {
+                const scrollSpy = sinon.spy();
+
+                wrapper = createWrapper();
+                sinon.stub(wrapper.vm.$refs.table, "querySelector").returns({scrollIntoView: scrollSpy});
+                wrapper.vm.scrollToSelectedRow();
+
+                expect(wrapper.vm.$refs.table.querySelector.calledOnceWith("tbody > tr.selected-table-row")).to.be.true;
+                expect(scrollSpy.calledOnceWith({behavior: "smooth", block: "center"})).to.be.true;
+            });
+            it("should not throw if no row is selected", () => {
+                wrapper = createWrapper();
+                sinon.stub(wrapper.vm.$refs.table, "querySelector").returns(null);
+
+                expect(() => wrapper.vm.scrollToSelectedRow()).not.to.throw();
+            });
+            it("should scroll to the selected row when the selected row ids change", async () => {
+                wrapper = createWrapper();
+                await wrapper.vm.$nextTick();
+                const scrollStub = sinon.stub(wrapper.vm, "scrollToSelectedRow");
+
+                await wrapper.setProps({selectedRowIds: ["row-1"]});
+                await wrapper.vm.$nextTick();
+
+                expect(scrollStub.calledOnce).to.be.true;
+            });
+            it("should scroll to the selected row on mount, e.g. for a table opened in a modal", async () => {
+                const scrollSpy = sinon.spy(TableComponent.methods, "scrollToSelectedRow");
+
+                wrapper = createWrapper({
+                    data: {headers: [{name: "foo", index: 0}], items: [{id: "row-1", foo: "first row"}]},
+                    selectedRowIds: ["row-1"]
+                });
+                expect(scrollSpy.notCalled).to.be.true;
+                await wrapper.vm.$nextTick();
+
+                expect(scrollSpy.calledOnce).to.be.true;
+                expect(wrapper.find("tr.selected-table-row").exists()).to.be.true;
+                scrollSpy.restore();
+            });
+        });
+
         describe("getClassForSelectedColumn", () => {
             it("should return an empty string", async () => {
                 wrapper = createWrapper({

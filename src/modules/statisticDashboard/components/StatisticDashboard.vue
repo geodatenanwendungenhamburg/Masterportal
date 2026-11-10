@@ -30,7 +30,7 @@ import {mapActions as mapPiniaActions, mapState, mapWritableState} from "pinia";
 import {markRaw} from "vue";
 import ModalItem from "@shared/modules/modals/components/ModalItem.vue";
 import Overlay from "ol/Overlay.js";
-import {pointerMove} from "ol/events/condition.js";
+import {pointerMove, singleClick} from "ol/events/condition.js";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
 import RelativeStatistics from "../js/relativeStatistics.js";
 import Select from "ol/interaction/Select.js";
@@ -111,6 +111,9 @@ export default {
             fixedColumn: undefined,
             fixedRow: undefined,
             exportTableData: {},
+            clickInteraction: null,
+            highlightRegions: true,
+            highlightedRegion: null,
             hoverInteraction: null,
             showTableModal: false,
             overlay: null,
@@ -210,6 +213,17 @@ export default {
                 return "";
             }
             return this.$t("common:modules.statisticDashboard.tableModalSubtitle", {specific: this.specificOption});
+        },
+
+        /**
+         * Gets the ids of the table rows to highlight, which are the rows of the clicked region.
+         * @returns {String[]} The ids of the highlighted rows, empty if no region is highlighted.
+         */
+        selectedTableRowIds () {
+            if (!this.highlightRegions || typeof this.highlightedRegion !== "string") {
+                return [];
+            }
+            return [this.highlightedRegion];
         },
         /**
          * Gets the names of the selected statistics.
@@ -418,6 +432,9 @@ export default {
             if (this.showLimitView) {
                 this.updateLimitedData();
             }
+            if (!this.selectedRegionsValues.includes(this.highlightedRegion)) {
+                this.highlightedRegion = null;
+            }
             this.checkFilterSettings(this.selectedRegionsValues, this.selectedDatesValues, this.selectedReferenceData);
         },
         /**
@@ -615,16 +632,34 @@ export default {
             this.updateFeatureStyle(this.selectedColumn, this.selectedReferenceData);
         },
         /**
-         * Activates or deactivates the hover tooltip on the map.
+         * Hides the hover tooltip if tooltips are switched off.
          * @param {Boolean} value true if tooltips should be shown.
          * @returns {void}
          */
         showMapTooltips (value) {
-            this.hoverInteraction?.setActive(value);
             if (!value) {
                 this.overlay?.setPosition(undefined);
                 this.clearHoverInfo();
             }
+        },
+        /**
+         * Activates or deactivates the highlighting of clicked regions.
+         * @param {Boolean} value true if regions should be highlighted.
+         * @returns {void}
+         */
+        highlightRegions (value) {
+            this.clickInteraction?.setActive(value);
+            if (!value) {
+                this.highlightedRegion = null;
+                this.setMapCursor("");
+            }
+        },
+        /**
+         * Highlights the clicked region on the map.
+         * @returns {void}
+         */
+        highlightedRegion () {
+            this.refreshHighlightOnMap();
         },
         /**
          * Redraws the chart upon change of manual range mode selection.
@@ -670,18 +705,25 @@ export default {
         }
         this.layer = await this.addNewLayerIfNotExists({layerName: "statistic-dashboard"});
         this.addHoverInteraction();
+        this.addClickInteraction();
         if (isLevelAlreadySelected) {
             this.initializeData(this.selectedLevel);
         }
     },
     deactivated () {
         document.getElementById("mp-menu-secondaryMenu").style.width = this.sideMenuWidth;
+        this.highlightedRegion = null;
+        this.refreshHighlightOnMap();
         this.removeHoverInteraction();
+        this.removeClickInteraction();
     },
     activated () {
         document.getElementById("mp-menu-secondaryMenu").style.width = "47vw";
         if (this.layer && !this.hoverInteraction) {
             this.addHoverInteraction();
+        }
+        if (this.layer && !this.clickInteraction) {
+            this.addClickInteraction();
         }
     },
     mounted () {
@@ -704,10 +746,11 @@ export default {
     },
     beforeUnmount () {
         this.removeHoverInteraction();
+        this.removeClickInteraction();
         this.abortController.abort();
     },
     methods: {
-        ...mapActions("Maps", ["addNewLayerIfNotExists"]),
+        ...mapActions("Maps", ["addInteraction", "addNewLayerIfNotExists", "removeInteraction", "zoomToExtent"]),
         ...mapPiniaActions(useMenuStore, ["changeCurrentComponent"]),
         thousandsSeparator,
 
@@ -958,18 +1001,19 @@ export default {
          * @returns {void}
          */
         updateFeatureStyle (date, selectedReferenceData) {
-            const regionNameAttribute = this.getSelectedLevelRegionNameAttributeInDepth(this.selectedLevel?.mappingFilter?.regionNameAttribute).attrName;
+            const regionNameAttribute = this.getSelectedLevelRegionNameAttributeInDepth(this.selectedLevel?.mappingFilter?.regionNameAttribute).attrName,
+                  styleFunction = FeaturesHandler.getStyleFunction(
+                      this.statisticsData?.[this.chosenStatisticName],
+                      this.colorPalette.map(v => [...v, this.opacity]),
+                      date,
+                      regionNameAttribute,
+                      this.stepValues,
+                      selectedReferenceData?.type === "region" ? selectedReferenceData.value : null,
+                      this.colorScheme.referenceRegion,
+                      {showLabels: this.showMapLabels, formatValue: this.formatMapValue}
+                  );
 
-            this.layer.setStyle(FeaturesHandler.getStyleFunction(
-                this.statisticsData?.[this.chosenStatisticName],
-                this.colorPalette.map(v => [...v, this.opacity]),
-                date,
-                regionNameAttribute,
-                this.stepValues,
-                selectedReferenceData?.type === "region" ? selectedReferenceData.value : null,
-                this.colorScheme.referenceRegion,
-                {showLabels: this.showMapLabels, formatValue: this.formatMapValue}
-            ));
+            this.layer.setStyle(this.getStyleFunctionWithHighlight(styleFunction, regionNameAttribute));
 
             this.$nextTick(() => {
                 this.layer?.getSource()?.getFeatures()?.forEach((feature, index) => {
@@ -1272,6 +1316,20 @@ export default {
         },
 
         /**
+         * Gets the column (date title) to show on the map. Keeps the current column if it is one of the given dates, otherwise the first date is used.
+         * @param {String|undefined} column The currently selected column.
+         * @param {String[]} dates The values of the selected dates.
+         * @returns {String|undefined} The column to show, undefined if no date is given.
+         */
+        getSelectedColumnOfDates (column, dates) {
+            const titles = (Array.isArray(dates) ? dates : [])
+                .map(date => this.timeStepsFilter.find(({value}) => value === date)?.title)
+                .filter(title => typeof title === "string");
+
+            return titles.includes(column) ? column : titles[0];
+        },
+
+        /**
          * Prepares and sets the data.
          * @param {String[]} regions - The regions of the statistic wanted.
          * @param {String[]} dates - The dates of the statistic wanted.
@@ -1285,7 +1343,7 @@ export default {
 
             this.handleChartData(this.statisticNameOfChart, regions, dates, this.chartData, differenceMode, this.specificsChartNames);
 
-            this.selectedColumn ||= this.timeStepsFilter.find(v => v.value === dates[0])?.title;
+            this.selectedColumn = this.getSelectedColumnOfDates(this.selectedColumn, dates);
             if (this.selectedStatisticsNames.length && this.classificationMode !== "custom") {
                 this.stepValues = FeaturesHandler.getStepValue(
                     this.statisticForStepValues,
@@ -1327,14 +1385,12 @@ export default {
                 return;
             }
 
-            this.removeHoverInteraction();
-
-            this.overlay = new Overlay({
+            this.overlay = markRaw(new Overlay({
                 element: this.$refs.hoverInfoOverlay,
                 positioning: "bottom-left",
                 stopEvent: false,
                 offset: [10, 10]
-            });
+            }));
 
             map.addOverlay(this.overlay);
 
@@ -1343,17 +1399,18 @@ export default {
                 layers: [this.layer],
                 style: null
             });
-            this.hoverInteraction.setActive(this.showMapTooltips);
 
-            map.addInteraction(this.hoverInteraction);
+            this.addInteraction(this.hoverInteraction);
 
             this.hoverInteraction.on("select", (event) => {
-                if (event.selected.length > 0) {
-                    const feature = event.selected[0],
-                          coordinate = event.mapBrowserEvent.coordinate;
+                const feature = event.selected[0];
 
-                    this.overlay.setPosition(coordinate);
-
+                this.updateMapCursor(feature);
+                if (!this.showMapTooltips) {
+                    return;
+                }
+                if (feature) {
+                    this.overlay.setPosition(event.mapBrowserEvent.coordinate);
                     debouncedUpdateInfo(feature);
                 }
                 else {
@@ -1361,23 +1418,155 @@ export default {
                 }
             });
         },
+        /**
+         * Adds a click interaction to the map to highlight the clicked region on the map and in the table.
+         * @returns {void}
+         */
+        addClickInteraction () {
+            this.clickInteraction = new Select({
+                condition: singleClick,
+                layers: [this.layer],
+                style: null
+            });
+            this.clickInteraction.setActive(this.highlightRegions);
+            this.addInteraction(this.clickInteraction);
+
+            this.clickInteraction.on("select", (event) => {
+                const feature = event.selected[0];
+
+                event.target.getFeatures().clear();
+                this.setHighlightedRegionFromMap(feature);
+            });
+        },
+        /**
+         * Removes the click interaction from the map.
+         * @returns {void}
+         */
+        removeClickInteraction () {
+            this.removeInteraction(this.clickInteraction);
+            this.clickInteraction = null;
+        },
+        /**
+         * Shows a pointer cursor while hovering a region of the statistic layer, if regions can be highlighted.
+         * @param {ol/Feature|undefined} feature The hovered feature or undefined if no region is hovered.
+         * @returns {void}
+         */
+        updateMapCursor (feature) {
+            this.setMapCursor(this.highlightRegions && feature ? "pointer" : "");
+        },
+        /**
+         * Sets the cursor of the 2D map.
+         * @param {String} cursor The css cursor value, an empty string resets it.
+         * @returns {void}
+         */
+        setMapCursor (cursor) {
+            const target = mapCollection.getMap("2D")?.getTargetElement();
+
+            if (target) {
+                target.style.cursor = cursor;
+            }
+        },
+        /**
+         * Toggles the highlighted region: an already highlighted region is reset, otherwise the given region is highlighted.
+         * @param {String|undefined|null} region The clicked region.
+         * @returns {void}
+         */
+        toggleHighlightedRegion (region) {
+            this.highlightedRegion = typeof region === "string" && region !== this.highlightedRegion ? region : null;
+        },
+        /**
+         * Sets the highlighted region from the clicked feature on the map.
+         * @param {ol/Feature|undefined} feature The clicked feature or undefined if nothing was clicked.
+         * @returns {void}
+         */
+        setHighlightedRegionFromMap (feature) {
+            if (!this.highlightRegions) {
+                return;
+            }
+            this.toggleHighlightedRegion(FeaturesHandler.getRegionOfFeature(feature, this.getRegionNameKeys()));
+        },
+        /**
+         * Gets the keys of the region name attribute of the selected level.
+         * @returns {String[]|String|undefined} The region name keys.
+         */
+        getRegionNameKeys () {
+            return this.getSelectedLevelRegionNameAttributeInDepth(this.selectedLevel?.mappingFilter?.regionNameAttribute).attrName;
+        },
+        /**
+         * Sets the highlighted region from the clicked table row and centers the map on it.
+         * @param {Object|null} row The clicked row or null.
+         * @returns {void}
+         */
+        setHighlightedRegionFromTable (row) {
+            if (!this.highlightRegions) {
+                return;
+            }
+            this.toggleHighlightedRegion(row?.id);
+            this.centerMapOnRegion(this.highlightedRegion);
+        },
+        /**
+         * Moves the map with an animation to the feature of the given region without zooming in.
+         * The map only zooms out if the region does not fit into the current view.
+         * @param {String|null} region The region name.
+         * @returns {void}
+         */
+        centerMapOnRegion (region) {
+            const extent = this.getFeatureOfRegion(region)?.getGeometry()?.getExtent();
+
+            if (!extent) {
+                return;
+            }
+            this.zoomToExtent({extent, options: {maxZoom: mapCollection.getMapView("2D").getZoom()}});
+        },
+        /**
+         * Gets the feature of the given region from the statistic layer.
+         * @param {String|null} region The region name.
+         * @returns {ol/Feature|undefined} The feature or undefined if not found.
+         */
+        getFeatureOfRegion (region) {
+            if (typeof region !== "string") {
+                return undefined;
+            }
+            const regionKeys = this.getRegionNameKeys();
+
+            return this.layer?.getSource()?.getFeatures()
+                .find(feat => FeaturesHandler.getRegionOfFeature(feat, regionKeys) === region);
+        },
+        /**
+         * Wraps the given style function, so that the feature of the highlighted region gets an emphasized stroke.
+         * @param {Function} styleFunction The style function of the statistic layer.
+         * @param {String[]|String} regionNameAttribute The keys to the region in the feature.
+         * @returns {Function} The style function including the highlight.
+         */
+        getStyleFunctionWithHighlight (styleFunction, regionNameAttribute) {
+            return (feature, resolution) => {
+                const style = styleFunction(feature, resolution);
+
+                return FeaturesHandler.getRegionOfFeature(feature, regionNameAttribute) === this.highlightedRegion
+                    ? FeaturesHandler.createHighlightStyle(style)
+                    : style;
+            };
+        },
+        /**
+         * Rerenders the statistic layer, so that its style function applies the highlight of the current region.
+         * @returns {void}
+         */
+        refreshHighlightOnMap () {
+            this.layer?.changed();
+        },
 
         /**
          * Removes the hover interaction and the info overlay from the map.
          * @returns {void}
          */
         removeHoverInteraction () {
-            const map = mapCollection.getMap("2D");
-
-            if (!map) {
-                return;
-            }
+            this.setMapCursor("");
             if (this.hoverInteraction) {
-                map.removeInteraction(this.hoverInteraction);
+                this.removeInteraction(this.hoverInteraction);
                 this.hoverInteraction = null;
             }
             if (this.overlay) {
-                map.removeOverlay(this.overlay);
+                this.overlay.getMap()?.removeOverlay(this.overlay);
                 this.overlay = null;
             }
         },
@@ -1887,7 +2076,7 @@ export default {
                             years[year] = "-";
                         }
                     });
-                    items.push({Gebiet: region, ...years});
+                    items.push({id: region, Gebiet: region, ...years});
 
                 });
 
@@ -1930,7 +2119,7 @@ export default {
 
             regions.forEach(region => {
                 years.forEach(year => {
-                    const item = {[firstColumn]: yearsFirst ? `${year} (${region})` : `${region} (${year})`};
+                    const item = {id: region, [firstColumn]: yearsFirst ? `${year} (${region})` : `${region} (${year})`};
 
                     names.forEach(name => {
                         const value = statisticsData[name][region]?.[year];
@@ -2196,6 +2385,7 @@ export default {
             this.abortController.abort();
             this.abortController = new AbortController();
             this.layer?.setStyle(null);
+            this.highlightedRegion = null;
             this.tableData = [];
 
             Object.values(this.currentChart).forEach(({chart}) => {
@@ -2634,9 +2824,12 @@ export default {
                     :max-decimal-places="maxDecimalPlaces"
                     :compact-actions="true"
                     :modal-view-enabled="true"
+                    :selected-row-ids="selectedTableRowIds"
+                    :clickable-rows="highlightRegions"
                     sort-by-numeric-value
                     @set-sorted-rows="setSortedRows"
                     @column-selected="setSelectedColumn"
+                    @row-selected="setHighlightedRegionFromTable"
                     @toggle-modal-view="showTableModal = true"
                 />
                 <ModalItem
@@ -2675,6 +2868,7 @@ export default {
                             :compact-actions="true"
                             :modal-view-enabled="true"
                             :modal-view-opened="true"
+                            :selected-row-ids="selectedTableRowIds"
                             sort-by-numeric-value
                             @set-sorted-rows="setSortedRows"
                             @column-selected="setSelectedColumn"
@@ -2755,6 +2949,7 @@ export default {
             </div>
             <template v-if="showMap">
                 <StatisticDashboardMapSettings
+                    v-model:highlight-regions="highlightRegions"
                     v-model:show-labels="showMapLabels"
                     v-model:show-tooltips="showMapTooltips"
                     class="mb-4"

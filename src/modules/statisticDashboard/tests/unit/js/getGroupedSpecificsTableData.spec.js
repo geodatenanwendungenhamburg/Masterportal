@@ -27,10 +27,10 @@ describe("src/modules/statisticDashboard/js/getGroupedSpecificsTableData.js", ()
         const result = getGroupedSpecificsTableData(dataByStatistic, "Gebiet/Geschlecht", "Gebiet");
 
         expect(result.items).to.deep.equal([
-            {"Gebiet": "Lübeck", "Gebiet/Geschlecht": "Einwohner weiblich", "2019": 110, "2018": 100},
-            {"Gebiet": "Lübeck", "Gebiet/Geschlecht": "Einwohner männlich", "2019": 95, "2018": 90},
-            {"Gebiet": "Stormarn", "Gebiet/Geschlecht": "Einwohner weiblich", "2019": "-", "2018": 200},
-            {"Gebiet": "Stormarn", "Gebiet/Geschlecht": "Einwohner männlich", "2019": 195, "2018": 190}
+            {"id": "Lübeck", "Gebiet": "Lübeck", "Gebiet/Geschlecht": "Einwohner weiblich", "2019": 110, "2018": 100},
+            {"id": "Lübeck", "Gebiet": "Lübeck", "Gebiet/Geschlecht": "Einwohner männlich", "2019": 95, "2018": 90},
+            {"id": "Stormarn", "Gebiet": "Stormarn", "Gebiet/Geschlecht": "Einwohner weiblich", "2019": "-", "2018": 200},
+            {"id": "Stormarn", "Gebiet": "Stormarn", "Gebiet/Geschlecht": "Einwohner männlich", "2019": 195, "2018": 190}
         ]);
     });
 
@@ -41,10 +41,10 @@ describe("src/modules/statisticDashboard/js/getGroupedSpecificsTableData.js", ()
         }, "Gebiet/Geschlecht", "Gebiet");
 
         expect(result.items).to.deep.equal([
-            {"Gebiet": "Lübeck", "Gebiet/Geschlecht": "Einwohner weiblich", "2018": 100},
-            {"Gebiet": "Lübeck", "Gebiet/Geschlecht": "Einwohner männlich", "2018": "-"},
-            {"Gebiet": "Stormarn", "Gebiet/Geschlecht": "Einwohner weiblich", "2018": "-"},
-            {"Gebiet": "Stormarn", "Gebiet/Geschlecht": "Einwohner männlich", "2018": 190}
+            {"id": "Lübeck", "Gebiet": "Lübeck", "Gebiet/Geschlecht": "Einwohner weiblich", "2018": 100},
+            {"id": "Lübeck", "Gebiet": "Lübeck", "Gebiet/Geschlecht": "Einwohner männlich", "2018": "-"},
+            {"id": "Stormarn", "Gebiet": "Stormarn", "Gebiet/Geschlecht": "Einwohner weiblich", "2018": "-"},
+            {"id": "Stormarn", "Gebiet": "Stormarn", "Gebiet/Geschlecht": "Einwohner männlich", "2018": 190}
         ]);
     });
 

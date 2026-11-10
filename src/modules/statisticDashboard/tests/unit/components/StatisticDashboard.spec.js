@@ -1,6 +1,6 @@
 Error.stackTraceLimit = 50;
 import {flushPromises, shallowMount} from "@vue/test-utils";
-import {isReactive} from "vue";
+import {isReactive, toRaw} from "vue";
 import {expect} from "chai";
 import {vi} from "vitest";
 import {initTestPinia} from "@devtools/tests/initTestPinia.js";
@@ -17,6 +17,8 @@ import fetchData from "@modules/statisticDashboard/js/fetchData.js";
 import ChartProcessor from "@modules/statisticDashboard/js/chartProcessor.js";
 import Overlay from "ol/Overlay.js";
 import Select from "ol/interaction/Select.js";
+import Feature from "ol/Feature.js";
+import {Stroke, Style} from "ol/style.js";
 import mapCollection from "@core/maps/js/mapCollection.js";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
 
@@ -39,7 +41,7 @@ function addSecondaryMenuElement () {
 }
 
 describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () => {
-    let store, pinia, dashboardStore, wrapper, getOAFFeatureStreamStub, initializeDataStub;
+    let store, pinia, dashboardStore, wrapper, getOAFFeatureStreamStub, initializeDataStub, mapsActions;
 
     /**
      * Configures the given level as the only level and selects it.
@@ -168,6 +170,13 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             }],
             selectedLevelName: "test"
         });
+        mapsActions = {
+            addInteraction: sinon.spy(),
+            removeInteraction: sinon.spy(),
+            registerListener: sinon.spy(),
+            unregisterListener: sinon.spy(),
+            zoomToExtent: sinon.spy()
+        };
         store = createStore({
             namespaced: true,
             modules: {
@@ -179,10 +188,12 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         })
                     },
                     actions: {
+                        ...mapsActions,
                         addNewLayerIfNotExists: () => {
                             return Promise.resolve({
                                 getSource: () => sourceStub,
-                                setStyle: () => sinon.stub()
+                                setStyle: () => sinon.stub(),
+                                changed: () => undefined
                             });
                         }
                     }
@@ -626,10 +637,10 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         {name: "2020", index: 2}
                     ],
                     items: [
-                        {"Gebiet": "Hamburg", "common:modules.statisticDashboard.regionBySpecific": "Male", "2021": 12, "2020": 10},
-                        {"Gebiet": "Hamburg", "common:modules.statisticDashboard.regionBySpecific": "Female", "2021": 22, "2020": 20},
-                        {"Gebiet": "Bremen", "common:modules.statisticDashboard.regionBySpecific": "Male", "2021": 13, "2020": 11},
-                        {"Gebiet": "Bremen", "common:modules.statisticDashboard.regionBySpecific": "Female", "2021": 23, "2020": 21}
+                        {"id": "Hamburg", "Gebiet": "Hamburg", "common:modules.statisticDashboard.regionBySpecific": "Male", "2021": 12, "2020": 10},
+                        {"id": "Hamburg", "Gebiet": "Hamburg", "common:modules.statisticDashboard.regionBySpecific": "Female", "2021": 22, "2020": 20},
+                        {"id": "Bremen", "Gebiet": "Bremen", "common:modules.statisticDashboard.regionBySpecific": "Male", "2021": 13, "2020": 11},
+                        {"id": "Bremen", "Gebiet": "Bremen", "common:modules.statisticDashboard.regionBySpecific": "Female", "2021": 23, "2020": 21}
                     ]
                 }]);
                 expect(wrapper.vm.specificsTableData).to.equal(wrapper.vm.groupedSpecificsTableData);
@@ -1630,6 +1641,29 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(dashboardStore.selectedReferenceValueTag).to.equal(69010);
             });
         });
+        describe("getSelectedColumnOfDates", () => {
+            const context = {
+                timeStepsFilter: [
+                    {value: "2016-12-31", title: "2016"},
+                    {value: "2017-12-31", title: "2017"}
+                ]
+            };
+
+            it("should keep the selected column if it is one of the dates", () => {
+                expect(StatisticDashboard.methods.getSelectedColumnOfDates.call(context, "2017", ["2016-12-31", "2017-12-31"])).to.equal("2017");
+            });
+            it("should return the first date if the selected column is not one of the dates anymore", () => {
+                expect(StatisticDashboard.methods.getSelectedColumnOfDates.call(context, "2016", ["2017-12-31"])).to.equal("2017");
+            });
+            it("should return the first date if no column is selected", () => {
+                expect(StatisticDashboard.methods.getSelectedColumnOfDates.call(context, undefined, ["2016-12-31", "2017-12-31"])).to.equal("2016");
+            });
+            it("should return undefined for invalid or unknown dates", () => {
+                expect(StatisticDashboard.methods.getSelectedColumnOfDates.call(context, "2016", undefined)).to.be.undefined;
+                expect(StatisticDashboard.methods.getSelectedColumnOfDates.call(context, "2016", [])).to.be.undefined;
+                expect(StatisticDashboard.methods.getSelectedColumnOfDates.call(context, "2016", ["2030-12-31"])).to.be.undefined;
+            });
+        });
         describe("setSelectedColumn", () => {
             it("should call 'getStepValue' with the correct arguments", async () => {
                 dashboardStore.selectedReferenceData = undefined;
@@ -1681,7 +1715,9 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     addOverlay: addOverlaySpy,
                     addInteraction: addInteractionSpy,
                     removeOverlay: sinon.spy(),
-                    removeInteraction: sinon.spy()
+                    removeInteraction: sinon.spy(),
+                    on: sinon.stub(),
+                    getTargetElement: () => document.createElement("div")
                 };
 
             let getMapStub;
@@ -1693,26 +1729,46 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             afterEach(() => {
                 getMapStub.restore();
             });
-            it("should initialize overlay and interaction", () => {
-
+            it("should initialize overlay and interaction", async () => {
                 wrapper = shallowMount(StatisticDashboard, {
                     global: {
                         plugins: [store, pinia]
                     }
                 });
-
+                await flushPromises();
+                mapsActions.addInteraction.resetHistory();
+                addOverlaySpy.resetHistory();
                 wrapper.vm.layer = {};
 
                 wrapper.vm.addHoverInteraction();
 
                 expect(wrapper.vm.overlay).to.be.instanceOf(Overlay);
                 expect(wrapper.vm.hoverInteraction).to.be.instanceOf(Select);
-                expect(addOverlaySpy.calledOnce).to.be.true;
-                expect(addInteractionSpy.calledOnce).to.be.true;
+                expect(addOverlaySpy.calledOnceWith(wrapper.vm.overlay)).to.be.true;
+                expect(mapsActions.addInteraction.calledOnce).to.be.true;
+                expect(toRaw(mapsActions.addInteraction.firstCall.args[1])).to.equal(toRaw(wrapper.vm.hoverInteraction));
             });
-            it("should remove existing overlay and interaction before creating new ones", () => {
-                const removeOverlaySpy = sinon.spy(),
-                    removeInteractionSpy = sinon.spy();
+            it("should not add overlay and interaction if there is no map", async () => {
+                wrapper = shallowMount(StatisticDashboard, {
+                    global: {
+                        plugins: [store, pinia]
+                    }
+                });
+                await flushPromises();
+                mapsActions.addInteraction.resetHistory();
+                getMapStub.returns(undefined);
+                wrapper.vm.overlay = null;
+                wrapper.vm.hoverInteraction = null;
+
+                wrapper.vm.addHoverInteraction();
+
+                expect(wrapper.vm.overlay).to.be.null;
+                expect(wrapper.vm.hoverInteraction).to.be.null;
+                expect(mapsActions.addInteraction.notCalled).to.be.true;
+            });
+            it("should update the cursor and the tooltip on hover", () => {
+                const feature = new Feature(),
+                    updateMapCursorSpy = sinon.spy(StatisticDashboard.methods, "updateMapCursor");
 
                 wrapper = shallowMount(StatisticDashboard, {
                     global: {
@@ -1720,67 +1776,424 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     }
                 });
                 wrapper.vm.layer = {};
-
-                mockMap.removeOverlay = removeOverlaySpy;
-                mockMap.removeInteraction = removeInteractionSpy;
-
                 wrapper.vm.addHoverInteraction();
+                sinon.spy(wrapper.vm.overlay, "setPosition");
 
-                wrapper.vm.overlay = {
-                    setPosition: sinon.spy()
-                };
+                wrapper.vm.hoverInteraction.dispatchEvent({type: "select", selected: [feature], deselected: [], mapBrowserEvent: {coordinate: [1, 2]}});
 
-                wrapper.vm.hoverInteraction = {
-                    on: sinon.spy()
-                };
+                expect(updateMapCursorSpy.calledOnceWith(feature)).to.be.true;
+                expect(wrapper.vm.overlay.setPosition.calledOnceWith([1, 2])).to.be.true;
+                updateMapCursorSpy.restore();
+            });
+            it("should update the cursor but not the tooltip on hover if tooltips are off", async () => {
+                const feature = new Feature(),
+                    updateMapCursorSpy = sinon.spy(StatisticDashboard.methods, "updateMapCursor");
 
+                wrapper = shallowMount(StatisticDashboard, {
+                    global: {
+                        plugins: [store, pinia]
+                    }
+                });
+                wrapper.vm.layer = {};
+                await wrapper.setData({showMapTooltips: false});
                 wrapper.vm.addHoverInteraction();
+                sinon.spy(wrapper.vm.overlay, "setPosition");
 
-                expect(removeOverlaySpy.calledOnce).to.be.true;
-                expect(removeInteractionSpy.calledOnce).to.be.true;
+                wrapper.vm.hoverInteraction.dispatchEvent({type: "select", selected: [feature], deselected: [], mapBrowserEvent: {coordinate: [1, 2]}});
+
+                expect(updateMapCursorSpy.calledOnceWith(feature)).to.be.true;
+                expect(wrapper.vm.overlay.setPosition.notCalled).to.be.true;
+                updateMapCursorSpy.restore();
+            });
+        });
+        describe("addClickInteraction", () => {
+            beforeEach(async () => {
+                wrapper = createWrapper();
+                await flushPromises();
+                wrapper.vm.layer = {getSource: () => ({getFeatures: () => []}), changed: sinon.spy()};
+                mapsActions.addInteraction.resetHistory();
+                mapsActions.registerListener.resetHistory();
+            });
+            it("should add an active click interaction to the map", () => {
+                wrapper.vm.addClickInteraction();
+
+                expect(wrapper.vm.clickInteraction).to.be.instanceOf(Select);
+                expect(wrapper.vm.clickInteraction.getActive()).to.be.true;
+                expect(mapsActions.addInteraction.calledOnce).to.be.true;
+                expect(mapsActions.addInteraction.firstCall.args[1]).to.equal(wrapper.vm.clickInteraction);
+            });
+            it("should clear the selection of the interaction before setting the clicked region", () => {
+                setLevel({mappingFilter: {regionNameAttribute: {attrName: ["bezirk"]}}});
+                const feature = new Feature({bezirk: "Altona"}),
+                    setRegionSpy = sinon.spy(wrapper.vm, "setHighlightedRegionFromMap");
+
+                wrapper.vm.addClickInteraction();
+                wrapper.vm.clickInteraction.getFeatures().push(feature);
+                wrapper.vm.clickInteraction.dispatchEvent({type: "select", selected: [feature], deselected: []});
+
+                expect(setRegionSpy.calledOnceWith(feature)).to.be.true;
+                expect(wrapper.vm.highlightedRegion).to.equal("Altona");
+                expect(wrapper.vm.clickInteraction.getFeatures().getLength()).to.equal(0);
+            });
+            it("should add an inactive click interaction if highlighting is off", async () => {
+                await wrapper.setData({highlightRegions: false});
+
+                wrapper.vm.addClickInteraction();
+
+                expect(wrapper.vm.clickInteraction.getActive()).to.be.false;
+            });
+        });
+        describe("removeClickInteraction", () => {
+            beforeEach(async () => {
+                wrapper = createWrapper();
+                await flushPromises();
+                mapsActions.removeInteraction.resetHistory();
+            });
+            it("should remove the click interaction from the map", () => {
+                const clickInteraction = {};
+
+                wrapper.vm.clickInteraction = clickInteraction;
+                wrapper.vm.removeClickInteraction();
+
+                expect(mapsActions.removeInteraction.calledOnce).to.be.true;
+                expect(toRaw(mapsActions.removeInteraction.firstCall.args[1])).to.equal(clickInteraction);
+                expect(wrapper.vm.clickInteraction).to.be.null;
+            });
+            it("should keep the click interaction null if there is none", () => {
+                wrapper.vm.clickInteraction = null;
+                wrapper.vm.removeClickInteraction();
+
+                expect(wrapper.vm.clickInteraction).to.be.null;
+            });
+        });
+        describe("highlightRegions watcher", () => {
+            it("should deactivate the click interaction and reset the region if highlighting is switched off", async () => {
+                wrapper = createWrapper();
+                await flushPromises();
+                wrapper.vm.layer = {getSource: () => ({getFeatures: () => []}), changed: sinon.spy()};
+                wrapper.vm.clickInteraction = {setActive: sinon.spy()};
+                await wrapper.setData({highlightedRegion: "Altona"});
+                await wrapper.setData({highlightRegions: false});
+
+                expect(wrapper.vm.clickInteraction.setActive.calledOnceWith(false)).to.be.true;
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+            });
+            it("should activate the click interaction if highlighting is switched on", async () => {
+                const component = createWrapper();
+
+                wrapper = component;
+                await flushPromises();
+                await component.setData({highlightRegions: false});
+                component.vm.clickInteraction = {setActive: sinon.spy()};
+                await component.setData({highlightRegions: true});
+
+                expect(component.vm.clickInteraction.setActive.calledOnceWith(true)).to.be.true;
+            });
+        });
+        describe("selectedTableRowIds", () => {
+            it("should return an empty array if no region is highlighted or highlighting is off", async () => {
+                wrapper = createWrapper();
+                expect(wrapper.vm.selectedTableRowIds).to.deep.equal([]);
+
+                await wrapper.setData({highlightRegions: false, highlightedRegion: "Altona"});
+                expect(wrapper.vm.selectedTableRowIds).to.deep.equal([]);
+            });
+            it("should return the highlighted region as id of the selected row", async () => {
+                wrapper = createWrapper();
+                wrapper.vm.layer = {getSource: () => ({getFeatures: () => []}), changed: sinon.spy()};
+                await wrapper.setData({highlightedRegion: "Altona"});
+
+                expect(wrapper.vm.selectedTableRowIds).to.deep.equal(["Altona"]);
+            });
+        });
+        describe("setHighlightedRegionFromMap", () => {
+            beforeEach(async () => {
+                setLevel({mappingFilter: {regionNameAttribute: {attrName: ["bezirk"]}}});
+                wrapper = createWrapper();
+                await flushPromises();
+                wrapper.vm.layer = {getSource: () => ({getFeatures: () => []}), changed: sinon.spy()};
+            });
+            it("should set the region of the clicked feature", () => {
+                wrapper.vm.setHighlightedRegionFromMap(new Feature({bezirk: "Altona"}));
+                expect(wrapper.vm.highlightedRegion).to.equal("Altona");
+            });
+            it("should reset the region if no feature was clicked", () => {
+                wrapper.vm.highlightedRegion = "Altona";
+                wrapper.vm.setHighlightedRegionFromMap(undefined);
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+
+                wrapper.vm.setHighlightedRegionFromMap(null);
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+            });
+            it("should not set the region if highlighting is off", async () => {
+                await wrapper.setData({highlightRegions: false});
+                wrapper.vm.setHighlightedRegionFromMap(new Feature({bezirk: "Altona"}));
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+            });
+            it("should reset the region if the highlighted region is clicked again", () => {
+                wrapper.vm.setHighlightedRegionFromMap(new Feature({bezirk: "Altona"}));
+                wrapper.vm.setHighlightedRegionFromMap(new Feature({bezirk: "Altona"}));
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+            });
+        });
+        describe("toggleHighlightedRegion", () => {
+            beforeEach(() => {
+                wrapper = createWrapper();
+                wrapper.vm.layer = {getSource: () => ({getFeatures: () => []}), changed: sinon.spy()};
+            });
+            it("should highlight a new region and reset it on the second call", () => {
+                wrapper.vm.toggleHighlightedRegion("Altona");
+                expect(wrapper.vm.highlightedRegion).to.equal("Altona");
+
+                wrapper.vm.toggleHighlightedRegion("Eimsbüttel");
+                expect(wrapper.vm.highlightedRegion).to.equal("Eimsbüttel");
+
+                wrapper.vm.toggleHighlightedRegion("Eimsbüttel");
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+            });
+            it("should reset the region for invalid values", () => {
+                [undefined, null, 1, {}, []].forEach(value => {
+                    wrapper.vm.highlightedRegion = "Altona";
+                    wrapper.vm.toggleHighlightedRegion(value);
+                    expect(wrapper.vm.highlightedRegion).to.be.null;
+                });
+            });
+        });
+        describe("updateMapCursor", () => {
+            let getMapStub, target;
+
+            beforeEach(() => {
+                target = document.createElement("div");
+                getMapStub = sinon.stub(mapCollection, "getMap").returns({addOverlay: sinon.spy(), addInteraction: sinon.spy(), removeOverlay: sinon.spy(), removeInteraction: sinon.spy(), on: sinon.stub(), getTargetElement: () => target});
+                wrapper = createWrapper();
+                wrapper.vm.layer = {};
+            });
+            afterEach(() => {
+                getMapStub.restore();
+            });
+            it("should set a pointer cursor over a region and reset it outside", () => {
+                wrapper.vm.updateMapCursor(new Feature());
+                expect(target.style.cursor).to.equal("pointer");
+
+                wrapper.vm.updateMapCursor(undefined);
+                expect(target.style.cursor).to.equal("");
+            });
+            it("should not set a pointer cursor if highlighting is off", async () => {
+                await wrapper.setData({highlightRegions: false});
+                wrapper.vm.updateMapCursor(new Feature());
+
+                expect(target.style.cursor).to.equal("");
+            });
+        });
+        describe("selectedRegionsValues watcher", () => {
+            it("should reset the highlighted region if it is no longer selected", async () => {
+                wrapper = createWrapper();
+                wrapper.vm.layer = {getSource: () => ({getFeatures: () => []}), changed: sinon.spy()};
+                sinon.stub(wrapper.vm, "checkFilterSettings");
+                dashboardStore.selectedRegions = [{title: "Altona", value: "Altona"}];
+                await wrapper.setData({highlightedRegion: "Altona"});
+
+                dashboardStore.selectedRegions = [{title: "Altona", value: "Altona"}, {title: "Harburg", value: "Harburg"}];
+                await wrapper.vm.$nextTick();
+                expect(wrapper.vm.highlightedRegion).to.equal("Altona");
+
+                dashboardStore.selectedRegions = [{title: "Harburg", value: "Harburg"}];
+                await wrapper.vm.$nextTick();
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+            });
+        });
+        describe("setHighlightedRegionFromTable", () => {
+            let centerStub;
+
+            beforeEach(() => {
+                wrapper = createWrapper();
+                wrapper.vm.layer = {getSource: () => ({getFeatures: () => []}), changed: sinon.spy()};
+                centerStub = sinon.stub(wrapper.vm, "centerMapOnRegion");
+            });
+            it("should reset the region for invalid rows", () => {
+                wrapper.vm.highlightedRegion = "Altona";
+                wrapper.vm.setHighlightedRegionFromTable(null);
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+
+                wrapper.vm.setHighlightedRegionFromTable({});
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+
+                wrapper.vm.setHighlightedRegionFromTable(undefined);
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+            });
+            it("should set the region from the row and center the map on it", () => {
+                wrapper.vm.setHighlightedRegionFromTable({id: "Altona"});
+                expect(wrapper.vm.highlightedRegion).to.equal("Altona");
+                expect(centerStub.calledOnceWith("Altona")).to.be.true;
+            });
+            it("should reset the region if the highlighted row is clicked again", () => {
+                wrapper.vm.setHighlightedRegionFromTable({id: "Altona"});
+                wrapper.vm.setHighlightedRegionFromTable({id: "Altona"});
+
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+            });
+            it("should neither set the region nor center the map if highlighting is off", async () => {
+                await wrapper.setData({highlightRegions: false});
+                wrapper.vm.setHighlightedRegionFromTable({id: "Altona"});
+                expect(wrapper.vm.highlightedRegion).to.be.null;
+                expect(centerStub.notCalled).to.be.true;
+            });
+        });
+        describe("centerMapOnRegion", () => {
+            let getMapViewStub;
+
+            beforeEach(async () => {
+                getMapViewStub = sinon.stub(mapCollection, "getMapView").returns({getZoom: () => 7});
+                wrapper = createWrapper();
+                await flushPromises();
+                mapsActions.zoomToExtent.resetHistory();
+            });
+            afterEach(() => {
+                getMapViewStub.restore();
+            });
+            it("should zoom to the extent of the region without zooming in", () => {
+                sinon.stub(wrapper.vm, "getFeatureOfRegion").returns({getGeometry: () => ({getExtent: () => [0, 0, 10, 20]})});
+                wrapper.vm.centerMapOnRegion("Altona");
+
+                expect(mapsActions.zoomToExtent.calledOnce).to.be.true;
+                expect(mapsActions.zoomToExtent.firstCall.args[1]).to.deep.equal({extent: [0, 0, 10, 20], options: {maxZoom: 7}});
+            });
+            it("should not zoom if the region has no feature", () => {
+                sinon.stub(wrapper.vm, "getFeatureOfRegion").returns(undefined);
+                wrapper.vm.centerMapOnRegion("Bergedorf");
+                wrapper.vm.centerMapOnRegion(null);
+
+                expect(mapsActions.zoomToExtent.notCalled).to.be.true;
+            });
+        });
+        describe("getFeatureOfRegion", () => {
+            let altona;
+
+            beforeEach(async () => {
+                setLevel({mappingFilter: {regionNameAttribute: {attrName: ["bezirk"]}}});
+                altona = new Feature({bezirk: "Altona"});
+                wrapper = createWrapper();
+                await flushPromises();
+                wrapper.vm.layer = {getSource: () => ({getFeatures: () => [altona]})};
+            });
+            it("should return the feature of the region", () => {
+                expect(wrapper.vm.getFeatureOfRegion("Altona")).to.equal(altona);
+            });
+            it("should return undefined for an unknown or invalid region", () => {
+                expect(wrapper.vm.getFeatureOfRegion("Bergedorf")).to.be.undefined;
+                expect(wrapper.vm.getFeatureOfRegion(null)).to.be.undefined;
+                expect(wrapper.vm.getFeatureOfRegion(undefined)).to.be.undefined;
+                expect(wrapper.vm.getFeatureOfRegion("")).to.be.undefined;
+            });
+        });
+        describe("getStyleFunctionWithHighlight", () => {
+            const style = new Style({stroke: new Stroke({color: "red", width: 1})});
+
+            beforeEach(() => {
+                wrapper = createWrapper();
+                wrapper.vm.layer = {getSource: () => ({getFeatures: () => []}), changed: sinon.spy()};
+            });
+            it("should return the highlight style only for the feature of the highlighted region", async () => {
+                const styleFunction = wrapper.vm.getStyleFunctionWithHighlight(() => style, ["bezirk"]);
+
+                await wrapper.setData({highlightedRegion: "Altona"});
+
+                expect(styleFunction(new Feature({bezirk: "Altona"})).getStroke().getWidth()).to.equal(4);
+                expect(styleFunction(new Feature({bezirk: "Eimsbüttel"}))).to.equal(style);
+            });
+            it("should return the original style if no region is highlighted", () => {
+                const styleFunction = wrapper.vm.getStyleFunctionWithHighlight(() => style, ["bezirk"]);
+
+                expect(styleFunction(new Feature({bezirk: "Altona"}))).to.equal(style);
+                expect(styleFunction(new Feature({}))).to.equal(style);
+            });
+            it("should pass the resolution and keep features without style hidden", async () => {
+                const baseStyleFunction = sinon.stub().returns(null),
+                    styleFunction = wrapper.vm.getStyleFunctionWithHighlight(baseStyleFunction, ["bezirk"]);
+
+                await wrapper.setData({highlightedRegion: "Altona"});
+
+                expect(styleFunction(new Feature({bezirk: "Altona"}), 10)).to.be.null;
+                expect(baseStyleFunction.firstCall.args[1]).to.equal(10);
+            });
+        });
+        describe("refreshHighlightOnMap", () => {
+            it("should rerender the statistic layer", async () => {
+                wrapper = createWrapper();
+                await flushPromises();
+                wrapper.vm.layer = {changed: sinon.spy()};
+                wrapper.vm.refreshHighlightOnMap();
+
+                expect(wrapper.vm.layer.changed.calledOnce).to.be.true;
+            });
+            it("should not throw if there is no layer", () => {
+                wrapper = createWrapper();
+                wrapper.vm.layer = undefined;
+
+                expect(() => wrapper.vm.refreshHighlightOnMap()).not.to.throw();
+            });
+            it("should be called if the highlighted region changes", async () => {
+                wrapper = createWrapper();
+                await flushPromises();
+                wrapper.vm.layer = {changed: sinon.spy()};
+                await wrapper.setData({highlightedRegion: "Altona"});
+
+                expect(wrapper.vm.layer.changed.calledOnce).to.be.true;
             });
         });
         describe("removeHoverInteraction", () => {
             let getMapStub;
 
+            beforeEach(async () => {
+                getMapStub = sinon.stub(mapCollection, "getMap").returns(undefined);
+                wrapper = createWrapper();
+                await flushPromises();
+                mapsActions.removeInteraction.resetHistory();
+            });
             afterEach(() => {
                 getMapStub.restore();
             });
 
-            it("should remove the overlay and the interaction from the map", () => {
-                const mockMap = {addOverlay: sinon.spy(), addInteraction: sinon.spy(), removeOverlay: sinon.spy(), removeInteraction: sinon.spy()},
-                    overlay = {},
+            it("should remove the overlay from its map and the interaction via the store", () => {
+                const overlayMap = {removeOverlay: sinon.spy()},
+                    overlay = {getMap: () => overlayMap},
                     hoverInteraction = {};
 
-                getMapStub = sinon.stub(mapCollection, "getMap").returns(mockMap);
-                wrapper = createWrapper();
                 wrapper.vm.overlay = overlay;
                 wrapper.vm.hoverInteraction = hoverInteraction;
 
                 wrapper.vm.removeHoverInteraction();
 
-                expect(mockMap.removeOverlay.calledOnceWith(overlay)).to.be.true;
-                expect(mockMap.removeInteraction.calledOnceWith(hoverInteraction)).to.be.true;
+                expect(overlayMap.removeOverlay.calledOnce).to.be.true;
+                expect(toRaw(overlayMap.removeOverlay.firstCall.args[0])).to.equal(overlay);
+                expect(mapsActions.removeInteraction.calledOnce).to.be.true;
+                expect(toRaw(mapsActions.removeInteraction.firstCall.args[1])).to.equal(hoverInteraction);
                 expect(wrapper.vm.overlay).to.be.null;
                 expect(wrapper.vm.hoverInteraction).to.be.null;
             });
-            it("should do nothing if there is no map or nothing to remove", () => {
-                const mockMap = {addOverlay: sinon.spy(), addInteraction: sinon.spy(), removeOverlay: sinon.spy(), removeInteraction: sinon.spy()};
+            it("should reset the overlay if it is not added to a map", () => {
+                wrapper.vm.overlay = {getMap: () => null};
 
-                getMapStub = sinon.stub(mapCollection, "getMap").returns(undefined);
-                wrapper = createWrapper();
-                wrapper.vm.overlay = {};
+                expect(() => wrapper.vm.removeHoverInteraction()).not.to.throw();
+                expect(wrapper.vm.overlay).to.be.null;
+            });
+            it("should reset the map cursor", () => {
+                const target = document.createElement("div");
+
+                target.style.cursor = "pointer";
+                getMapStub.returns({getTargetElement: () => target});
+
                 wrapper.vm.removeHoverInteraction();
 
-                expect(wrapper.vm.overlay).to.deep.equal({});
-
-                getMapStub.returns(mockMap);
+                expect(target.style.cursor).to.equal("");
+            });
+            it("should do nothing if there is nothing to remove", () => {
                 wrapper.vm.overlay = null;
                 wrapper.vm.hoverInteraction = null;
+
                 wrapper.vm.removeHoverInteraction();
 
-                expect(mockMap.removeOverlay.notCalled).to.be.true;
-                expect(mockMap.removeInteraction.notCalled).to.be.true;
+                expect(mapsActions.removeInteraction.notCalled).to.be.true;
             });
         });
         describe("getChartDataOutOfDifference", () => {
@@ -1851,7 +2264,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         items: [{
                             "1890": "12",
                             "1990": "112",
-                            "Gebiet": "Hamburg"
+                            "Gebiet": "Hamburg",
+                            "id": "Hamburg"
                         }]
                     }],
                     result = wrapper.vm.getTableData(preparedData, "Bevölkerung weiblich");
@@ -1911,8 +2325,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         {name: "Male", index: 2}
                     ],
                     items: [
-                        {[area()]: "Hamburg (2018)", Female: "12", Male: "10"},
-                        {[area()]: "Stormarn (2018)", Female: "22", Male: "20"}
+                        {id: "Hamburg", [area()]: "Hamburg (2018)", Female: "12", Male: "10"},
+                        {id: "Stormarn", [area()]: "Stormarn (2018)", Female: "22", Male: "20"}
                     ]
                 }]);
             });
@@ -1930,8 +2344,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         {name: "Male", index: 2}
                     ],
                     items: [
-                        {[year()]: "2018 (Hamburg)", Female: "12", Male: "10"},
-                        {[year()]: "2019 (Hamburg)", Female: "13", Male: "11"}
+                        {id: "Hamburg", [year()]: "2018 (Hamburg)", Female: "12", Male: "10"},
+                        {id: "Hamburg", [year()]: "2019 (Hamburg)", Female: "13", Male: "11"}
                     ]
                 }]);
             });
@@ -1939,10 +2353,10 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper = createWrapper();
 
                 expect(wrapper.vm.getSpecificsTableData(preparedData, ["Female", "Male"])[0].items).to.deep.equal([
-                    {[area()]: "Hamburg (2018)", Female: "12", Male: "10"},
-                    {[area()]: "Hamburg (2019)", Female: "13", Male: "11"},
-                    {[area()]: "Stormarn (2018)", Female: "22", Male: "20"},
-                    {[area()]: "Stormarn (2019)", Female: "23", Male: "-"}
+                    {id: "Hamburg", [area()]: "Hamburg (2018)", Female: "12", Male: "10"},
+                    {id: "Hamburg", [area()]: "Hamburg (2019)", Female: "13", Male: "11"},
+                    {id: "Stormarn", [area()]: "Stormarn (2018)", Female: "22", Male: "20"},
+                    {id: "Stormarn", [area()]: "Stormarn (2019)", Female: "23", Male: "-"}
                 ]);
             });
             it("should keep the order of the given specifics", () => {

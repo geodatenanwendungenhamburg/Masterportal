@@ -51,7 +51,8 @@ import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
  * @vue-prop {Boolean} runSelectOnHover - if set to true, tableComponent emits rowOnHover event on hover over row, only if selectMode is "row".
  * @vue-prop {Object} sorting - can be used to set the sorting of the table externally (e.g. {columnName: street, order: asc}). [order can be origin, desc or asc]
  * @vue-prop {Boolean} manualSorting - if set to true, the sorting of the table is handled externally. Setting this to true requires the sorting prop to be set and the update:sorting event to be handled externally.
- * @vue-prop {Array} selectedRowIds - array of data item ids; rows that match the item.id are styled as selected.
+ * @vue-prop {Array} selectedRowIds - array of data item ids; rows that match the item.id are styled as selected. The table scrolls smoothly to the selected row when the ids change.
+ * @vue-prop {Boolean} clickableRows - if set to true, the rows show a pointer cursor and emit rowSelected on click, independent of selectMode.
  * @vue-prop {String} groupBy - optional name of an item property whose value groups the rows. Each group is rendered with its own group header row, the first column is used as row header, sorting is done by group and the total is calculated per value of the first column.
  * @vue-prop {Boolean} modalViewEnabled - if set to true, a button is displayed that emits toggleModalView to open or close the table in a modal.
  * @vue-prop {Boolean} modalViewOpened - if set to true, the modal view button is displayed as close button, e.g. for the table shown inside the modal.
@@ -228,6 +229,11 @@ export default {
             required: false,
             default: () => []
         },
+        clickableRows: {
+            type: Boolean,
+            required: false,
+            default: false
+        },
         groupBy: {
             type: String,
             required: false,
@@ -362,6 +368,10 @@ export default {
             deep: true
         },
 
+        selectedRowIds () {
+            this.$nextTick(() => this.scrollToSelectedRow());
+        },
+
         draggableHeader: {
             handler (val) {
                 this.visibleHeadersIndices = [];
@@ -490,6 +500,7 @@ export default {
         }
 
         this.setFixedReferenceColumnPosition();
+        this.$nextTick(() => this.scrollToSelectedRow());
     },
     unmounted () {
         if (this.fullViewActivated) {
@@ -613,6 +624,28 @@ export default {
             });
 
             return [...groups.values()];
+        },
+        /**
+         * Checks if the given group contains a row selected by selectedRowIds.
+         * @param {Object} group - The group with its rows.
+         * @returns {Boolean} true if a row of the group is selected.
+         */
+        isGroupSelected (group) {
+            return this.selectedRowIds.length > 0 && Array.isArray(group?.rows)
+                && group.rows.some(({item}) => this.selectedRowIds.includes(item?.id));
+        },
+        /**
+         * Selects the group by its first row, if the rows are clickable.
+         * @param {Object} group - The group with its rows.
+         * @returns {void}
+         */
+        selectGroup (group) {
+            const firstItem = group?.rows?.[0]?.item;
+
+            if (!this.clickableRows || !firstItem) {
+                return;
+            }
+            this.selectRow(firstItem);
         },
         /**
          * Checks if the sort icon is shown for the column with the given index. Grouped tables are only sortable by the first column, which sorts the groups.
@@ -971,12 +1004,15 @@ export default {
          * @returns {void}
          */
         selectRow (row) {
-            if (this.selectMode !== "row") {
+            if (this.selectMode !== "row" && !this.clickableRows) {
                 return;
             }
-            this.selectedRow = this.processedRow(row);
+            const processedRow = this.processedRow(row);
 
-            this.$emit("rowSelected", this.selectedRow);
+            if (this.selectMode === "row") {
+                this.selectedRow = processedRow;
+            }
+            this.$emit("rowSelected", processedRow);
         },
         selectOnHover (row) {
             if (!this.runSelectOnHover) {
@@ -984,6 +1020,13 @@ export default {
             }
             this.selectedRow = this.processedRow(row);
             this.$emit("rowOnHover", this.selectedRow);
+        },
+        /**
+         * Scrolls smoothly to the selected row, so that it is centered in the view.
+         * @returns {void}
+         */
+        scrollToSelectedRow () {
+            this.$refs.table?.querySelector("tbody > tr.selected-table-row")?.scrollIntoView?.({behavior: "smooth", block: "center"});
         },
         /**
          * Selects the column.
@@ -1469,6 +1512,7 @@ export default {
         :class="tableClass"
     >
         <table
+            ref="table"
             class="table table-sm table-hover rounded-pill"
             :class="[dynamicColumnTable && !filterable ? 'dynamic-column-table' : '']"
         >
@@ -1571,6 +1615,8 @@ export default {
                 <tr
                     v-if="isGrouped"
                     class="group-header-row"
+                    :class="[clickableRows ? 'selectable' : '', isGroupSelected(group) ? 'selected-table-row' : '']"
+                    @click="selectGroup(group)"
                 >
                     <th
                         scope="rowgroup"
@@ -1584,7 +1630,7 @@ export default {
                 <tr
                     v-for="{item, idx} in group.rows"
                     :key="idx"
-                    :class="[selectMode === 'row' ? 'selectable' : '', selectedRow === processedRow(item) || selectedRowIds.includes(item.id) ? 'selected' : '']"
+                    :class="[selectMode === 'row' || clickableRows ? 'selectable' : '', selectedRow === processedRow(item) || selectedRowIds.includes(item.id) ? 'selected-table-row' : '']"
                     @click="selectRow(item)"
                     @mouseenter="selectOnHover(item)"
                     @focus="selectOnHover(item)"
@@ -1712,7 +1758,7 @@ export default {
                 <tr
                     v-for="(row, idx) in fixedBottomData.items"
                     :key="'fixed-'+idx"
-                    :class="[selectMode === 'row' ? 'selectable' : '', selectedRow === processedRow(row) ? 'selected' : '', 'fixed']"
+                    :class="[selectMode === 'row' ? 'selectable' : '', selectedRow === processedRow(row) ? 'selected-table-row' : '', 'fixed']"
                 >
                     <td
                         v-for="(entry, columnIdx) in row"
@@ -1963,13 +2009,23 @@ table {
     }
 }
 
-.selected {
+.selected,
+.selected-table-row {
     background-color: $primary;
     border-bottom: 1px solid $light_grey_hover;
 
     td {
         background-color: $primary !important;
     }
+}
+
+tbody > tr > td {
+    transition: background-color 0.4s ease-in-out;
+}
+
+tr.selectable > td,
+tr.selectable > th {
+    cursor: pointer;
 }
 
 .total-button {

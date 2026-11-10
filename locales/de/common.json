@@ -1452,6 +1452,7 @@
         "additionalInformation": "Zusätzliche Karteninformationen",
         "numberOfClasses": "Anzahl der Klassen: {{count}}",
         "showTooltips": "Tooltips auf der Karte anzeigen",
+        "highlightRegions": "Gebiete in Karte und Tabelle per Klick hervorheben",
         "showLabels": "Gebietsnamen, Jahr und Wert anzeigen",
         "editClassification": "Klasseneinteilung bearbeiten",
         "edit": "Bearbeiten",

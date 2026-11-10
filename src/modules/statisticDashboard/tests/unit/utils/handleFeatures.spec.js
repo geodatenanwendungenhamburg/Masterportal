@@ -1,7 +1,7 @@
 import {expect} from "chai";
 import FeatureHandler from "@modules/statisticDashboard/js/handleFeatures.js";
 import Feature from "ol/Feature.js";
-import {Text} from "ol/style.js";
+import {Fill, Stroke, Style, Text} from "ol/style.js";
 
 describe("src/modules/statisticDashboard/utils/handleFeatures.js", () => {
     beforeAll(() => {
@@ -350,6 +350,62 @@ describe("src/modules/statisticDashboard/utils/handleFeatures.js", () => {
                 expect(label.getBackgroundStroke().getColor()).to.equal("#cccccc");
                 expect(label.getBackgroundStroke().getWidth()).to.equal(1);
             });
+        });
+    });
+
+    describe("getRegionOfFeature", () => {
+        it("should return undefined if no feature is given", () => {
+            expect(FeatureHandler.getRegionOfFeature(undefined, ["region"])).to.be.undefined;
+            expect(FeatureHandler.getRegionOfFeature(null, ["region"])).to.be.undefined;
+            expect(FeatureHandler.getRegionOfFeature({}, ["region"])).to.be.undefined;
+        });
+        it("should return undefined for an object with a get function which is no feature", () => {
+            expect(FeatureHandler.getRegionOfFeature({get: () => "Altona"}, "region")).to.be.undefined;
+        });
+        it("should return undefined if no key matches", () => {
+            const feature = new Feature({region: "Altona"});
+
+            expect(FeatureHandler.getRegionOfFeature(feature, [])).to.be.undefined;
+            expect(FeatureHandler.getRegionOfFeature(feature, ["district"])).to.be.undefined;
+            expect(FeatureHandler.getRegionOfFeature(feature, undefined)).to.be.undefined;
+        });
+        it("should return the region of the first key with a value", () => {
+            const feature = new Feature({district: "Altona", region: "Hamburg"});
+
+            expect(FeatureHandler.getRegionOfFeature(feature, ["missing", "district", "region"])).to.equal("Altona");
+        });
+        it("should return the region of a single key given as string", () => {
+            const feature = new Feature({district: "Altona", region: "Hamburg"});
+
+            expect(FeatureHandler.getRegionOfFeature(feature, "region")).to.equal("Hamburg");
+            expect(FeatureHandler.getRegionOfFeature(feature, "missing")).to.be.undefined;
+        });
+    });
+
+    describe("createHighlightStyle", () => {
+        it("should return null if no style is given", () => {
+            expect(FeatureHandler.createHighlightStyle(undefined)).to.be.null;
+            expect(FeatureHandler.createHighlightStyle(null)).to.be.null;
+            expect(FeatureHandler.createHighlightStyle({})).to.be.null;
+        });
+        it("should return a clone with emphasized stroke and keep the fill", () => {
+            const style = new Style({
+                    fill: new Fill({color: [1, 2, 3, 1]}),
+                    stroke: new Stroke({color: [166, 166, 166, 1], width: 1})
+                }),
+                highlightStyle = FeatureHandler.createHighlightStyle(style);
+
+            expect(highlightStyle).to.not.equal(style);
+            expect(highlightStyle.getFill().getColor()).to.deep.equal([1, 2, 3, 1]);
+            expect(highlightStyle.getStroke().getWidth()).to.equal(4);
+            expect(highlightStyle.getZIndex()).to.equal(1);
+            expect(style.getStroke().getWidth()).to.equal(1);
+            expect(highlightStyle.getStroke().getColor()).to.deep.equal([0, 48, 99, 1]);
+        });
+        it("should use the given stroke color", () => {
+            const highlightStyle = FeatureHandler.createHighlightStyle(new Style({stroke: new Stroke({color: [166, 166, 166, 1], width: 1})}), [255, 0, 0, 1]);
+
+            expect(highlightStyle.getStroke().getColor()).to.deep.equal([255, 0, 0, 1]);
         });
     });
 

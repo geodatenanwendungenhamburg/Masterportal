@@ -14,6 +14,7 @@
 - Issue \#1666: Routing: Added optional config-parameters to geographically limit bkg-search, including documentation in config.json.md.
 - Issue \#1670: Added the optional config parameter "isVisibleInMenu" to hide a module’s menu entry without disabling the module.
 - ButtonGroup: Added an optional 'label' property to the component.
+- TableComponent: Added the optional property `clickableRows`, which shows a pointer cursor on the rows and emits `rowSelected` on clicking a row independent of the select mode. The table scrolls smoothly to the row selected by `selectedRowIds`. In grouped tables, the group header of a selected row is marked as well and clicking it selects the first row of the group.
 - Statistic Dashboard:
     - Statistics can now be displayed in table based on configured attributes (e.g., gender, age).
     - The table can be enlarged in a modal showing the statistic and the chosen specific as heading.
@@ -23,8 +24,9 @@
     - The info icon in the statistic carousel opens the metadata of the chosen statistic's layer.
     - The charts now allow for manually scaling the value axis.
     - The colors of the bars in difference mode are configured with the new parameter `colorScheme.differenceCharts`. Portals using the difference mode have to set this parameter.
-- KI-Improvements: Added `.copilotignore` and `.vscode/copilot-excludes.jsonc` for improved AI ignore handling.
     - If multiple years and areas are selected, the table shows statistics based on configured attributes (e.g. gender) grouped by area with one row per attribute value and a total per attribute value.
+    - Clicking a region on the map highlights it and the corresponding table row. Clicking a table row highlights the region and moves the map smoothly to it without zooming in; the map only zooms out if the region does not fit into the view. Clicking the highlighted region or row again removes the highlight. It can be switched on and off in the additional map information.
+- KI-Improvements: Added `.copilotignore` and `.vscode/copilot-excludes.jsonc` for improved AI ignore handling.
 - TableComponent: Added the optional property `groupBy` to group the rows by an item property. Each group gets a header row, the first column is used as row header, sorting is done by group and the total is calculated per value of the first column.
 
 ### Changed
@@ -60,6 +62,7 @@
 ### Removed
 
 ### Fixed
+- Statistic Dashboard: The map stays colored after removing the year shown on the map from the time period; the first selected year is shown instead.
 - ModalItem: The close button is positioned in the upper right corner again.
 - Issue \#1667: Respect map rotation when displaying user moving direction.
 - Issue \#1672: Correct `fitCapabilitiesExtent` matching of WFS feature type names and namespaces and exact WMS names, including comma-separated layer lists and unnamed parent layers.

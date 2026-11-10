@@ -1447,6 +1447,7 @@
         "additionalInformation": "Additional map information",
         "numberOfClasses": "Number of classes: {{count}}",
         "showTooltips": "Show tooltips on map",
+        "highlightRegions": "Highlight regions in map and table on click",
         "showLabels": "Show region names, year and value",
         "editClassification": "Edit classification",
         "edit": "Edit",

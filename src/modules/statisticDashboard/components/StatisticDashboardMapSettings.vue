@@ -22,9 +22,17 @@ export default {
             type: Boolean,
             required: false,
             default: true
+        },
+        /**
+         * Whether hovered regions are highlighted on the map and in the table.
+         */
+        highlightRegions: {
+            type: Boolean,
+            required: false,
+            default: true
         }
     },
-    emits: ["update:showLabels", "update:showTooltips"]
+    emits: ["update:highlightRegions", "update:showLabels", "update:showTooltips"]
 };
 </script>
 
@@ -48,6 +56,14 @@ export default {
             :aria="$t('common:modules.statisticDashboard.legend.showTooltips')"
             :model-value="showTooltips"
             @update:model-value="$emit('update:showTooltips', $event)"
+        />
+        <SwitchInput
+            id="map-settings-highlight"
+            class="mb-2 ml-3"
+            label="common:modules.statisticDashboard.legend.highlightRegions"
+            :aria="$t('common:modules.statisticDashboard.legend.highlightRegions')"
+            :model-value="highlightRegions"
+            @update:model-value="$emit('update:highlightRegions', $event)"
         />
     </div>
 </template>

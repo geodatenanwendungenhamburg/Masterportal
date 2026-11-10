@@ -1,5 +1,6 @@
 import {Fill, Stroke, Style, Text} from "ol/style.js";
 import {convertColor} from "@shared/js/utils/convertColor.js";
+import Feature from "ol/Feature.js";
 import isObject from "@shared/js/utils/isObject.js";
 import isNumber from "@shared/js/utils/isNumber.js";
 import quantile from "@shared/js/utils/quantile.js";
@@ -30,6 +31,42 @@ function createStyle (color) {
         fill: new Fill({color}),
         stroke: new Stroke({color: [166, 166, 166, 1], width: 1})
     });
+}
+
+/**
+ * Gets the region name of a feature by the first region key with a value.
+ * @param {ol/Feature} feature - The feature.
+ * @param {String[]|String} regionKeys - The keys to the region in the feature.
+ * @returns {String|undefined} The region name or undefined if not found.
+ */
+function getRegionOfFeature (feature, regionKeys) {
+    if (!(feature instanceof Feature)) {
+        return undefined;
+    }
+    if (typeof regionKeys === "string") {
+        return feature.get(regionKeys);
+    }
+    if (!Array.isArray(regionKeys)) {
+        return undefined;
+    }
+    return feature.get(regionKeys.find(key => typeof key === "string" && feature.get(key)));
+}
+
+/**
+ * Creates a highlight style based on the given style, keeping fill and label but emphasizing the stroke.
+ * @param {ol/style/Style} style - The base style.
+ * @param {Number[]} [strokeColor=[0, 48, 99, 1]] - The rgba color of the emphasized stroke.
+ * @returns {ol/style/Style|null} The highlight style or null if no base style is given.
+ */
+function createHighlightStyle (style, strokeColor = [0, 48, 99, 1]) {
+    if (!(style instanceof Style)) {
+        return null;
+    }
+    const highlightStyle = style.clone();
+
+    highlightStyle.setStroke(new Stroke({color: strokeColor, width: 4}));
+    highlightStyle.setZIndex(1);
+    return highlightStyle;
 }
 
 /**
@@ -74,7 +111,7 @@ function getStyleFunction (statisticData, colorScheme, date, regionKeys, stepVal
         styleCache = {};
 
     return function (feature) {
-        const region = feature.get(regionKeys.find(key => feature.get(key))),
+        const region = getRegionOfFeature(feature, regionKeys),
             value = statisticData?.[region]?.[date],
             index = stepValues.findLastIndex(e => value >= e),
             color = colorScheme[index] || [255, 255, 255, 0.9],
@@ -318,6 +355,7 @@ function getLegendValue (val, decimalPlaces = 2, withoutValue = false) {
 }
 
 export default {
+    createHighlightStyle,
     createLabel,
     filterFeaturesByKeyValue,
     getStyleFunction,
@@ -325,5 +363,6 @@ export default {
     getStatisticValuesByDate,
     getStepValue,
     getLegendValue,
+    getRegionOfFeature,
     prepareLegendForPolygon
 };
