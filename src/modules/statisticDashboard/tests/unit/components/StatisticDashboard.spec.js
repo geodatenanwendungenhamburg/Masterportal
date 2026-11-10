@@ -2160,14 +2160,14 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.prepareSpecificsChart(preparedData, "vertical");
 
                 expect(createGroupedBarChartStub.calledOnce).to.be.true;
-                expect(createGroupedBarChartStub.firstCall.args[6]).to.deep.equal({valueDisplay: "relative"});
+                expect(createGroupedBarChartStub.firstCall.args[7]).to.deep.equal({valueDisplay: "relative"});
             });
             it("prepareSpecificsChart should pass absolute as value display by default", () => {
                 const createGroupedBarChartStub = sinon.stub(ChartProcessor, "createGroupedBarChart").returns({});
 
                 wrapper.vm.prepareSpecificsChart(preparedData, "vertical");
 
-                expect(createGroupedBarChartStub.firstCall.args[6]).to.deep.equal({valueDisplay: "absolute"});
+                expect(createGroupedBarChartStub.firstCall.args[7]).to.deep.equal({valueDisplay: "absolute"});
             });
             it("prepareSpecificsChart should pass the value display to the line chart for several dates", () => {
                 const createLineChartStub = sinon.stub(ChartProcessor, "createLineChart").returns({});
@@ -2178,6 +2178,12 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(createLineChartStub.calledOnce).to.be.true;
                 expect(createLineChartStub.firstCall.args[6]).to.deep.equal({valueDisplay: "relative"});
+            });
+            it("prepareSpecificsChart should set the statistic name of chart", async () => {
+                await wrapper.setData({specificOption: "gender"});
+                await wrapper.vm.prepareSpecificsChart(preparedData, "vertical", "title");
+
+                expect(wrapper.vm.statisticNameOfChart).to.deep.equal(["Population"]);
             });
         });
         describe("prepareChartData", () => {
@@ -2870,9 +2876,9 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
         });
         describe("generateDownloadName", () => {
-            it("should return a donwload name", () => {
+            it("should return a donwload name", async () => {
                 wrapper = createWrapper();
-                wrapper.vm.setChosenStatisticName("statName");
+                await wrapper.vm.setChosenStatisticName("statName");
 
                 const date = dayjs().format("YYYY-MM-DD");
 

@@ -117,7 +117,9 @@ export default {
             manualValueRange: false,
             valueRangeMinimum: 0,
             valueRangeMaximum: 100,
-            selectedSpecificRegion: null
+            selectedSpecificRegion: null,
+            statisticNameOfChart: [],
+            specificsChartName: ""
         };
     },
     computed: {
@@ -219,13 +221,6 @@ export default {
          */
         showMap () {
             return this.chartTableToggle === "map";
-        },
-        /**
-         * Returns the statisticName of chart.
-         * @returns {String[]} the statistic name.
-         */
-        statisticNameOfChart () {
-            return typeof this.chosenStatisticName === "string" && this.chosenStatisticName !== "" ? [this.chosenStatisticName] : this.selectedStatisticsNames;
         },
 
         /**
@@ -435,6 +430,7 @@ export default {
          */
         chosenStatisticName (statisticName) {
             this.specificOption = this.defaultSpecificOption;
+            this.statisticNameOfChart = [statisticName];
             this.$nextTick(() => {
                 this.chosenTableData = this.getTableData(this.statisticsData, statisticName);
                 if (!this.statisticsData) {
@@ -675,6 +671,7 @@ export default {
             this.setNumberOfClasses(this.maxNumberOfClasses);
         }
         this.checkFilterSettings(this.selectedRegionsValues, this.selectedDatesValues, this.selectedReferenceData);
+        this.statisticNameOfChart = typeof this.chosenStatisticName === "string" && this.chosenStatisticName !== "" ? [this.chosenStatisticName] : this.selectedStatisticsNames;
     },
     beforeUnmount () {
         this.removeHoverInteraction();
@@ -732,8 +729,22 @@ export default {
          * @returns {string} The filename.
          */
         generateDownloadName () {
-            const title = this.statisticNameOfChart[0],
-                  date = dayjs().format("YYYY-MM-DD");
+            const date = dayjs().format("YYYY-MM-DD");
+            let title = this.statisticNameOfChart[0];
+
+            if (this.specificsChartNames.length && this.specificsChartName) {
+                title = this.specificsChartName;
+            }
+
+            if (isObject(this.selectedReferenceData)) {
+                if (this.selectedReferenceData.type === "region") {
+                    title += ChartProcessor.getDifferenceModeText(this.selectedReferenceData.value);
+                }
+                else if (this.selectedReferenceData.type === "date") {
+                    title += ChartProcessor.getDifferenceModeText(this.selectedReferenceData.value.title);
+
+                }
+            }
 
             return `${title}-${date}.png`;
         },
@@ -1471,7 +1482,7 @@ export default {
             else if (regions.length >= 1 && preparedData?.[filteredStatistics[0]]) {
                 if (this.isLineChart) {
                     this.$nextTick(() => {
-                        this.prepareChartData(filteredStatistics[0], preparedData[filteredStatistics[0]], undefined, "line", differenceMode);
+                        this.prepareChartData(filteredStatistics[0], preparedData[filteredStatistics[0]], undefined, "line", undefined, differenceMode);
                     });
                     return;
                 }
@@ -1543,24 +1554,34 @@ export default {
             this.diagramType = type;
             this.currentChart[uniqueTopic] = markRaw({});
             if (type === "line") {
+                let name = topic;
+
+                if (typeof differenceMode === "string") {
+                    const differenceValue = differenceMode === "region" ? this.selectedReferenceData?.value : this.selectedReferenceData?.value?.title;
+
+                    name += ChartProcessor.getDifferenceModeText(differenceValue);
+                }
+
                 if (this.lineLimit !== null && preparedData && Object.keys(preparedData)?.length > this.lineLimit) {
                     if (!this.showLimitView) {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(topic, this.limitingDataForChart(preparedData, 3), canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, this.limitingDataForChart(preparedData, 3), canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
                     }
                     else {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(topic, this.getNewLimitedData(this.selectedFilteredRegions, preparedData), canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, this.getNewLimitedData(this.selectedFilteredRegions, preparedData), canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
                     }
 
                 }
                 else {
                     this.showLimitView = false;
-                    this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(topic, preparedData, canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
+                    this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, preparedData, canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
                 }
             }
             else if (type === "bar") {
                 if (this.barLimit !== null && preparedData && Object.keys(preparedData)?.length > this.barLimit) {
                     if (typeof differenceMode === "string") {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, false, renderSimple, this.differenceChartColors, plugins);
+                        const differenceValue = differenceMode === "region" ? this.selectedReferenceData?.value : this.selectedReferenceData?.value?.title;
+
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceValue, false, renderSimple, this.differenceChartColors, plugins);
                     }
                     else {
                         this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, this.numberOfColouredBars, renderSimple, ["#DCE2F3", "#d3d3d3"], plugins);
@@ -1569,7 +1590,9 @@ export default {
                 else {
                     this.showLimitView = false;
                     if (typeof differenceMode === "string") {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceMode, false, renderSimple, this.differenceChartColors, plugins);
+                        const differenceValue = differenceMode === "region" ? this.selectedReferenceData?.value : this.selectedReferenceData?.value?.title;
+
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceValue, false, renderSimple, this.differenceChartColors, plugins);
                     }
                     else {
                         this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceMode, false, renderSimple, undefined, plugins);
@@ -1595,7 +1618,23 @@ export default {
         prepareSpecificsChart (dataByStatistic, direction, title = this.chosenStatisticName) {
             const chartContainer = this.$refs.chartContainer,
                   canvas = document.createElement("canvas"),
-                  asLine = this.isLineChart;
+                  asLine = this.isLineChart,
+                  name = title !== this.chosenStatisticName ? this.chosenStatisticName + " (nach " + this.specificOption + ") - " + title : this.chosenStatisticName + " (nach " + this.specificOption + ")";
+
+            let differenceValue = false,
+                lineName = name;
+
+            if (isObject(this.selectedReferenceData)) {
+                if (this.selectedReferenceData?.type === "region") {
+                    differenceValue = this.selectedReferenceData?.value;
+                }
+                else if (this.selectedReferenceData?.type === "date") {
+                    differenceValue = this.selectedReferenceData?.value?.title;
+
+                }
+
+                lineName += ChartProcessor.getDifferenceModeText(differenceValue);
+            }
 
             if (!chartContainer || !dataByStatistic) {
                 return;
@@ -1614,9 +1653,11 @@ export default {
 
             this.currentChart[title] = markRaw({
                 chart: asLine
-                    ? ChartProcessor.createLineChart(this.chosenStatisticName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts, false, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay}, undefined, true)
-                    : ChartProcessor.createGroupedBarChart(this.chosenStatisticName, dataByStatistic, direction, canvas, this.colorScheme.lineCharts, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay})
+                    ? ChartProcessor.createLineChart(lineName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts, false, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay}, undefined, true)
+                    : ChartProcessor.createGroupedBarChart(name, dataByStatistic, direction, canvas, this.colorScheme.lineCharts, differenceValue, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay})
             });
+
+            this.specificsChartName = name;
         },
 
         /**

@@ -146,21 +146,21 @@ describe("src/modules/statisticDashboard/utils/chartProcessor.js", () => {
             };
 
         it("should show percent on the y axis of vertical grouped bars for relative values", () => {
-            const {config} = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors, [], {valueDisplay: "relative"});
+            const {config} = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors, false, [], {valueDisplay: "relative"});
 
             expect(config.options.scales.y.ticks.callback).to.be.a("function");
             expect(config.options.scales.x.ticks.callback).to.be.undefined;
             expect(config.options.plugins.tooltip.callbacks.label).to.be.a("function");
         });
         it("should show percent on the x axis of horizontal grouped bars for relative values", () => {
-            const {config} = chartProcessor.createGroupedBarChart("Population", data, "horizontal", canvas, colors, [], {valueDisplay: "relative"});
+            const {config} = chartProcessor.createGroupedBarChart("Population", data, "horizontal", canvas, colors, false, [], {valueDisplay: "relative"});
 
             expect(config.options.scales.x.ticks.callback).to.be.a("function");
             expect(config.options.scales.y.ticks.callback).to.be.undefined;
         });
         it("should not show percent in grouped bars for absolute values or without options", () => {
-            const absolute = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors, [], {valueDisplay: "absolute"}),
-                withoutOptions = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors);
+            const absolute = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors, false, [], {valueDisplay: "absolute"}),
+                withoutOptions = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors, false, []);
 
             expect(absolute.config.options.scales.y.ticks.callback).to.be.undefined;
             expect(absolute.config.options.plugins.tooltip).to.deep.equal({});
@@ -175,7 +175,7 @@ describe("src/modules/statisticDashboard/utils/chartProcessor.js", () => {
         });
         it("should not show percent in the line chart for absolute values or without options", () => {
             const absolute = chartProcessor.createLineChart("Population", {Hamburg: {1990: 6, 1991: 7}}, canvas, colors, false, [], {valueDisplay: "absolute"}),
-                withoutOptions = chartProcessor.createLineChart("Population", {Hamburg: {1990: 6, 1991: 7}}, canvas, colors);
+                withoutOptions = chartProcessor.createLineChart("Population", {Hamburg: {1990: 6, 1991: 7}}, canvas, colors, false, []);
 
             expect(absolute.config.options.scales.y.ticks.callback).to.be.undefined;
             expect(withoutOptions.config.options.scales.y.ticks.callback).to.be.undefined;
@@ -279,6 +279,17 @@ describe("src/modules/statisticDashboard/utils/chartProcessor.js", () => {
                 expected = "2001";
 
             expect(chartProcessor.getYearFromPreparedData(param)).to.be.deep.equal(expected);
+        });
+    });
+    describe("getDifferenceModeText", () => {
+        it("should return an empty String if no object is given", () => {
+            expect(chartProcessor.getDifferenceModeText(null)).to.be.equal("");
+            expect(chartProcessor.getDifferenceModeText(undefined)).to.be.equal("");
+            expect(chartProcessor.getDifferenceModeText(false)).to.be.equal("");
+        });
+        it("should return the correct difference mode text", () => {
+            expect(chartProcessor.getDifferenceModeText("2021")).to.be.equal(" - Differenz zu 2021");
+            expect(chartProcessor.getDifferenceModeText("region")).to.be.equal(" - Differenz zu region");
         });
     });
     describe("getBarChartColors", () => {

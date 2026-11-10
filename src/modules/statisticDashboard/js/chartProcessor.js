@@ -136,17 +136,17 @@ function createLineChart (topic, preparedData, canvas, colors, renderSimple = fa
  * @param {Object} preparedData The prepared data.
  * @param {String} direction The direction to render the bar.
  * @param {HTMLElement} canvas The canvas to render the chart on.
- * @param {String|Boolean} differenceMode - Indicates the difference mode('date' or 'region') ohterwise false.
+ * @param {String|Boolean} differenceValue - Indicates the difference value, ohterwise false.
  * @param {Number|Boolean} numberOfColouredBars - indicates how many bars should be colored ohterwise false.
  * @param {Boolean} [renderSimple=false] -  true if should be rendered as simple chart.
  * @param {Object[]} [color = ["#d3d3d3"]] -  The color to render the bar.
  * @param {Plugin[]} [plugins=[]] Plugins scoped to this chart.
  * @returns {Chart} The chart.
  */
-function createBarChart (topic, preparedData, direction, canvas, differenceMode, numberOfColouredBars, renderSimple = false, color = ["#d3d3d3"], plugins = []) {
+function createBarChart (topic, preparedData, direction, canvas, differenceValue, numberOfColouredBars, renderSimple = false, color = ["#d3d3d3"], plugins = []) {
     const chart = canvas,
         dataValues = parsePreparedDataToBarChartFormat(preparedData),
-        dataColors = getBarChartColors(dataValues, color, differenceMode, numberOfColouredBars),
+        dataColors = getBarChartColors(dataValues, color, differenceValue, numberOfColouredBars),
         barChartConfig = {
             type: "bar",
             plugins,
@@ -176,7 +176,7 @@ function createBarChart (topic, preparedData, direction, canvas, differenceMode,
                     },
                     title: {
                         display: true,
-                        text: renderSimple ? splitTextByWordAndChunkSize(topic + " " + getYearFromPreparedData(preparedData), 30) : topic + " " + getYearFromPreparedData(preparedData),
+                        text: renderSimple ? splitTextByWordAndChunkSize(topic + " " + getYearFromPreparedData(preparedData), 30) + getDifferenceModeText(differenceValue) : topic + " " + getYearFromPreparedData(preparedData) + getDifferenceModeText(differenceValue),
                         font: {
                             size: !renderSimple ? 16 : 12,
                             family: "MasterPortalFont Bold",
@@ -234,12 +234,13 @@ function createBarChart (topic, preparedData, direction, canvas, differenceMode,
  * @param {String} direction The direction to render the bars.
  * @param {HTMLElement} canvas The canvas to render the chart on.
  * @param {Object[]} [colors] The colors of the datasets.
+ * @param {String|Boolean} differenceValue - Indicates the difference value, ohterwise false.
  * @param {Plugin[]} [plugins=[]] Plugins scoped to this chart.
  * @param {Object} [options={}] Additional options.
  * @param {String} [options.valueDisplay] "absolute" or "relative", relative values are shown with a percent sign.
  * @returns {Chart} The chart.
  */
-function createGroupedBarChart (topic, dataByStatistic, direction, canvas, colors, plugins = [], options = {}) {
+function createGroupedBarChart (topic, dataByStatistic, direction, canvas, colors, differenceValue = false, plugins = [], options = {}) {
     const allColors = colors !== undefined ? colors : Object.values(getCssColorMap()),
         valueAxis = direction === "horizontal" ? "x" : "y",
         {ticks, tooltip} = getValueDisplayOptions(options.valueDisplay, valueAxis),
@@ -276,7 +277,7 @@ function createGroupedBarChart (topic, dataByStatistic, direction, canvas, color
                 },
                 title: {
                     display: true,
-                    text: topic + " " + year,
+                    text: topic + " " + year + getDifferenceModeText(differenceValue),
                     font: {
                         size: 16,
                         family: "MasterPortalFont Bold",
@@ -379,6 +380,19 @@ function parsePreparedDataToBarChartFormat (preparedData) {
         dataValues.push(Object.values(data)[0]);
     });
     return dataValues;
+}
+
+/**
+ * Returns the difference mode text based on the difference value.
+ * @param {String|Boolean} differenceValue - The difference value, otherwise false.
+ * @returns {String} The difference mode text.
+ */
+function getDifferenceModeText (differenceValue) {
+    if (!differenceValue) {
+        return "";
+    }
+
+    return " - Differenz zu " + differenceValue;
 }
 /**
  * Parses the already prepared data to the bar chart format and returns it.
@@ -540,6 +554,7 @@ export default {
     removeTooltips,
     parsePreparedDataToLineChartFormat,
     parsePreparedDataToBarChartFormat,
+    getDifferenceModeText,
     getYearFromPreparedData,
     getBarChartColors,
     splitTextByWordAndChunkSize,
