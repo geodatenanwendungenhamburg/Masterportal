@@ -146,20 +146,20 @@ describe("src/modules/statisticDashboard/utils/chartProcessor.js", () => {
             };
 
         it("should show percent on the y axis of vertical grouped bars for relative values", () => {
-            const {config} = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors, {valueDisplay: "relative"});
+            const {config} = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors, [], {valueDisplay: "relative"});
 
             expect(config.options.scales.y.ticks.callback).to.be.a("function");
             expect(config.options.scales.x.ticks.callback).to.be.undefined;
             expect(config.options.plugins.tooltip.callbacks.label).to.be.a("function");
         });
         it("should show percent on the x axis of horizontal grouped bars for relative values", () => {
-            const {config} = chartProcessor.createGroupedBarChart("Population", data, "horizontal", canvas, colors, {valueDisplay: "relative"});
+            const {config} = chartProcessor.createGroupedBarChart("Population", data, "horizontal", canvas, colors, [], {valueDisplay: "relative"});
 
             expect(config.options.scales.x.ticks.callback).to.be.a("function");
             expect(config.options.scales.y.ticks.callback).to.be.undefined;
         });
         it("should not show percent in grouped bars for absolute values or without options", () => {
-            const absolute = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors, {valueDisplay: "absolute"}),
+            const absolute = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors, [], {valueDisplay: "absolute"}),
                 withoutOptions = chartProcessor.createGroupedBarChart("Population", data, "vertical", canvas, colors);
 
             expect(absolute.config.options.scales.y.ticks.callback).to.be.undefined;

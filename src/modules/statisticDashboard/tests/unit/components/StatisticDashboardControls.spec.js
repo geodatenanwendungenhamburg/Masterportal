@@ -340,6 +340,27 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             setSelectedStatistics();
             expect(wrapper.vm.showStatisticnameInChart).to.be.true;
         });
+        describe("displayedValueDisplay", () => {
+            it("should identify a relative total statistic", () => {
+                const result = StatisticDashboardControls.computed.displayedValueDisplay.call({
+                    specificOption: "total",
+                    currentStatistic: {key: "pop_m_prozent_aller"},
+                    valueDisplay: "absolute"
+                });
+
+                expect(result).to.equal("relative");
+            });
+
+            it("should identify an absolute total statistic", () => {
+                const result = StatisticDashboardControls.computed.displayedValueDisplay.call({
+                    specificOption: "total",
+                    currentStatistic: {key: "pop_m"},
+                    valueDisplay: "relative"
+                });
+
+                expect(result).to.equal("absolute");
+            });
+        });
     });
 
     describe("hasRelativeData", () => {

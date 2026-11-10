@@ -637,6 +637,11 @@ export default {
          * @returns {void}
          */
         redrawChart () {
+            if (this.selectedSpecificRegion && !this.showGrid && this.isSpecificsRegionGrid) {
+                this.openSpecificRegionChart(this.selectedSpecificRegion);
+                return;
+            }
+
             this.handleChartData(
                 this.statisticNameOfChart,
                 this.selectedRegionsValues,
@@ -1337,6 +1342,8 @@ export default {
         handleChartData (filteredStatistics, regions, dates, preparedData, differenceMode, specificsChartNames) {
             const directionBarChart = this.getChartDirection(regions, differenceMode);
 
+            this.manualValueRange = false;
+
             if (filteredStatistics.length > 1) {
                 this.prepareGridCharts(filteredStatistics, preparedData, directionBarChart, differenceMode, this.isLineChart);
             }
@@ -1501,8 +1508,8 @@ export default {
 
             this.currentChart[title] = markRaw({
                 chart: asLine
-                    ? ChartProcessor.createLineChart(this.chosenStatisticName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts, false, [], {valueDisplay: this.valueDisplay}, undefined, true)
-                    : ChartProcessor.createGroupedBarChart(this.chosenStatisticName, dataByStatistic, direction, canvas, this.colorScheme.lineCharts, {valueDisplay: this.valueDisplay})
+                    ? ChartProcessor.createLineChart(this.chosenStatisticName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts, false, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay}, undefined, true)
+                    : ChartProcessor.createGroupedBarChart(this.chosenStatisticName, dataByStatistic, direction, canvas, this.colorScheme.lineCharts, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay})
             });
         },
 
@@ -2325,6 +2332,8 @@ export default {
             if (!Object.keys(regionData).length) {
                 return;
             }
+
+            this.manualValueRange = false;
 
             Object.entries(this.currentChart).forEach(([key, chartEntry]) => {
                 if (key.startsWith("specifics-region-")) {

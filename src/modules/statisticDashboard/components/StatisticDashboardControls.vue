@@ -89,6 +89,23 @@ export default {
         ]),
 
         /**
+         * Gets the displayed value mode from the statistic or specifics selection.
+         * @returns {"absolute"|"relative"} The absolute or relative display mode.
+         */
+        displayedValueDisplay () {
+            if (this.specificOption === "total") {
+                const statisticKey = this.currentStatistic?.key;
+
+                return typeof statisticKey === "string" &&
+                    RelativeStatistics.isRelativeStatisticKey(statisticKey)
+                    ? "relative"
+                    : "absolute";
+            }
+
+            return this.valueDisplay;
+        },
+
+        /**
          * Checks if the specific options are shown, which needs at least one active specifics tag besides the total option.
          * @returns {Boolean} true if there is more than the total option to choose from, false otherwise.
          */
@@ -279,7 +296,7 @@ export default {
                     {{ $t(isSpecificsRegionGrid ? 'common:modules.statisticDashboard.backToAllRegions' : 'common:modules.statisticDashboard.backToOverview') }}
                 </span>
             </div>
-            <div class="dropdown">
+            <div class="dropdown ms-auto">
                 <button
                     id="chart-settings-button"
                     class="btn btn-primary btn-sm rounded px-3 py-2 dropdown-toggle"
@@ -363,7 +380,10 @@ export default {
                         {{ $t('common:modules.statisticDashboard.chartSettings.valueAxis.invalidRange') }}
                     </div>
                     <hr>
-                    <fieldset>
+                    <fieldset
+                        :disabled="specificOption === 'total'"
+                        :class="{'opacity-50': specificOption === 'total'}"
+                    >
                         <legend class="fs-6 fw-bold">
                             {{ $t("common:modules.statisticDashboard.chartSettings.valueDisplay.title") }}
                         </legend>
@@ -379,7 +399,7 @@ export default {
                                 type="radio"
                                 name="chart-value-display"
                                 :value="option.value"
-                                :checked="valueDisplay === option.value"
+                                :checked="displayedValueDisplay === option.value"
                                 :disabled="option.value === 'relative' && !hasRelativeData"
                                 @change="setValueDisplay(option.value)"
                             >

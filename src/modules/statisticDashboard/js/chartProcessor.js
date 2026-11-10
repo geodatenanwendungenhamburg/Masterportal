@@ -234,11 +234,12 @@ function createBarChart (topic, preparedData, direction, canvas, differenceMode,
  * @param {String} direction The direction to render the bars.
  * @param {HTMLElement} canvas The canvas to render the chart on.
  * @param {Object[]} [colors] The colors of the datasets.
+ * @param {Plugin[]} [plugins=[]] Plugins scoped to this chart.
  * @param {Object} [options={}] Additional options.
  * @param {String} [options.valueDisplay] "absolute" or "relative", relative values are shown with a percent sign.
  * @returns {Chart} The chart.
  */
-function createGroupedBarChart (topic, dataByStatistic, direction, canvas, colors, options = {}) {
+function createGroupedBarChart (topic, dataByStatistic, direction, canvas, colors, plugins = [], options = {}) {
     const allColors = colors !== undefined ? colors : Object.values(getCssColorMap()),
         valueAxis = direction === "horizontal" ? "x" : "y",
         {ticks, tooltip} = getValueDisplayOptions(options.valueDisplay, valueAxis),
@@ -259,6 +260,7 @@ function createGroupedBarChart (topic, dataByStatistic, direction, canvas, color
 
     return new Chart(canvas.getContext("2d"), {
         type: "bar",
+        plugins,
         data: {
             labels: regions,
             datasets
