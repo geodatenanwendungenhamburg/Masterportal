@@ -688,7 +688,7 @@ export default {
     },
 
     /**
-     * Creates event listener to be called when user wants to select alternative route
+     * Creates event listener to be called on hover or click on an alternative or inactive route
      * @param {Object} context actions context object.
      * @returns {void}
      */
