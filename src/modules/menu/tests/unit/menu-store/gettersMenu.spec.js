@@ -2,17 +2,9 @@ import sinon from "sinon";
 import {expect} from "chai";
 import gettersMenu from "@modules/menu/menu-store/gettersMenu.js";
 import idxProvider from "@shared/js/utils/idx.js";
-import {createPinia, setActivePinia} from "pinia";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
-
-vi.mock("@appstore/index.js", () => ({
-    default: {
-        getters: {
-            "Modules/Measure/hasMouseMapInteractions": true
-        }
-    }
-}));
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
+import store from "@appstore/index.js";
 
 describe("src/modules/menu/menu-store/gettersMenu.js", () => {
     const mainMenuSymbol = Symbol("mainMenu"),
@@ -23,9 +15,9 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
         state;
 
     beforeEach(() => {
-        setActivePinia(createPinia());
-        stateMenu = useMenuStore().$state;
+        const {menuStore} = initTestPinia();
 
+        stateMenu = menuStore.$state;
         consoleErrorSpy = sinon.spy();
         sinon.stub(console, "error").callsFake(consoleErrorSpy);
         state = {
@@ -37,7 +29,6 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
             secondaryMenu: null
         };
     });
-
 
     describe("currentComponent", () => {
         beforeEach(() => {
@@ -150,6 +141,11 @@ describe("src/modules/menu/menu-store/gettersMenu.js", () => {
 
 
     describe("deactivateModule", () => {
+        beforeEach(() => {
+            sinon.stub(store, "getters").value({
+                "Modules/Measure/hasMouseMapInteractions": true
+            });
+        });
 
         it("should return true, if module hasMouseMapInteractions === true and is not equal currentMouseMapInteractionsComponent", () => {
             const type = "measure";
