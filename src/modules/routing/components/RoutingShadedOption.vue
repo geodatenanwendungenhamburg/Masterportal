@@ -224,7 +224,11 @@ export default {
          * @returns {void}
          */
         appendModalToBody () {
-            document.body.appendChild(document.getElementById("shaded-routing-help-modal"));
+            const modal = this.$refs["ref-shaded-routing-help-modal"];
+
+            if (modal) {
+                document.body.appendChild(modal);
+            }
         },
 
         /**
@@ -232,7 +236,11 @@ export default {
          * @returns {void}
          */
         removeModalFromBody () {
-            document.body.removeChild(document.getElementById("shaded-routing-help-modal"));
+            const modal = this.$refs["ref-shaded-routing-help-modal"];
+
+            if (modal) {
+                document.body.removeChild(modal);
+            }
         }
     }
 };
@@ -429,6 +437,7 @@ export default {
         </div>
         <div
             id="shaded-routing-help-modal"
+            ref="ref-shaded-routing-help-modal"
             class="modal"
             tabindex="-1"
             aria-labelledby="shaded-routing-help-modal-label"
