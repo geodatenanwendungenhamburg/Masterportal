@@ -53,6 +53,7 @@
     - devDependencies:
         - @vue/compiler-sfc: "3.5.33" to "3.5.45"
         - @vue/server-renderer: "3.5.33" to "3.5.45"
+        - vite: "^8.1.4" to "^8.3.8"
 - Added allowScripts configuration to explicitly control dependency install scripts and resolve npm warnings when using Node.js 24.
 - Dropped support for Node.js 22. The minimum required Node.js version is now **24.22.1**.
 - Dropped support for npm 10. The minimum required npm version is now **11.19.1**.

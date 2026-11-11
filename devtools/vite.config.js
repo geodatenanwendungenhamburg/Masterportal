@@ -25,7 +25,7 @@ import {HttpsProxyAgent} from "https-proxy-agent";
 const {vueAddons} = await collectAddons(),
     examplesOnly = process.env.EXAMPLES_ONLY === "true",
     portalFolderName = process.env.PORTAL_FOLDER || "portal",
-    rootPath = path.resolve(__dirname, "../"),
+    rootPath = path.resolve(import.meta.dirname, "../"),
     httpsConfig = {
         cert: fs.existsSync("devtools/certificate/localhost.pem")
             ? fs.readFileSync("devtools/certificate/localhost.pem")
@@ -120,7 +120,7 @@ export default defineConfig(({mode}) => {
                 exclude: ["fs", "vm"]
             }),
             htmlExtFallback({
-                rootDir: __dirname
+                rootDir: import.meta.dirname
             }),
             directoryListing,
             // Disable addons for examples build to avoid heavy dependencies
@@ -402,7 +402,7 @@ export default defineConfig(({mode}) => {
  * @returns {Object} both Vue and plain addons to mimic Webpack's DefinePlugin(ADDONS, VUE_ADDONS).
  */
 async function collectAddons () {
-    const rootPath = path.resolve(__dirname, "../"),
+    const rootPath = path.resolve(import.meta.dirname, "../"),
         addonBasePath = path.resolve(rootPath, "addons"),
         addonConfigPath = path.resolve(addonBasePath, "addonsConf.json"),
         vueAddons = {};
