@@ -2,14 +2,13 @@ import {createStore} from "vuex";
 import {mount, shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import sinon from "sinon";
-import {createPinia, setActivePinia} from "pinia";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
-
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import LayerComponentSubMenu from "@modules/layerTree/components/LayerComponentSubMenu.vue";
 import {mainMenu} from "@shared/js/utils/constants.js";
 
 describe("src/modules/layerTree/components/LayerComponentSubMenu.vue", () => {
     let pinia,
+        menuStore,
         changeCurrentComponentStub,
         layer,
         layerConfigStub,
@@ -31,8 +30,7 @@ describe("src/modules/layerTree/components/LayerComponentSubMenu.vue", () => {
         };
 
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
+        ({pinia, menuStore} = initTestPinia());
         layer = {
             id: "1",
             name: "layer",
@@ -52,7 +50,7 @@ describe("src/modules/layerTree/components/LayerComponentSubMenu.vue", () => {
 
         removeLayerSpy = sinon.spy();
         updateTransparencySpy = sinon.spy();
-        changeCurrentComponentStub = sinon.stub(useMenuStore(), "changeCurrentComponent");
+        changeCurrentComponentStub = sinon.stub(menuStore, "changeCurrentComponent");
         showLayerStub = sinon.stub();
         layerConfigStub = sinon.stub().callsFake(() => {
             return {

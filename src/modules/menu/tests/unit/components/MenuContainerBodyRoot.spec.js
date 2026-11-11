@@ -1,4 +1,3 @@
-import {createPinia, setActivePinia} from "pinia";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import MenuContainerBodyRoot from "@modules/menu/components/MenuContainerBodyRoot.vue";
@@ -6,9 +5,8 @@ import MenuContainerBodyRootLogo from "@modules/menu/components/MenuContainerBod
 import MenuContainerBodyRootItems from "@modules/menu/components/MenuContainerBodyRootItems.vue";
 import LayerTree from "@modules/layerTree/components/LayerTree.vue";
 import SearchBar from "@modules/searchBar/components/SearchBar.vue";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
-
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe.skip("src/modules/menu/MenuContainerBodyRoot.vue", () => {
     let pinia,
@@ -16,10 +14,7 @@ describe.skip("src/modules/menu/MenuContainerBodyRoot.vue", () => {
         wrapper;
 
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
-
-        menuStore = useMenuStore();
+        ({pinia, menuStore} = initTestPinia());
 
         menuStore.mainMenu.sections = [
             [

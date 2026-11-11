@@ -2,12 +2,9 @@ import {createStore} from "vuex";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import sinon from "sinon";
-import {createPinia, setActivePinia} from "pinia";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu} from "@shared/js/utils/constants.js";
-
 import SearchBarResultListComponent from "@modules/searchBar/components/SearchBarResultList.vue";
-
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/searchBar/components/SearchBarResultList.vue", () => {
     let currentAvailableCategories,
@@ -90,10 +87,7 @@ describe("src/modules/searchBar/components/SearchBarResultList.vue", () => {
     beforeEach(() => {
         addLayerButtonSearchActive = false;
         currentAvailableCategories = "Adresse";
-        pinia = createPinia();
-        setActivePinia(pinia);
-        menuStore = useMenuStore();
-
+        ({pinia, menuStore} = initTestPinia());
         menuStore.mainMenu.navigation.currentComponent = currentComponent;
         menuStore.mainMenu.currentComponent = currentComponent.type;
         store = createStore({

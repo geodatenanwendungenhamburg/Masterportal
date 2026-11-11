@@ -1,9 +1,7 @@
 import sinon from "sinon";
 import {expect} from "chai";
 import axios from "axios";
-import {createPinia, setActivePinia} from "pinia";
 import {useLayerInformationStore} from "@modules/layerInformation/store/layerInformationStore.js";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import rawLayerList from "@masterportal/masterportalapi/src/rawLayerList.js";
 import WKTUtil from "@shared/js/utils/getWKTGeom.js";
 import wmsGFIUtil from "@shared/js/utils/getWmsFeaturesByMimeType.js";
@@ -13,6 +11,7 @@ import styleList from "@masterportal/masterportalapi/src/vectorStyle/styleList.j
 import mapMarker from "@core/maps/js/mapMarker.js";
 import markerHelper from "@modules/searchBar/js/marker.js";
 import find3DPickedFeatureProvider from "@shared/js/utils/find3DPickedFeature.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/searchBar/store/actions/actionsSearchBarSearchResult.spec.js", () => {
     let dispatch,
@@ -56,9 +55,7 @@ describe("src/modules/searchBar/store/actions/actionsSearchBarSearchResult.spec.
         sinon.stub(markerHelper, "extentIsValid").returns(true);
         sinon.stub(console, "warn").callsFake(sinon.spy());
         sinon.stub(console, "error").callsFake(sinon.spy());
-        setActivePinia(createPinia());
-
-        menuStore = useMenuStore();
+        ({menuStore} = initTestPinia());
         changeCurrentComponentSpy = sinon.stub(menuStore, "changeCurrentComponent");
 
         layerInformationStore = useLayerInformationStore();

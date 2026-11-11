@@ -4,14 +4,13 @@ import actions from "@modules/layerInformation/store/actionsLayerInformation.js"
 import getCswRecordById from "@shared/js/api/getCswRecordById.js";
 import axios from "axios";
 import store from "@appstore/index.js";
-import {createPinia, setActivePinia} from "pinia";
 import {useLayerInformationStore} from "@modules/layerInformation/store/layerInformationStore.js";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu} from "@shared/js/utils/constants.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => {
     let layerInformationStore,
-        pinia,
+        menuStore,
         rootGetters,
         commit,
         dispatch;
@@ -25,14 +24,11 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
     });
 
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
-
+        ({menuStore} = initTestPinia());
         layerInformationStore = {
             ...useLayerInformationStore().$state,
             ...actions
         };
-
         rootGetters = {
             configJs: {},
             "Modules/Legend/layerInfoLegend": {
@@ -89,7 +85,7 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
             const setLayerInfo = sinon.stub(layerInformationStore, "setLayerInfo"),
                 setMetadataURL = sinon.stub(layerInformationStore, "setMetadataURL"),
                 additionalSingleLayerInfo = sinon.stub(layerInformationStore, "additionalSingleLayerInfo"),
-                changeCurrentComponent = sinon.stub(useMenuStore(), "changeCurrentComponent");
+                changeCurrentComponent = sinon.stub(menuStore, "changeCurrentComponent");
 
             actions.startLayerInformation.call(layerInformationStore, layerConf);
 
@@ -110,7 +106,7 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
             const setLayerInfo = sinon.stub(layerInformationStore, "setLayerInfo"),
                 setMetadataURL = sinon.stub(layerInformationStore, "setMetadataURL"),
                 additionalSingleLayerInfo = sinon.stub(layerInformationStore, "additionalSingleLayerInfo"),
-                changeCurrentComponent = sinon.stub(useMenuStore(), "changeCurrentComponent");
+                changeCurrentComponent = sinon.stub(menuStore, "changeCurrentComponent");
 
             delete layerConf.datasets[0].md_name;
 
@@ -132,7 +128,7 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
             const setLayerInfo = sinon.stub(layerInformationStore, "setLayerInfo"),
                 setMetadataURL = sinon.stub(layerInformationStore, "setMetadataURL"),
                 additionalSingleLayerInfo = sinon.stub(layerInformationStore, "additionalSingleLayerInfo"),
-                changeCurrentComponent = sinon.stub(useMenuStore(), "changeCurrentComponent");
+                changeCurrentComponent = sinon.stub(menuStore, "changeCurrentComponent");
 
             layerConf.legendURL = "https://legend.de";
             layerConf.id = "another";
@@ -162,8 +158,8 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
             const setLayerInfo = sinon.stub(layerInformationStore, "setLayerInfo"),
                 setMetadataURL = sinon.stub(layerInformationStore, "setMetadataURL"),
                 additionalSingleLayerInfo = sinon.stub(layerInformationStore, "additionalSingleLayerInfo"),
-                toggleMenu = sinon.stub(useMenuStore(), "toggleMenu"),
-                changeCurrentComponent = sinon.stub(useMenuStore(), "changeCurrentComponent");
+                toggleMenu = sinon.stub(menuStore, "toggleMenu"),
+                changeCurrentComponent = sinon.stub(menuStore, "changeCurrentComponent");
 
             isMobile = true;
             menuExpanded = false;
@@ -189,7 +185,7 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
             sinon.stub(layerInformationStore, "setLayerInfo");
             sinon.stub(layerInformationStore, "setMetadataURL");
             sinon.stub(layerInformationStore, "additionalSingleLayerInfo");
-            sinon.stub(useMenuStore(), "changeCurrentComponent");
+            sinon.stub(menuStore, "changeCurrentComponent");
             layerInformationStore.metaDataCatalogueId = "old-id";
             rootGetters.configJs = {
                 metaDataCatalogueId: "new-id"
@@ -304,7 +300,7 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
 
         it("styleListLoaded = true, start layer info", () => {
             const startLayerInformation = sinon.stub(layerInformationStore, "startLayerInformation"),
-                updateComponentState = sinon.stub(useMenuStore(), "updateComponentState");
+                updateComponentState = sinon.stub(menuStore, "updateComponentState");
 
             actions.restoreFromUrlParams.call(layerInformationStore, attributes);
 
@@ -320,7 +316,7 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
                     layerInformationStore,
                     "waitAndRestoreLayerInformation"
                 ),
-                updateComponentState = sinon.stub(useMenuStore(), "updateComponentState");
+                updateComponentState = sinon.stub(menuStore, "updateComponentState");
 
             rootGetters.styleListLoaded = false;
 

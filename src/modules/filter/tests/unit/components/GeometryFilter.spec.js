@@ -8,7 +8,7 @@ import {Vector as VectorLayer} from "ol/layer.js";
 import Feature from "ol/Feature.js";
 import {Polygon, LineString, MultiPolygon} from "ol/geom.js";
 import {nextTick} from "vue";
-import {createPinia, setActivePinia} from "pinia";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/filter/components/GeometryFilter.vue", () => {
     let wrapper = null,
@@ -19,8 +19,7 @@ describe("src/modules/filter/components/GeometryFilter.vue", () => {
         map;
 
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
+        ({pinia} = initTestPinia());
         sandbox = sinon.createSandbox();
         stubChangeCurrentMouseMapInteractionsComponent = sandbox.stub();
         map = {

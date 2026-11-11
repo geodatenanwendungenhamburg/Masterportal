@@ -6,12 +6,11 @@ import {treeBaselayersKey, treeSubjectsKey} from "@shared/js/utils/constants.js"
 import getNestedValues from "@shared/js/utils/getNestedValues.js";
 import LayerTreeComponent from "@modules/layerTree/components/LayerTree.vue";
 import LayerTree from "@modules/layerTree/store/indexLayerTree.js";
-import {createPinia, setActivePinia} from "pinia";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
-
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/layerTree/components/LayerTree.vue", () => {
     let pinia,
+        menuStore,
         allLayerConfigsStructured,
         layerConfigs,
         store,
@@ -30,9 +29,7 @@ describe("src/modules/layerTree/components/LayerTree.vue", () => {
         treeType;
 
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
-        useMenuStore(pinia);
+        ({pinia, menuStore} = initTestPinia());
         mapMode = "2D";
         treeType = "";
         addLayerButton = {
@@ -348,7 +345,7 @@ describe("src/modules/layerTree/components/LayerTree.vue", () => {
     it("click on add layer button shall call showLayerSelection", async () => {
         const spy = sinon.spy(LayerTreeComponent.methods, "showLayerSelection");
 
-        sinon.stub(useMenuStore(pinia), "changeCurrentComponent");
+        sinon.stub(menuStore, "changeCurrentComponent");
         let button = null;
 
         addLayerButton = {

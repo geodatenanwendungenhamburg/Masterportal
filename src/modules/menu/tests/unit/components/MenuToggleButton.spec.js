@@ -1,10 +1,9 @@
-import {createPinia, setActivePinia} from "pinia";
 import sinon from "sinon";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import MenuToggleButton from "@modules/menu/components/MenuToggleButton.vue";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/menu/MenuToggleButton.vue", () => {
     let pinia,
@@ -14,10 +13,7 @@ describe("src/modules/menu/MenuToggleButton.vue", () => {
 
     beforeEach(() => {
         side = "mainMenu";
-        pinia = createPinia();
-        setActivePinia(pinia);
-
-        menuStore = useMenuStore();
+        ({pinia, menuStore} = initTestPinia());
     });
 
     afterEach(() => {

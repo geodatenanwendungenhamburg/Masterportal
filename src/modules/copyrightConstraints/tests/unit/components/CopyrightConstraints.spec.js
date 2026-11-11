@@ -1,5 +1,5 @@
 import {createStore} from "vuex";
-import {createPinia, setActivePinia} from "pinia";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import {useCopyrightConstraintsStore} from "@modules/copyrightConstraints/store/copyrightConstraintsStore.js";
 import {mount} from "@vue/test-utils";
 import {expect} from "chai";
@@ -125,9 +125,7 @@ describe("src/modules/copyrightConstraints/components/CopyrightConstraints.vue",
 
     beforeEach(() => {
         useLayerCswUrl = false;
-        pinia = createPinia();
-
-        setActivePinia(pinia);
+        ({pinia} = initTestPinia());
 
         const copyrightStore = useCopyrightConstraintsStore();
 

@@ -3,7 +3,7 @@ import {shallowMount, mount, config} from "@vue/test-utils";
 import LayerPillsComponent from "@modules/layerPills/components/LayerPills.vue";
 import {expect} from "chai";
 import sinon from "sinon";
-import {createPinia, setActivePinia} from "pinia";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import {useLayerInformationStore} from "@modules/layerInformation/store/layerInformationStore.js";
 
 config.global.directives = {"bs-tooltip": {mounted: () => { /* stub */ }}};
@@ -76,8 +76,7 @@ describe("src/modules/LayerPills.vue", () => {
         replaceByIdInLayerConfigSpy = sinon.spy();
         setVisibleSubjectDataLayersSpy = sinon.spy();
         startLayerInformationSpy = sinon.spy();
-        pinia = createPinia();
-        setActivePinia(pinia);
+        ({pinia} = initTestPinia());
         layerInformationStore = useLayerInformationStore();
         layerInformationStore.startLayerInformation = startLayerInformationSpy;
         visibleLayers = [

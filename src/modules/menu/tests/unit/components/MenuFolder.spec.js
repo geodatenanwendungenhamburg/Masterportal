@@ -1,10 +1,9 @@
-import {createPinia, setActivePinia} from "pinia";
 import {shallowMount} from "@vue/test-utils";
 import MenuFolder from "@modules/menu/components/MenuFolder.vue";
 import MenuContainerBodyRootItems from "@modules/menu/components/MenuContainerBodyRootItems.vue";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {expect} from "chai";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/menu/MenuFolder.vue", () => {
     let pinia,
@@ -16,9 +15,7 @@ describe("src/modules/menu/MenuFolder.vue", () => {
     beforeEach(() => {
         side = mainMenu;
         currentFolderPath = [side, "sections", 0, 13];
-        pinia = createPinia();
-        setActivePinia(pinia);
-        menuStore = useMenuStore();
+        ({pinia, menuStore} = initTestPinia());
         menuStore.mainMenu.navigation.currentComponent = {
             type: "folder",
             props: {

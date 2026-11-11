@@ -1,9 +1,9 @@
 import {createStore} from "vuex";
-import {createPinia, setActivePinia} from "pinia";
 import {mount} from "@vue/test-utils";
 import {expect} from "chai";
 import LayerInfoContactButton from "@modules/layerTree/components/LayerInfoContactButton.vue";
 import {useLayerInformationStore} from "@modules/layerInformation/store/layerInformationStore.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/layerTree/components/LayerInfoContactButton.vue", () => {
     let store,
@@ -21,8 +21,7 @@ describe("src/modules/layerTree/components/LayerInfoContactButton.vue", () => {
 
     beforeEach(() => {
         isModuleAvailable = true;
-        pinia = createPinia();
-        setActivePinia(pinia);
+        ({pinia} = initTestPinia());
         layerInformationStore = useLayerInformationStore();
         layerInformationStore.layerInfo = {
             "metaIdArray": [],

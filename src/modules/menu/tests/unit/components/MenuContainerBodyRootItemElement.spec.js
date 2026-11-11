@@ -1,13 +1,12 @@
 import {createStore} from "vuex";
-import {createPinia, setActivePinia} from "pinia";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import sinon from "sinon";
 import visibilityChecker from "@shared/js/utils/visibilityChecker.js";
 import MenuContainerBodyRootItemElement from "@modules/menu/components/MenuContainerBodyRootItemElement.vue";
 import LightButton from "@shared/modules/buttons/components/LightButton.vue";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu} from "@shared/js/utils/constants.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/menu/MenuContainerBodyRootItemElement.vue", () => {
     const
@@ -52,9 +51,7 @@ describe("src/modules/menu/MenuContainerBodyRootItemElement.vue", () => {
                 portalConfig: () => mockConfigJson.portalConfig
             }
         });
-        pinia = createPinia();
-        setActivePinia(pinia);
-        menuStore = useMenuStore();
+        ({pinia, menuStore} = initTestPinia());
 
         menuStore.mainMenu.currentComponent = "componentType";
         menuStore.mainMenu.navigation.currentComponent = {

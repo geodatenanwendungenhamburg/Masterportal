@@ -1,11 +1,10 @@
 import {createStore} from "vuex";
-import {createPinia, setActivePinia} from "pinia";
 import {mount} from "@vue/test-utils";
 import MenuNavigation from "@modules/menu/components/MenuNavigation.vue";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {expect} from "chai";
 import sinon from "sinon";
 import {mainMenu} from "@shared/js/utils/constants.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
     let wrapper,
@@ -23,10 +22,7 @@ describe("src/core/menu/navigation/components/MenuNavigation.vue", () => {
             }
         });
 
-        pinia = createPinia();
-        setActivePinia(pinia);
-
-        menuStore = useMenuStore();
+        ({pinia, menuStore} = initTestPinia());
 
         menuStore.mainMenu.navigation.history = [{
             type: "previousMainMenu",

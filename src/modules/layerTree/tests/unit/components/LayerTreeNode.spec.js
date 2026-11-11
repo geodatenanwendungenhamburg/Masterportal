@@ -5,8 +5,7 @@ import sinon from "sinon";
 import {treeBaselayersKey, treeSubjectsKey} from "@shared/js/utils/constants.js";
 import LayerTreeNode from "@modules/layerTree/components/LayerTreeNode.vue";
 import gettersLayerTree from "@modules/layerTree/store/gettersLayerTree.js";
-import {createPinia, setActivePinia} from "pinia";
-
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/layerTree/components/LayerTreeNode.vue", () => {
     let pinia,
@@ -31,8 +30,7 @@ describe("src/modules/layerTree/components/LayerTreeNode.vue", () => {
         allowBaselayerDrag;
 
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
+        ({pinia} = initTestPinia());
         mapMode = "2D";
         removeLayerSpy = sinon.spy();
         setRemoveOnSpillSpy = sinon.spy();
