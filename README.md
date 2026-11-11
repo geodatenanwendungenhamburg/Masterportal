@@ -4,6 +4,28 @@ The Masterportal is a tool-kit to create geo web applications based on [OpenLaye
 
 The Masterportal is a project by [Geowerkstatt Hamburg](https://www.hamburg.de/geowerkstatt/).
 
+# ⚠️ Starting November 25, 2026, this repository will be on opencode
+On November 24, 2026, we will complete the migration to OpenCode.
+Starting on that date, no further code changes should be made on Bitbucket; it will no longer be possible to push to this repository.
+
+The following repositories are affected:
+-    masterportal
+-    addons
+-    masterportalAPI
+
+
+All pull requests and branches will be migrated. To avoid issues, please close any open pull requests beforehand.
+
+Starting November 25, 2026, we will all be working on opencode:
+https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/tree/dev
+https://gitlab.opencode.de/lgvhh/urban-data-solutions/addons/-/tree/dev
+https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportalapi/-/tree/master
+
+On opencode, 2FA is required to log in.
+If you still need access, please send an email to geodatenanwendungen@gv.hamburg.de.
+
+---
+
 
 ## MasterPortal Version 3
 
