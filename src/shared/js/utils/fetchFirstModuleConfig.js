@@ -118,7 +118,7 @@ function fetchFirstModuleConfig (context, configPaths, moduleName) {
     const missingSources = [],
         missingDefaultValue = [],
         // no real config-params, e.g. added during parsing: must not be in state as default
-        defaultsNotInState = ["i18nextTranslate", "useConfigName", "type", "parentId", "onlyDesktop"],
+        defaultsNotInState = ["i18nextTranslate", "useConfigName", "type", "parentId", "onlyDesktop", "isVisibleInMenu"],
         state = context.state[moduleName] || context.state.Modules[moduleName];
     let source,
         success = false;

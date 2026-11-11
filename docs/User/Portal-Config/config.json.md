@@ -1945,6 +1945,7 @@ Modules can be divided into sections. In the menu, sections are divided with a h
 |supportedDevices|no|String||Devices on which the module can be used and is displayed in the menu.|false|
 |supportedMapModes|no|String||Map modes in which the module can be used and is displayed in the menu.|false|
 |type|no|String||The type of the module. Defines which module is configured.|false|
+|isVisibleInMenu|no|Boolean|true|If set to false, the module’s menu entry is hidden. This only hides the menu entry and does not disable the module.|false|
 |showEntryDirectly|no|Boolean||Can **only be set for modules of type `folder`**, and **only for one such folder in the entire project**. The folder opens automatically if **at least one element** in the folder uses `showOnlyByLayersVisible` (triggered when **all layers** in the array `showOnlyByLayersVisible` are visible) **and its action is `"Maps/activateViewpoint"`**. Note: The folder opens only once per unique combination of visible layers defined in showOnlyByLayersVisible.|false|
 
 **Example**

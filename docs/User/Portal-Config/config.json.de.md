@@ -1940,6 +1940,7 @@ Module lassen sich in Abschnitte (Sections) unterteilen. Im Menü werden Abschni
 |supportedDevices|nein|String||Geräte auf denen das Modul verwendbar ist und im Menü angezeigt wird.|false|
 |supportedMapModes|nein|String||Karten modi in denen das Modul verwendbar ist und im Menü angezeigt wird.|false|
 |type|nein|String||Der type des Moduls. Definiert welches Modul konfiguriert ist.|false|
+|isVisibleInMenu|nein|Boolean|true|Wenn der Wert auf false gesetzt ist, wird der Menüeintrag des Moduls ausgeblendet. Das Modul selbst wird dadurch nicht deaktiviert.|false|
 |showEntryDirectly|nein|Boolean||Kann **nur für Module vom Typ `folder`** gesetzt werden und **nur für einen solchen Ordner im gesamten Projekt**. Der Ordner öffnet sich automatisch, wenn **mindestens ein Element** im Ordner `showOnlyByLayersVisible` verwendet (ausgelöst, wenn **alle Layer** im Array `showOnlyByLayersVisible` sichtbar sind) **und dessen Aktion `"Maps/activateViewpoint"` ist**. Hinweis: Der Ordner öffnet sich nur einmal pro einzigartiger Kombination sichtbarer Layer in showOnlyByLayersVisible.|false|
 
 **Beispiel**

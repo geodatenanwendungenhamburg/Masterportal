@@ -79,6 +79,7 @@ export default {
                         supportedMapModes: piniaStore.supportedMapModes,
                         supportedDevices: piniaStore.supportedDevices,
                         supportedTreeTypes: piniaStore.supportedTreeTypes,
+                        isVisibleInMenu: piniaStore.isVisibleInMenu,
                         ...item,
                         type: item.type
                     };
@@ -97,12 +98,22 @@ export default {
                         supportedMapModes: stateProperties.supportedMapModes,
                         supportedDevices: stateProperties.supportedDevices,
                         supportedTreeTypes: stateProperties.supportedTreeTypes,
+                        isVisibleInMenu: stateProperties.isVisibleInMenu,
                         ...item,
                         type: item.type
                     };
                 }
             }
             return properties;
+        },
+
+        /**
+         * Determines whether the item should be displayed in a menu.
+         * @param {Object} item The resolved menu item properties.
+         * @returns {Boolean} Whether the item should be displayed.
+         */
+        shouldDisplayItem (item) {
+            return item.isVisibleInMenu !== false;
         },
 
         prepareItemProps () {
@@ -114,7 +125,7 @@ export default {
                     this.section(this.path).forEach(item => {
                         const props = this.chooseProperties(item);
 
-                        if (props) {
+                        if (props && this.shouldDisplayItem(props)) {
                             this.itemProps.push(props);
                         }
                     });
@@ -123,7 +134,7 @@ export default {
                     items.elements.forEach(element => {
                         const props = this.chooseProperties(element);
 
-                        if (props) {
+                        if (props && this.shouldDisplayItem(props)) {
                             this.itemProps.push(props);
                         }
                     });

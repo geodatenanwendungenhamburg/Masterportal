@@ -185,4 +185,61 @@ describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
         expect(properties.supportedDevices).to.deep.equal(["Desktop"]);
         expect(properties.supportedTreeTypes).to.deep.equal(["custom"]);
     });
+
+    it("omits items explicitly hidden from an array section", () => {
+        sections = [
+            {name: "visible", icon: "bi-check", isVisibleInMenu: true},
+            {name: "hidden", icon: "bi-x", isVisibleInMenu: false},
+            {name: "default", icon: "bi-question"}
+        ];
+        menuStore.mainMenu.sections = [sections];
+        wrapper = shallowMount(MenuContainerBodyRootItems, {
+            global: {plugins: [store, pinia]},
+            props: {idAppendix: mainMenu, path: pathMainMenu}
+        });
+
+        const names = wrapper.findAllComponents(MenuContainerBodyRootItemElement)
+            .map(item => item.props("name"));
+
+        expect(names).to.deep.equal(["visible", "default"]);
+    });
+
+    it("omits items explicitly hidden from a folder section", () => {
+        sections = {
+            elements: [
+                {name: "visible", icon: "bi-check", isVisibleInMenu: true},
+                {name: "hidden", icon: "bi-x", isVisibleInMenu: false},
+                {name: "default", icon: "bi-question"}
+            ]
+        };
+        menuStore.mainMenu.sections = [sections];
+        wrapper = shallowMount(MenuContainerBodyRootItems, {
+            global: {plugins: [store, pinia]},
+            props: {idAppendix: mainMenu, path: pathMainMenu}
+        });
+
+        const names = wrapper.findAllComponents(MenuContainerBodyRootItemElement)
+            .map(item => item.props("name"));
+
+        expect(names).to.deep.equal(["visible", "default"]);
+    });
+
+    it("shouldDisplayItem returns false when visibility is explicitly disabled", () => {
+        wrapper = shallowMount(MenuContainerBodyRootItems, {
+            global: {plugins: [store, pinia]},
+            props: {idAppendix: mainMenu, path: pathMainMenu}
+        });
+
+        expect(wrapper.vm.shouldDisplayItem({isVisibleInMenu: false})).to.be.false;
+    });
+
+    it("shouldDisplayItem returns true when visibility is enabled or unspecified", () => {
+        wrapper = shallowMount(MenuContainerBodyRootItems, {
+            global: {plugins: [store, pinia]},
+            props: {idAppendix: mainMenu, path: pathMainMenu}
+        });
+
+        expect(wrapper.vm.shouldDisplayItem({isVisibleInMenu: true})).to.be.true;
+        expect(wrapper.vm.shouldDisplayItem({})).to.be.true;
+    });
 });

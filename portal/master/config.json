@@ -798,6 +798,11 @@
             "type": "bufferAnalysis"
           },
           {
+            "type": "compareMaps",
+            "name": "Sollte nur per UrlParam (z.B. ?isinitopen=compareMaps) im Menu angezeigt werden (isVisibleInMenu=false)",
+            "isVisibleInMenu": false
+          },
+          {
             "type": "layerSlider",
             "layerIds": [
               {

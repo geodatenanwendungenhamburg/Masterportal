@@ -12,6 +12,7 @@
     - Added the optional properties `modalViewEnabled` and `modalViewOpened`, which show a button emitting the event `toggleModalView` to open or close the table in a modal.
     - Added the optional property `compactActions` to display the reset button as round icon button.
 - Issue \#1666: Routing: Added optional config-parameters to geographically limit bkg-search, including documentation in config.json.md.
+- Issue \#1670: Added the optional config parameter "isVisibleInMenu" to hide a module’s menu entry without disabling the module.
 - ButtonGroup: Added an optional 'label' property to the component.
 - Statistic Dashboard:
     - Statistics can now be displayed in table based on configured attributes (e.g., gender, age).

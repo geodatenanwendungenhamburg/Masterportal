@@ -33,7 +33,7 @@ const toolsNotToMigrate = [
     deprecated = ["searchByCoord", "supplyCoord", "parcelSearch", "extendedFilter", "wfsFeatureFilter"],
     // toRemoveFromTools => attributes not to provide at tool-configs in v3.0.0
     toRemoveFromTools = {
-        "all": ["renderToWindow", "active", "isVisibleInMenu", "resizableWindow", "initialWidth", "glyphicon", "onlyDesktop"],
+        "all": ["renderToWindow", "active", "resizableWindow", "initialWidth", "glyphicon", "onlyDesktop"],
         "draw": ["enableAttributesSelector", "iconList", "addIconsOfActiveLayers"],
         "legend": ["showCollapseAllButton"],
         "layerSlider": ["sliderType"],
