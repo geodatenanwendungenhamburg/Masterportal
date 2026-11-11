@@ -1,9 +1,7 @@
 <script>
-/**
- * @import {StatisticDashboardMapGetters} from "../types/helpers.js"
- */
 import DropdownAutocomplete from "@shared/modules/dropdown/components/DropdownAutocomplete.vue";
-import {mapGetters, mapMutations} from "vuex";
+import {mapGetters} from "vuex";
+import {mapState, mapWritableState} from "pinia";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
 import getOAFFeature from "@shared/js/api/oaf/getOAFFeature.js";
 import {getUniqueValuesFromFetchedFeatures as getUniqueValuesFromOAF} from "../../filter/utils/fetchAllOafProperties.js";
@@ -15,6 +13,7 @@ import {
 import getFeature from "@shared/js/api/wfs/getFeature.js";
 import WFS from "ol/format/WFS.js";
 import isObject from "@shared/js/utils/isObject.js";
+import {useStatisticDashboardStore} from "../store/statisticDashboardStore.js";
 
 export default {
     name: "StatisticDashboardFilterRegions",
@@ -22,16 +21,15 @@ export default {
         DropdownAutocomplete
     },
     computed: {
-        .../** @type {StatisticDashboardMapGetters} */ (mapGetters)("Modules/StatisticDashboard", {
+        ...mapState(useStatisticDashboardStore, {
             "selectedLevel": "selectedLevel",
             "regions": "flattenedRegions"
         }),
+        ...mapWritableState(useStatisticDashboardStore, ["selectedRegions"]),
         ...mapGetters("Maps", ["projection"])
     },
 
     methods: {
-        ...mapMutations("Modules/StatisticDashboard", ["setSelectedRegions"]),
-
         /**
          * Checks whether the region has child.
          * @param {Object} region - The region to be checked.
@@ -65,7 +63,7 @@ export default {
             region.selectedValues = value;
 
             if (!this.hasRegionChild(region)) {
-                this.setSelectedRegions(region.selectedValues);
+                this.selectedRegions = region.selectedValues;
             }
             else if (!region.selectedValues.length) {
                 region.child.values = [];
@@ -388,4 +386,3 @@ export default {
     }
 }
 </style>
-

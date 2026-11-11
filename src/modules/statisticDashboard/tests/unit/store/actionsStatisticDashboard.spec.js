@@ -1,7 +1,7 @@
 import {expect} from "chai";
-import mutations from "@modules/statisticDashboard/store/mutationsStatisticDashboard.js";
+import actions from "@modules/statisticDashboard/store/actionsStatisticDashboard.js";
 
-describe("src/modules/statisticDashboard/store/mutationsStatisticDashboard.js", () => {
+describe("src/modules/statisticDashboard/store/actionsStatisticDashboard.js", () => {
     describe("updateSelectedCategories", () => {
         it("should update selected categories and retain statistics in those categories", () => {
             const state = {
@@ -20,7 +20,9 @@ describe("src/modules/statisticDashboard/store/mutationsStatisticDashboard.js", 
                 selectedSpecificsTags: {}
             };
 
-            mutations.updateSelectedCategories(state, ["Population"]);
+            state.selectedLevel = state.data[0];
+            state.specificStatisticKeys = [];
+            actions.updateSelectedCategories.call(state, ["Population"]);
 
             expect(state.selectedCategories).to.deep.equal(["Population"]);
             expect(state.selectedStatisticsKeys).to.deep.equal(["populationTotal"]);
@@ -34,7 +36,9 @@ describe("src/modules/statisticDashboard/store/mutationsStatisticDashboard.js", 
                 selectedStatisticsKeys: ["populationTotal"]
             };
 
-            mutations.updateSelectedCategories(state, ["Employment"]);
+            state.selectedLevel = undefined;
+            state.specificStatisticKeys = [];
+            actions.updateSelectedCategories.call(state, ["Employment"]);
 
             expect(state.selectedCategories).to.deep.equal(["Population"]);
             expect(state.selectedStatisticsKeys).to.deep.equal(["populationTotal"]);
@@ -59,7 +63,9 @@ describe("src/modules/statisticDashboard/store/mutationsStatisticDashboard.js", 
                 selectedSpecificsTags: {popTotal: ["gender"], jobsTotal: ["gender"]}
             };
 
-            mutations.updateSelectedCategories(state, ["Population"]);
+            state.selectedLevel = state.data[0];
+            state.specificStatisticKeys = ["jobsF"];
+            actions.updateSelectedCategories.call(state, ["Population"]);
 
             expect(state.selectedStatisticsKeys).to.deep.equal(["popTotal", "jobsF"]);
             expect(state.selectedSpecificsTags).to.deep.equal({popTotal: ["gender"]});
@@ -84,7 +90,9 @@ describe("src/modules/statisticDashboard/store/mutationsStatisticDashboard.js", 
                 selectedSpecificsTags: {jobsTotal: ["gender"]}
             };
 
-            mutations.updateSelectedCategories(state, ["Population"]);
+            state.selectedLevel = state.data[0];
+            state.specificStatisticKeys = ["jobsF"];
+            actions.updateSelectedCategories.call(state, ["Population"]);
 
             expect(state.selectedStatisticsKeys).to.deep.equal(["popTotal"]);
             expect(state.selectedSpecificsTags).to.deep.equal({});
@@ -120,7 +128,9 @@ describe("src/modules/statisticDashboard/store/mutationsStatisticDashboard.js", 
                 state.selectedStatisticsKeys = ["popTotal", "popM"];
                 state.selectedSpecificsTags = {popTotal: ["gender"]};
 
-                mutations.setSelectedAggregatedStatisticsKeys(state, ["jobsTotal", "popTotal"]);
+                state.selectedLevel = state.data[0];
+                state.specificStatisticKeys = ["popM", "popF", "popYoung"];
+                actions.setSelectedAggregatedStatisticsKeys.call(state, ["jobsTotal", "popTotal"]);
 
                 expect(state.selectedStatisticsKeys).to.deep.equal(["popTotal", "popM", "jobsTotal"]);
                 expect(state.selectedSpecificsTags).to.deep.equal({popTotal: ["gender"]});
@@ -130,7 +140,9 @@ describe("src/modules/statisticDashboard/store/mutationsStatisticDashboard.js", 
                 state.selectedStatisticsKeys = ["popTotal", "popM"];
                 state.selectedSpecificsTags = {popTotal: ["gender"]};
 
-                mutations.setSelectedAggregatedStatisticsKeys(state, ["jobsTotal"]);
+                state.selectedLevel = state.data[0];
+                state.specificStatisticKeys = ["popM", "popF", "popYoung"];
+                actions.setSelectedAggregatedStatisticsKeys.call(state, ["jobsTotal"]);
 
                 expect(state.selectedStatisticsKeys).to.deep.equal(["jobsTotal"]);
                 expect(state.selectedSpecificsTags).to.deep.equal({});
@@ -139,24 +151,27 @@ describe("src/modules/statisticDashboard/store/mutationsStatisticDashboard.js", 
 
         describe("toggleSpecificsTag", () => {
             it("should activate the tag and add all its specific statistics", () => {
-                mutations.toggleSpecificsTag(state, {statisticKey: "popTotal", tag: "gender"});
+                state.selectedLevel = state.data[0];
+                actions.toggleSpecificsTag.call(state, {statisticKey: "popTotal", tag: "gender"});
 
                 expect(state.selectedSpecificsTags).to.deep.equal({popTotal: ["gender"]});
                 expect(state.selectedStatisticsKeys).to.deep.equal(["popTotal", "popM", "popF"]);
             });
 
             it("should deactivate the tag and keep specifics covered by another active tag", () => {
-                mutations.toggleSpecificsTag(state, {statisticKey: "popTotal", tag: "gender"});
-                mutations.toggleSpecificsTag(state, {statisticKey: "popTotal", tag: "age"});
-                mutations.toggleSpecificsTag(state, {statisticKey: "popTotal", tag: "gender"});
+                state.selectedLevel = state.data[0];
+                actions.toggleSpecificsTag.call(state, {statisticKey: "popTotal", tag: "gender"});
+                actions.toggleSpecificsTag.call(state, {statisticKey: "popTotal", tag: "age"});
+                actions.toggleSpecificsTag.call(state, {statisticKey: "popTotal", tag: "gender"});
 
                 expect(state.selectedSpecificsTags).to.deep.equal({popTotal: ["age"]});
                 expect(state.selectedStatisticsKeys).to.deep.equal(["popTotal", "popF", "popYoung"]);
             });
 
             it("should remove the entry when the last tag is deactivated", () => {
-                mutations.toggleSpecificsTag(state, {statisticKey: "popTotal", tag: "gender"});
-                mutations.toggleSpecificsTag(state, {statisticKey: "popTotal", tag: "gender"});
+                state.selectedLevel = state.data[0];
+                actions.toggleSpecificsTag.call(state, {statisticKey: "popTotal", tag: "gender"});
+                actions.toggleSpecificsTag.call(state, {statisticKey: "popTotal", tag: "gender"});
 
                 expect(state.selectedSpecificsTags).to.deep.equal({});
                 expect(state.selectedStatisticsKeys).to.deep.equal(["popTotal"]);
@@ -165,15 +180,17 @@ describe("src/modules/statisticDashboard/store/mutationsStatisticDashboard.js", 
 
         describe("removeSpecificStatistic", () => {
             it("should remove the specific statistic and keep the tag active", () => {
-                mutations.toggleSpecificsTag(state, {statisticKey: "popTotal", tag: "gender"});
-                mutations.removeSpecificStatistic(state, "popM");
+                state.selectedLevel = state.data[0];
+                actions.toggleSpecificsTag.call(state, {statisticKey: "popTotal", tag: "gender"});
+                actions.removeSpecificStatistic.call(state, "popM");
 
                 expect(state.selectedStatisticsKeys).to.deep.equal(["popTotal", "popF"]);
                 expect(state.selectedSpecificsTags).to.deep.equal({popTotal: ["gender"]});
             });
 
             it("should not change the state for a key that is not selected", () => {
-                mutations.removeSpecificStatistic(state, "popYoung");
+                state.selectedLevel = state.data[0];
+                actions.removeSpecificStatistic.call(state, "popYoung");
 
                 expect(state.selectedStatisticsKeys).to.deep.equal(["popTotal"]);
             });

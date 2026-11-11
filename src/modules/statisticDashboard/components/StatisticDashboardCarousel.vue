@@ -1,9 +1,10 @@
 <script>
 import IconButton from "@shared/modules/buttons/components/IconButton.vue";
 import isObject from "@shared/js/utils/isObject.js";
-import {mapGetters, mapMutations} from "vuex";
+import {mapState, mapWritableState} from "pinia";
 import {openSecuredPopup} from "@shared/js/utils/openSecuredPopup.js";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
+import {useStatisticDashboardStore} from "../store/statisticDashboardStore.js";
 
 export default {
     name: "StatisticDashboardCarousel",
@@ -16,8 +17,7 @@ export default {
         };
     },
     computed: {
-        ...mapGetters("Modules/StatisticDashboard", [
-            "chosenStatisticName",
+        ...mapState(useStatisticDashboardStore, [
             "selectedDatesValues",
             "selectedLevel",
             "selectedReferenceData",
@@ -25,6 +25,7 @@ export default {
             "selectedSpecificsTags",
             "selectedStatistics"
         ]),
+        ...mapWritableState(useStatisticDashboardStore, ["chosenStatisticName"]),
 
         /**
          * Gets the specifics tags for the current statistic.
@@ -88,10 +89,6 @@ export default {
         }
     },
     methods: {
-        ...mapMutations("Modules/StatisticDashboard", [
-            "setChosenStatisticName"
-        ]),
-
         /**
          * Gets the raw layer of the selected level which contains the chosen statistic.
          * Falls back to the first layer of the selected level.
@@ -130,7 +127,7 @@ export default {
             }
 
             this.indexSelectedStatistics = index - 1 >= 0 ? index - 1 : Object.keys(selectedStatistics).length + index - 1;
-            this.setChosenStatisticName(selectedStatistics[Object.keys(selectedStatistics)[this.indexSelectedStatistics]]?.name);
+            this.chosenStatisticName = selectedStatistics[Object.keys(selectedStatistics)[this.indexSelectedStatistics]]?.name;
         },
         /**
          * Sets indexSelectedStatistics after clicking next arrow.
@@ -144,7 +141,7 @@ export default {
             }
 
             this.indexSelectedStatistics = index + 1 < Object.keys(selectedStatistics).length ? index + 1 : 0;
-            this.setChosenStatisticName(selectedStatistics[Object.keys(selectedStatistics)[this.indexSelectedStatistics]]?.name);
+            this.chosenStatisticName = selectedStatistics[Object.keys(selectedStatistics)[this.indexSelectedStatistics]]?.name;
         },
         /**
          * Sets the chosen statistic name and index from select.
@@ -153,7 +150,7 @@ export default {
          */
         setChosenStatisticFromSelect (evt) {
             if (evt?.target?.value) {
-                this.setChosenStatisticName(evt.target.value);
+                this.chosenStatisticName = evt.target.value;
                 this.indexSelectedStatistics = evt.target.selectedIndex;
             }
         }

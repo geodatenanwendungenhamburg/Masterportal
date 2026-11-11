@@ -1,5 +1,6 @@
 <script>
-import {mapGetters, mapMutations} from "vuex";
+import {mapWritableState} from "pinia";
+import {useStatisticDashboardStore} from "../store/statisticDashboardStore.js";
 export default {
     name: "StatisticGridComponent",
     props: {
@@ -26,11 +27,9 @@ export default {
     },
     emits: ["showChartsInGrid", "selectRegionChart"],
     computed: {
-        ...mapGetters("Modules/StatisticDashboard", ["chosenStatisticName"])
+        ...mapWritableState(useStatisticDashboardStore, ["chosenStatisticName"])
     },
     methods: {
-        ...mapMutations("Modules/StatisticDashboard", ["setChosenStatisticName"]),
-
         /**
          * Handles chart selection in the grid.
          * @param {Number} index The selected chart's index.
@@ -42,7 +41,7 @@ export default {
                 return;
             }
 
-            this.setChosenStatisticName(this.titles[index]);
+            this.chosenStatisticName = this.titles[index];
             this.$emit("showChartsInGrid", false);
         }
     }
@@ -61,8 +60,8 @@ export default {
                 class="flex-item text-center"
                 role="button"
                 tabindex="0"
-                @click="setChosenStatisticName(titles[idx - 1])"
-                @keydown="setChosenStatisticName(titles[idx - 1])"
+                @click="chosenStatisticName = titles[idx - 1]"
+                @keydown="chosenStatisticName = titles[idx - 1]"
             >
                 <div
                     v-if="titles"

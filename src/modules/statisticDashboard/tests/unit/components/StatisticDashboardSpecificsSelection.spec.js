@@ -1,8 +1,8 @@
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
-import {createStore} from "vuex";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import AccordionItem from "@shared/modules/accordion/components/AccordionItem.vue";
-import indexStatisticDashboard from "@modules/statisticDashboard/store/indexStatisticDashboard.js";
+import {useStatisticDashboardStore} from "@modules/statisticDashboard/store/statisticDashboardStore.js";
 import StatisticDashboardSpecificsSelection from "@modules/statisticDashboard/components/StatisticDashboardSpecificsSelection.vue";
 
 describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsSelection.vue", () => {
@@ -18,26 +18,17 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsS
         area: {name: "Area", category: "Pop"}
     };
 
-    let store;
+    let pinia, store;
 
     beforeEach(() => {
-        store = createStore({
-            modules: {
-                Modules: {
-                    namespaced: true,
-                    modules: {
-                        StatisticDashboard: {
-                            ...indexStatisticDashboard,
-                            state: structuredClone(indexStatisticDashboard.state)
-                        }
-                    }
-                }
-            }
+        ({pinia} = initTestPinia());
+        store = useStatisticDashboardStore();
+        store.$patch({
+            data: [{levelName: "Counties", mappingFilter: {statisticsAttributes}}],
+            selectedLevelName: "Counties",
+            showAggregatedView: true,
+            selectedStatisticsKeys: ["popTotal", "jobsTotal"]
         });
-        store.commit("Modules/StatisticDashboard/setData", [{levelName: "Counties", mappingFilter: {statisticsAttributes}}]);
-        store.commit("Modules/StatisticDashboard/setSelectedLevelName", "Counties");
-        store.commit("Modules/StatisticDashboard/setShowAggregatedView", true);
-        store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "jobsTotal"]);
     });
 
     /**
@@ -47,7 +38,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsS
     function createWrapper () {
         return shallowMount(StatisticDashboardSpecificsSelection, {
             global: {
-                plugins: [store],
+                plugins: [pinia],
                 stubs: {AccordionItem: false}
             }
         });
@@ -72,7 +63,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsS
     });
 
     it("renders the empty state if no selected statistic has specifics", () => {
-        store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["area"]);
+        store.selectedStatisticsKeys = ["area"];
         const wrapper = createWrapper();
 
         expect(wrapper.find(".statistic-dashboard-specifics-empty").exists()).to.be.true;
@@ -88,8 +79,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsS
 
         await pills[0].trigger("click");
 
-        expect(store.state.Modules.StatisticDashboard.selectedSpecificsTags).to.deep.equal({popTotal: ["gender"]});
-        expect(store.state.Modules.StatisticDashboard.selectedStatisticsKeys).to.deep.equal(["popTotal", "jobsTotal", "popM", "popF"]);
+        expect(store.selectedSpecificsTags).to.deep.equal({popTotal: ["gender"]});
+        expect(store.selectedStatisticsKeys).to.deep.equal(["popTotal", "jobsTotal", "popM", "popF"]);
         expect(wrapper.findAll(".statistic-dashboard-specifics-tag")[0].attributes("aria-pressed")).to.equal("true");
         expect(wrapper.findAll(".statistic-dashboard-specifics-tag")[0].classes()).to.include("active-button");
     });
@@ -101,7 +92,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsS
     });
 
     it("removes a specific statistic when its chip is closed", async () => {
-        store.commit("Modules/StatisticDashboard/toggleSpecificsTag", {statisticKey: "popTotal", tag: "gender"});
+        store.toggleSpecificsTag({statisticKey: "popTotal", tag: "gender"});
         const wrapper = createWrapper(),
             chips = wrapper.findAll(".statistic-dashboard-specifics-chip");
 
@@ -109,13 +100,13 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsS
 
         await chips[0].trigger("click:close");
 
-        expect(store.state.Modules.StatisticDashboard.selectedStatisticsKeys).to.deep.equal(["popTotal", "jobsTotal", "popF"]);
-        expect(store.state.Modules.StatisticDashboard.selectedSpecificsTags).to.deep.equal({popTotal: ["gender"]});
+        expect(store.selectedStatisticsKeys).to.deep.equal(["popTotal", "jobsTotal", "popF"]);
+        expect(store.selectedSpecificsTags).to.deep.equal({popTotal: ["gender"]});
     });
 
     it("renders one list per active tag in configured tag order", () => {
-        store.commit("Modules/StatisticDashboard/toggleSpecificsTag", {statisticKey: "popTotal", tag: "age"});
-        store.commit("Modules/StatisticDashboard/toggleSpecificsTag", {statisticKey: "popTotal", tag: "gender"});
+        store.toggleSpecificsTag({statisticKey: "popTotal", tag: "age"});
+        store.toggleSpecificsTag({statisticKey: "popTotal", tag: "gender"});
         const wrapper = createWrapper(),
             lists = wrapper.findAll(".statistic-dashboard-specifics-list");
 
@@ -133,7 +124,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsS
     });
 
     it("keeps the list of an active tag after all of its chips are removed", async () => {
-        store.commit("Modules/StatisticDashboard/toggleSpecificsTag", {statisticKey: "jobsTotal", tag: "gender"});
+        store.toggleSpecificsTag({statisticKey: "jobsTotal", tag: "gender"});
         const wrapper = createWrapper();
 
         await wrapper.find(".statistic-dashboard-specifics-chip").trigger("click:close");
@@ -143,12 +134,12 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsS
     });
 
     it("shows a shared specific statistic in every active list and removes it from all of them", async () => {
-        store.commit("Modules/StatisticDashboard/setData", [{levelName: "Counties", mappingFilter: {statisticsAttributes: {
+        store.data = [{levelName: "Counties", mappingFilter: {statisticsAttributes: {
             ...statisticsAttributes,
             popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM", "popF"], age: ["popYoung", "popF"]}}
-        }}}]);
-        store.commit("Modules/StatisticDashboard/toggleSpecificsTag", {statisticKey: "popTotal", tag: "gender"});
-        store.commit("Modules/StatisticDashboard/toggleSpecificsTag", {statisticKey: "popTotal", tag: "age"});
+        }}}];
+        store.toggleSpecificsTag({statisticKey: "popTotal", tag: "gender"});
+        store.toggleSpecificsTag({statisticKey: "popTotal", tag: "age"});
         const wrapper = createWrapper();
 
         expect(wrapper.findAll(".statistic-dashboard-specifics-chip").filter(chip => chip.text() === "Female")).to.have.lengthOf(2);
@@ -156,13 +147,13 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsS
         await wrapper.findAll(".statistic-dashboard-specifics-chip").find(chip => chip.text() === "Female").trigger("click:close");
 
         expect(wrapper.findAll(".statistic-dashboard-specifics-chip").filter(chip => chip.text() === "Female")).to.have.lengthOf(0);
-        expect(store.state.Modules.StatisticDashboard.selectedStatisticsKeys).not.to.include("popF");
+        expect(store.selectedStatisticsKeys).not.to.include("popF");
     });
 
     it("limits the chips per list and toggles showing all of them per list", async () => {
-        store.commit("Modules/StatisticDashboard/setSpecificsChipLimit", 2);
-        store.commit("Modules/StatisticDashboard/toggleSpecificsTag", {statisticKey: "popTotal", tag: "gender"});
-        store.commit("Modules/StatisticDashboard/toggleSpecificsTag", {statisticKey: "popTotal", tag: "age"});
+        store.specificsChipLimit = 2;
+        store.toggleSpecificsTag({statisticKey: "popTotal", tag: "gender"});
+        store.toggleSpecificsTag({statisticKey: "popTotal", tag: "age"});
         const wrapper = createWrapper();
 
         /**
@@ -185,8 +176,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardSpecificsS
     });
 
     it("shows all chips without toggle if the limit is below 1", () => {
-        store.commit("Modules/StatisticDashboard/setSpecificsChipLimit", 0);
-        store.commit("Modules/StatisticDashboard/toggleSpecificsTag", {statisticKey: "popTotal", tag: "age"});
+        store.specificsChipLimit = 0;
+        store.toggleSpecificsTag({statisticKey: "popTotal", tag: "age"});
         const wrapper = createWrapper();
 
         expect(wrapper.findAll(".statistic-dashboard-specifics-chip")).to.have.lengthOf(3);

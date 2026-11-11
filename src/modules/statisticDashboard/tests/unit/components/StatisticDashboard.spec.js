@@ -3,12 +3,13 @@ import {flushPromises, shallowMount} from "@vue/test-utils";
 import {isReactive} from "vue";
 import {expect} from "chai";
 import {vi} from "vitest";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import {createStore} from "vuex";
 import dayjs from "dayjs";
 import StatisticDashboard from "@modules/statisticDashboard/components/StatisticDashboard.vue";
 import StatisticDashboardControls from "@modules/statisticDashboard/components/StatisticDashboardControls.vue";
 import FeatureHandler from "@modules/statisticDashboard/js/handleFeatures.js";
-import indexStatisticDashboard from "@modules/statisticDashboard/store/indexStatisticDashboard.js";
+import {useStatisticDashboardStore} from "@modules/statisticDashboard/store/statisticDashboardStore.js";
 import LegendComponent from "@modules/statisticDashboard/components/StatisticDashboardLegend.vue";
 import StatisticDashboardMapSettings from "@modules/statisticDashboard/components/StatisticDashboardMapSettings.vue";
 import sinon from "sinon";
@@ -38,7 +39,7 @@ function addSecondaryMenuElement () {
 }
 
 describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () => {
-    let store, wrapper, getOAFFeatureStreamStub, initializeDataStub;
+    let store, pinia, dashboardStore, wrapper, getOAFFeatureStreamStub, initializeDataStub;
 
     /**
      * Configures the given level as the only level and selects it.
@@ -46,15 +47,15 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
      * @returns {void}
      */
     function setLevel (level) {
-        store.commit("Modules/StatisticDashboard/setData", [{
+        dashboardStore.data = [{
             levelName: "test",
             ...level,
             mappingFilter: {
                 statisticsAttributes: {},
                 ...level.mappingFilter
             }
-        }]);
-        store.commit("Modules/StatisticDashboard/setSelectedLevelName", "test");
+        }];
+        dashboardStore.selectedLevelName = "test";
     }
 
     /**
@@ -68,7 +69,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         };
 
         setLevel({mappingFilter: {statisticsAttributes}});
-        store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", Object.keys(statisticsAttributes));
+        dashboardStore.selectedStatisticsKeys = Object.keys(statisticsAttributes);
     }
 
     /**
@@ -88,21 +89,21 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 }
             }
         });
-        store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["population", "male", "female"]);
-        store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
-        store.commit("Modules/StatisticDashboard/setSelectedDates", [
+        dashboardStore.selectedStatisticsKeys = ["population", "male", "female"];
+        dashboardStore.chosenStatisticName = "Population";
+        dashboardStore.selectedDates = [
             {title: "2020", value: "2020"},
             {title: "2021", value: "2021"}
-        ]);
-        store.commit("Modules/StatisticDashboard/setSelectedRegions", [
+        ];
+        dashboardStore.selectedRegions = [
             {title: "Hamburg", value: "Hamburg"},
             {title: "Bremen", value: "Bremen"}
-        ]);
+        ];
     }
 
     /**
      * Creates a shallow-mounted wrapper of the StatisticDashboard component
-     * using the global Vuex store instance.
+     * using the Vuex and Pinia store instances.
      * @param {Object} computed Optional computed property overrides.
      * @returns {Wrapper} The Vue Test Utils wrapper for the component.
      */
@@ -110,7 +111,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         return shallowMount(StatisticDashboard, {
             computed: {...StatisticDashboard.computed, ...computed},
             global: {
-                plugins: [store]
+                plugins: [store, pinia]
             }
         });
     }
@@ -156,27 +157,20 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
     beforeEach(() => {
         addSecondaryMenuElement();
-        const statisticDashboardState = structuredClone(indexStatisticDashboard.state);
-
-        statisticDashboardState.data = [{
-            levelName: "test",
-            mappingFilter: {
-                statisticsAttributes: {}
-            }
-        }];
-        statisticDashboardState.selectedLevelName = "test";
+        ({pinia} = initTestPinia());
+        dashboardStore = useStatisticDashboardStore();
+        dashboardStore.$patch({
+            data: [{
+                levelName: "test",
+                mappingFilter: {
+                    statisticsAttributes: {}
+                }
+            }],
+            selectedLevelName: "test"
+        });
         store = createStore({
             namespaced: true,
             modules: {
-                Modules: {
-                    namespaced: true,
-                    modules: {
-                        StatisticDashboard: {
-                            ...indexStatisticDashboard,
-                            state: statisticDashboardState
-                        }
-                    }
-                },
                 Maps: {
                     namespaced: true,
                     getters: {
@@ -214,12 +208,12 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             expect(initializeDataStub.calledOnce).to.be.true;
         });
         it("should select the first level and initialize its data only once via the watcher if no level is selected yet", async () => {
-            store.commit("Modules/StatisticDashboard/setSelectedLevelName", undefined);
+            dashboardStore.selectedLevelName = undefined;
             wrapper = createWrapper();
             await flushPromises();
 
             expect(initializeDataStub.calledOnce).to.be.true;
-            expect(store.state.Modules.StatisticDashboard.selectedLevelName).to.equal("test");
+            expect(dashboardStore.selectedLevelName).to.equal("test");
         });
     });
 
@@ -276,7 +270,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         });
 
         it("should warn about missing specific statistics on creation if showAggregatedView is enabled", () => {
-            store.commit("Modules/StatisticDashboard/setShowAggregatedView", true);
+            dashboardStore.showAggregatedView = true;
             wrapper = createWrapper();
 
             expect(warnStub.calledWithMatch("\"popMissing\"")).to.be.true;
@@ -290,20 +284,20 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
         it("should reset the selected specifics tags on resetAll", () => {
             wrapper = createWrapper();
-            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+            dashboardStore.selectedSpecificsTags = {popTotal: ["gender"]};
 
             wrapper.vm.resetAll();
 
-            expect(store.state.Modules.StatisticDashboard.selectedSpecificsTags).to.deep.equal({});
+            expect(dashboardStore.selectedSpecificsTags).to.deep.equal({});
         });
 
         it("should reset the selected specifics tags on resetLevel", () => {
             wrapper = createWrapper();
-            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+            dashboardStore.selectedSpecificsTags = {popTotal: ["gender"]};
 
             wrapper.vm.resetLevel();
 
-            expect(store.state.Modules.StatisticDashboard.selectedSpecificsTags).to.deep.equal({});
+            expect(dashboardStore.selectedSpecificsTags).to.deep.equal({});
         });
     });
 
@@ -323,14 +317,14 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         it("The legend component should exist", async () => {
             wrapper = createWrapper();
 
-            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
+            dashboardStore.selectedDates = [{value: "too"}];
+            dashboardStore.selectedRegions = [{value: "too"}];
+            dashboardStore.selectedStatisticsKeys = ["key1"];
+            dashboardStore.chartTableToggle = "map";
             await wrapper.setData({
                 statisticsData: {"Statistik": {}}
             });
-            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
+            dashboardStore.isFeatureLoaded = true;
             await wrapper.vm.$nextTick();
             expect(wrapper.findComponent(LegendComponent).exists()).to.be.true;
         });
@@ -344,14 +338,14 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         it("The StatisticDashboardMapSettings component should exist", async () => {
             wrapper = createWrapper();
 
-            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
+            dashboardStore.selectedDates = [{value: "too"}];
+            dashboardStore.selectedRegions = [{value: "too"}];
+            dashboardStore.selectedStatisticsKeys = ["key1"];
+            dashboardStore.chartTableToggle = "map";
             await wrapper.setData({
                 statisticsData: {"Statistik": {}}
             });
-            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
+            dashboardStore.isFeatureLoaded = true;
             await wrapper.vm.$nextTick();
 
             expect(wrapper.findComponent(StatisticDashboardMapSettings).exists()).to.be.true;
@@ -360,11 +354,11 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         it("should render filter search field if showLimitView is true", async () => {
             wrapper = createWrapper();
 
-            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
-            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
+            dashboardStore.selectedDates = [{value: "too"}];
+            dashboardStore.selectedRegions = [{value: "too"}];
+            dashboardStore.selectedStatisticsKeys = ["key1"];
+            dashboardStore.chartTableToggle = "chart";
+            dashboardStore.isFeatureLoaded = true;
             await wrapper.setData({
                 showLimitView: true
             });
@@ -375,10 +369,10 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         it("should render the loading spinner while the reference data is not loaded", async () => {
             wrapper = createWrapper();
 
-            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
-            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", false);
+            dashboardStore.selectedDates = [{value: "too"}];
+            dashboardStore.selectedRegions = [{value: "too"}];
+            dashboardStore.selectedStatisticsKeys = ["key1"];
+            dashboardStore.isFeatureLoaded = false;
             await wrapper.vm.$nextTick();
 
             expect(wrapper.find(".statistic-dashboard-loading").exists()).to.be.true;
@@ -431,7 +425,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             // eslint-disable-next-line no-shadow
             const wrapper = shallowMount(StatisticDashboard, {
                 global: {
-                    plugins: [store]
+                    plugins: [store, pinia]
                 }
             });
 
@@ -442,11 +436,11 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             wrapper = createWrapper();
 
             await wrapper.setData({tableData: [{foo: {}}], referenceSubTitle: "title"});
-            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
-            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
+            dashboardStore.selectedDates = [{value: "too"}];
+            dashboardStore.selectedRegions = [{value: "too"}];
+            dashboardStore.selectedStatisticsKeys = ["key1"];
+            dashboardStore.chartTableToggle = "table";
+            dashboardStore.isFeatureLoaded = true;
             await wrapper.vm.$nextTick();
 
             expect(wrapper.find(".statistic-name-subtitle").exists()).to.be.true;
@@ -456,11 +450,11 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             wrapper = createWrapper();
 
             await wrapper.setData({showGrid: false});
-            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
-            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
+            dashboardStore.selectedDates = [{value: "too"}];
+            dashboardStore.selectedRegions = [{value: "too"}];
+            dashboardStore.selectedStatisticsKeys = ["key1"];
+            dashboardStore.chartTableToggle = "table";
+            dashboardStore.isFeatureLoaded = true;
             await wrapper.vm.$nextTick();
 
             expect(wrapper.findAllComponents({name: "IconButton"}).length).to.equal(1);
@@ -469,11 +463,11 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         it("should render a DropdownAutocomplete component", async () => {
             wrapper = createWrapper();
 
-            store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "too"}]);
-            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["key1"]);
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
-            store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
+            dashboardStore.selectedDates = [{value: "too"}];
+            dashboardStore.selectedRegions = [{value: "too"}];
+            dashboardStore.selectedStatisticsKeys = ["key1"];
+            dashboardStore.chartTableToggle = "chart";
+            dashboardStore.isFeatureLoaded = true;
             await wrapper.setData({
                 showLimitView: true
             });
@@ -507,15 +501,15 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             it("should return expected statistic data", () => {
                 wrapper = createWrapper();
                 wrapper.setData({statisticsData: {statName: {regionName: {}}}});
-                wrapper.vm.setChosenStatisticName("statName");
+                wrapper.vm.chosenStatisticName = "statName";
 
                 expect(wrapper.vm.statisticForStepValues).to.deep.equal({regionName: {}});
             });
             it("should filter out reference region", () => {
                 wrapper = createWrapper();
                 wrapper.setData({statisticsData: {statName: {"refRegion": {}, "otherRegion": {}}}});
-                wrapper.vm.setChosenStatisticName("statName");
-                wrapper.vm.setSelectedReferenceData({type: "region", value: "refRegion"});
+                wrapper.vm.chosenStatisticName = "statName";
+                wrapper.vm.selectedReferenceData = {type: "region", value: "refRegion"};
 
                 expect(wrapper.vm.statisticForStepValues).to.deep.equal({"otherRegion": {}});
             });
@@ -542,8 +536,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     popF: {name: "Female", category: "Pop"},
                     popX: {name: "Unselected", category: "Pop"}
                 }}});
-                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM", "popF"]);
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "popM", "popF"];
+                dashboardStore.chosenStatisticName = "Population";
             });
 
             it("should return the names of the selected specific statistics for the chosen option", () => {
@@ -564,7 +558,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(wrapper.vm.specificsChartNames).to.be.an("array").that.is.empty;
             });
             it("should return an empty array if no statistic is chosen", () => {
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "");
+                dashboardStore.chosenStatisticName = "";
                 wrapper = createWrapper();
                 wrapper.vm.specificOption = "gender";
 
@@ -579,12 +573,12 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     popM: {name: "Male", category: "Pop"},
                     popOld: {name: "Old", category: "Pop"}
                 }}});
-                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM", "popOld"]);
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "popM", "popOld"];
+                dashboardStore.chosenStatisticName = "Population";
             });
 
             it("should return the first active tag in the order of the specifics", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["age", "gender"]});
+                dashboardStore.selectedSpecificsTags = {popTotal: ["age", "gender"]};
                 wrapper = createWrapper();
 
                 expect(wrapper.vm.defaultSpecificOption).to.equal("gender");
@@ -595,14 +589,14 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(wrapper.vm.defaultSpecificOption).to.equal("total");
             });
             it("should return total if only tags of other statistics are active", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {other: ["age"]});
+                dashboardStore.selectedSpecificsTags = {other: ["age"]};
                 wrapper = createWrapper();
 
                 expect(wrapper.vm.defaultSpecificOption).to.equal("total");
             });
             it("should return total if no statistic is chosen", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "");
+                dashboardStore.selectedSpecificsTags = {popTotal: ["gender"]};
+                dashboardStore.chosenStatisticName = "";
                 wrapper = createWrapper();
 
                 expect(wrapper.vm.defaultSpecificOption).to.equal("total");
@@ -641,7 +635,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(wrapper.vm.specificsTableData).to.equal(wrapper.vm.groupedSpecificsTableData);
             });
             it("should return the ungrouped specifics table for a single date", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "2020", value: "2020"}]);
+                dashboardStore.selectedDates = [{title: "2020", value: "2020"}];
                 wrapper = createWrapper();
                 wrapper.vm.statisticsData = statisticsData;
                 wrapper.vm.specificOption = "gender";
@@ -673,8 +667,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     pop_m_prozent_aller: {name: "Male (%)", category: "Pop", isRelative: true},
                     pop_f_prozent_aller: {name: "Female (%)", category: "Pop", isRelative: true}
                 }}});
-                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_f", "pop_m_prozent_aller", "pop_f_prozent_aller"]);
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "pop_m", "pop_f", "pop_m_prozent_aller", "pop_f_prozent_aller"];
+                dashboardStore.chosenStatisticName = "Population";
             });
 
             it("should only return the absolute statistics if the absolute values are shown", () => {
@@ -684,30 +678,30 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(wrapper.vm.specificsChartNames).to.deep.equal(["Male", "Female"]);
             });
             it("should only return the relative statistics if the relative values are shown", () => {
-                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                dashboardStore.valueDisplay = "relative";
                 wrapper = createWrapper();
                 wrapper.vm.specificOption = "gender";
 
                 expect(wrapper.vm.specificsChartNames).to.deep.equal(["Male (%)", "Female (%)"]);
             });
             it("should return an empty array if the relative values are shown but no relative statistic is selected", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_f"]);
-                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "pop_m", "pop_f"];
+                dashboardStore.valueDisplay = "relative";
                 wrapper = createWrapper();
                 wrapper.vm.specificOption = "gender";
 
                 expect(wrapper.vm.specificsChartNames).to.be.an("array").that.is.empty;
             });
             it("should not return a relative statistic that is not selected", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_f", "pop_m_prozent_aller"]);
-                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "pop_m", "pop_f", "pop_m_prozent_aller"];
+                dashboardStore.valueDisplay = "relative";
                 wrapper = createWrapper();
                 wrapper.vm.specificOption = "gender";
 
                 expect(wrapper.vm.specificsChartNames).to.deep.equal(["Male (%)"]);
             });
             it("should return an empty array for the total option, whatever is shown", () => {
-                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                dashboardStore.valueDisplay = "relative";
                 wrapper = createWrapper();
 
                 expect(wrapper.vm.specificsChartNames).to.be.an("array").that.is.empty;
@@ -716,13 +710,13 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
         describe("isLineChart", () => {
             it("should be false for less than two selected dates", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "date1", value: "date1"}]);
+                dashboardStore.selectedDates = [{title: "date1", value: "date1"}];
                 wrapper = createWrapper();
 
                 expect(wrapper.vm.isLineChart).to.be.false;
             });
             it("should be true for two selected dates", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "date1", value: "date1"}, {title: "date2", value: "date2"}]);
+                dashboardStore.selectedDates = [{title: "date1", value: "date1"}, {title: "date2", value: "date2"}];
                 wrapper = createWrapper();
 
                 expect(wrapper.vm.isLineChart).to.be.true;
@@ -731,7 +725,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
         describe("differenceChartColors", () => {
             it("should return the configured colors as rgba strings", () => {
-                store.commit("Modules/StatisticDashboard/setColorScheme", {differenceCharts: [[0, 0, 255, 0.5], [255, 255, 0, 1]]});
+                dashboardStore.colorScheme = {differenceCharts: [[0, 0, 255, 0.5], [255, 255, 0, 1]]};
                 wrapper = createWrapper();
 
                 expect(wrapper.vm.differenceChartColors).to.deep.equal(["rgba(0, 0, 255, 0.5)", "rgba(255, 255, 0, 1)"]);
@@ -742,7 +736,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(wrapper.vm.differenceChartColors).to.be.undefined;
             });
             it("should return an empty array if the configured colors are empty", () => {
-                store.commit("Modules/StatisticDashboard/setColorScheme", {differenceCharts: []});
+                dashboardStore.colorScheme = {differenceCharts: []};
                 wrapper = createWrapper();
 
                 expect(wrapper.vm.differenceChartColors).to.deep.equal([]);
@@ -761,24 +755,24 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper = createWrapper();
                 wrapper.vm.specificOption = "gender";
 
-                store.commit("Modules/StatisticDashboard/setSelectedDates", [
+                dashboardStore.selectedDates = [
                     {title: "2020", value: "2020"}
-                ]);
+                ];
                 expect(wrapper.vm.isSpecificsRegionGrid).to.be.false;
 
-                store.commit("Modules/StatisticDashboard/setSelectedDates", [
+                dashboardStore.selectedDates = [
                     {title: "2020", value: "2020"},
                     {title: "2021", value: "2021"}
-                ]);
-                store.commit("Modules/StatisticDashboard/setSelectedRegions", [
+                ];
+                dashboardStore.selectedRegions = [
                     {title: "Hamburg", value: "Hamburg"}
-                ]);
+                ];
                 expect(wrapper.vm.isSpecificsRegionGrid).to.be.false;
 
-                store.commit("Modules/StatisticDashboard/setSelectedRegions", [
+                dashboardStore.selectedRegions = [
                     {title: "Hamburg", value: "Hamburg"},
                     {title: "Bremen", value: "Bremen"}
-                ]);
+                ];
                 wrapper.vm.specificOption = "total";
                 expect(wrapper.vm.isSpecificsRegionGrid).to.be.false;
             });
@@ -882,7 +876,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             sinon.stub(wrapper.vm, "handleChartData");
 
             await wrapper.setData({statisticsData: {foo: {}}, specificOption: "gender"});
-            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "foo");
+            dashboardStore.chosenStatisticName = "foo";
             await wrapper.vm.$nextTick();
 
             expect(wrapper.vm.specificOption).to.equal("total");
@@ -894,13 +888,13 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 popM: {name: "Male", category: "Pop"},
                 popOld: {name: "Old", category: "Pop"}
             }}});
-            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM", "popOld"]);
-            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["age", "gender"]});
+            dashboardStore.selectedStatisticsKeys = ["popTotal", "popM", "popOld"];
+            dashboardStore.selectedSpecificsTags = {popTotal: ["age", "gender"]};
             wrapper = createWrapper();
             sinon.stub(wrapper.vm, "getTableData");
             sinon.stub(wrapper.vm, "handleChartData");
 
-            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+            dashboardStore.chosenStatisticName = "Population";
             await wrapper.vm.$nextTick();
 
             expect(wrapper.vm.specificOption).to.equal("gender");
@@ -911,14 +905,14 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM"]}},
                 popM: {name: "Male", category: "Pop"}
             }}});
-            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM"]);
-            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+            dashboardStore.selectedStatisticsKeys = ["popTotal", "popM"];
+            dashboardStore.chosenStatisticName = "Population";
             wrapper = createWrapper();
             sinon.stub(wrapper.vm, "checkFilterSettings");
 
             expect(wrapper.vm.specificOption).to.equal("total");
 
-            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+            dashboardStore.selectedSpecificsTags = {popTotal: ["gender"]};
             await wrapper.vm.$nextTick();
 
             expect(wrapper.vm.specificOption).to.equal("gender");
@@ -931,9 +925,9 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     popM: {name: "Male", category: "Pop"},
                     popOld: {name: "Old", category: "Pop"}
                 }}});
-                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM", "popOld"]);
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender", "age"]});
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "popM", "popOld"];
+                dashboardStore.selectedSpecificsTags = {popTotal: ["gender", "age"]};
+                dashboardStore.chosenStatisticName = "Population";
             });
 
             it("should switch to the first remaining tag if the tag of the chosen option is deactivated", async () => {
@@ -943,7 +937,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 sinon.stub(component.vm, "checkFilterSettings");
                 await component.setData({specificOption: "age"});
 
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+                dashboardStore.selectedSpecificsTags = {popTotal: ["gender"]};
                 await component.vm.$nextTick();
 
                 expect(component.vm.specificOption).to.equal("gender");
@@ -955,7 +949,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 sinon.stub(component.vm, "checkFilterSettings");
                 await component.setData({specificOption: "age"});
 
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {});
+                dashboardStore.selectedSpecificsTags = {};
                 await component.vm.$nextTick();
 
                 expect(component.vm.specificOption).to.equal("total");
@@ -967,7 +961,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 sinon.stub(component.vm, "checkFilterSettings");
                 await component.setData({specificOption: "gender"});
 
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+                dashboardStore.selectedSpecificsTags = {popTotal: ["gender"]};
                 await component.vm.$nextTick();
 
                 expect(component.vm.specificOption).to.equal("gender");
@@ -979,7 +973,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 sinon.stub(component.vm, "checkFilterSettings");
                 await component.setData({specificOption: "total"});
 
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+                dashboardStore.selectedSpecificsTags = {popTotal: ["gender"]};
                 await component.vm.$nextTick();
 
                 expect(component.vm.specificOption).to.equal("total");
@@ -998,7 +992,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             wrapper = createWrapper();
             const spyCheckFilterSettings = sinon.stub(wrapper.vm, "checkFilterSettings");
 
-            store.commit("Modules/StatisticDashboard/setSelectedReferenceData", "foo");
+            dashboardStore.selectedReferenceData = "foo";
             await wrapper.vm.$nextTick();
 
             expect(spyCheckFilterSettings.calledOnce).to.be.false;
@@ -1007,16 +1001,16 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         it("should call 'checkFilterSettings' if selectedReferenceData is changed", async () => {
             wrapper = createWrapper();
 
-            wrapper.vm.setFlattenedRegions([{
+            wrapper.vm.flattenedRegions = [{
                 values: ["foo", "bar"]
-            }]);
-            wrapper.vm.setSelectedDates([{value: "too"}]);
-            wrapper.vm.setSelectedRegions([{value: "too"}]);
+            }];
+            wrapper.vm.selectedDates = [{value: "too"}];
+            wrapper.vm.selectedRegions = [{value: "too"}];
             await wrapper.vm.$nextTick();
 
             const spyCheckFilterSettings = sinon.stub(wrapper.vm, "checkFilterSettings");
 
-            wrapper.vm.setSelectedReferenceData("too");
+            wrapper.vm.selectedReferenceData = "too";
             await wrapper.vm.$nextTick();
 
             expect(spyCheckFilterSettings.calledOnce).to.be.true;
@@ -1028,7 +1022,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             const spyHandleChartData = sinon.stub(wrapper.vm, "handleChartData");
 
             await wrapper.setData({statisticsData: {foo: {}}});
-            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "foo");
+            dashboardStore.chosenStatisticName = "foo";
             await wrapper.vm.$nextTick();
             await wrapper.vm.$nextTick();
 
@@ -1049,7 +1043,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             wrapper = createWrapper();
             const redrawChartStub = sinon.stub(wrapper.vm, "redrawChart");
 
-            store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+            dashboardStore.valueDisplay = "relative";
             await wrapper.vm.$nextTick();
 
             expect(redrawChartStub.calledOnce).to.be.true;
@@ -1073,7 +1067,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 // eslint-disable-next-line no-shadow
                 const wrapper = shallowMount(StatisticDashboard, {
                     global: {
-                        plugins: [store]
+                        plugins: [store, pinia]
                     }
                 });
 
@@ -1155,7 +1149,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 // eslint-disable-next-line no-shadow
                 const wrapper = shallowMount(StatisticDashboard, {
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
                     downloadDataStub = sinon.stub(wrapper.vm, "downloadData").callsFake((callback) => {
@@ -1171,7 +1165,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 // eslint-disable-next-line no-shadow
                 const wrapper = shallowMount(StatisticDashboard, {
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
                     fakeData = [["header1", "header2"], ["val1", "val2"]],
@@ -1285,9 +1279,9 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         }
                     }
                 });
-                wrapper.vm.setFlattenedRegions([{
+                wrapper.vm.flattenedRegions = [{
                     values: ["foo", "bar"]
-                }]);
+                }];
 
                 expect(wrapper.vm.getFilter(regions, dates)).to.be.undefined;
             });
@@ -1307,9 +1301,9 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         }
                     }
                 });
-                wrapper.vm.setFlattenedRegions([{
+                wrapper.vm.flattenedRegions = [{
                     values: ["foo", "bar"]
-                }]);
+                }];
                 wrapper.vm.getFilter(regions, dates);
 
                 expect(getFilterForListSpy.calledWith(dates, undefined)).to.be.true;
@@ -1330,9 +1324,9 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         }
                     }
                 });
-                wrapper.vm.setFlattenedRegions([{
+                wrapper.vm.flattenedRegions = [{
                     values: ["foo"]
-                }]);
+                }];
                 wrapper.vm.getFilter(regions, dates, "bar");
 
                 expect(getFilterForListSpy.calledWith(regions, "bar")).to.be.true;
@@ -1358,9 +1352,9 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         }
                     }
                 });
-                wrapper.vm.setFlattenedRegions([{
+                wrapper.vm.flattenedRegions = [{
                     values: ["foo", "faw"]
-                }]);
+                }];
 
                 expect(wrapper.vm.getFilter(regions, dates, "bar")).to.deep.equal(expected);
             });
@@ -1383,11 +1377,11 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         }
                     }
                 });
-                wrapper.vm.setFlattenedRegions([
+                wrapper.vm.flattenedRegions = [
                     {attrName: ["foo"], selectedValues: ["foo"], values: ["foo"], child: "foo"},
                     {attrName: ["bar"], selectedValues: [{label: "bar"}], values: ["bar", "baz"], child: "foo"},
                     {attrName: ["baz"], selectedValues: ["bar", "baz"], values: ["bar", "baz"]}
-                ]);
+                ];
                 wrapper.vm.getFilter(regions, dates);
 
                 expect(getFilterForListSpy.getCall(0).args).to.deep.equal([dates, "date"]);
@@ -1410,10 +1404,10 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         }
                     }
                 });
-                wrapper.vm.setFlattenedRegions([
+                wrapper.vm.flattenedRegions = [
                     {attrName: ["parent"], selectedValues: parentValues, values: parentValues, child: {}},
                     {attrName: ["child"], selectedValues: childValues, values: childValues}
-                ]);
+                ];
 
                 expect(wrapper.vm.getFilter(["bar", "baz"], ["01.01.1999"], "child")).to.deep.equal(equalToFilter("date", "01.01.1999"));
             });
@@ -1435,10 +1429,10 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         }
                     }
                 });
-                wrapper.vm.setFlattenedRegions([
+                wrapper.vm.flattenedRegions = [
                     {attrName: ["parent"], selectedValues: [parentValues[0]], values: parentValues, child: {}},
                     {attrName: ["child"], selectedValues: childValues, values: childValues}
-                ]);
+                ];
 
                 expect(wrapper.vm.getFilter(["bar", "baz"], ["01.01.1999"], "child")).to.deep.equal(andFilter(equalToFilter("date", "01.01.1999"), equalToFilter("parent", "foo")));
             });
@@ -1592,84 +1586,54 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
         });
         describe("updateReferenceTag", () => {
-            it("should not call the method spySetSelectedReferenceValueTag", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedReferenceData", {});
+            beforeEach(() => {
+                dashboardStore.selectedReferenceValueTag = "unchanged";
                 wrapper = createWrapper();
-                const spySetSelectedReferenceValueTag = sinon.stub(wrapper.vm, "setSelectedReferenceValueTag");
+            });
 
+            it("does not change the reference tag without a date", () => {
                 wrapper.vm.updateReferenceTag(undefined);
 
-                expect(spySetSelectedReferenceValueTag.calledOnce).to.be.false;
+                expect(dashboardStore.selectedReferenceValueTag).to.equal("unchanged");
             });
-            it("should not call the method spySetSelectedReferenceValueTag", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedReferenceData", {});
-                wrapper = createWrapper();
-                const spySetSelectedReferenceValueTag = sinon.stub(wrapper.vm, "setSelectedReferenceValueTag");
 
+            it("does not change the reference tag without a level", () => {
                 wrapper.vm.updateReferenceTag("2001", undefined);
 
-                expect(spySetSelectedReferenceValueTag.calledOnce).to.be.false;
+                expect(dashboardStore.selectedReferenceValueTag).to.equal("unchanged");
             });
-            it("should not call the method spySetSelectedReferenceValueTag", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedReferenceData", {});
-                wrapper = createWrapper();
-                const spySetSelectedReferenceValueTag = sinon.stub(wrapper.vm, "setSelectedReferenceValueTag"),
-                    selectedLevel = {
-                        "layerId": ["28992"],
-                        "geometryAttribute": "geom",
-                        "timeStepsFilter": {
-                            "5": "Die letzten 5 Jahre",
-                            "10": "Die letzten 10 Jahre",
-                            "all": "Alle Jahre"
-                        },
-                        "mappingFilter": {
-                            "beschaeftigte": {
-                                "name": "Beschäftigte",
-                                "category": "Beschäftigte",
-                                "useConfigName": true
-                            }
-                        }
-                    };
+
+            it("does not change the reference tag without reference features", () => {
+                const selectedLevel = {mappingFilter: {timeAttribute: {outputFormat: "YYYY"}}};
 
                 wrapper.vm.updateReferenceTag("2001", selectedLevel, undefined);
 
-                expect(spySetSelectedReferenceValueTag.calledOnce).to.be.false;
+                expect(dashboardStore.selectedReferenceValueTag).to.equal("unchanged");
             });
-            it("should call the method getSelectedLevelDateAttribute", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedReferenceData", {});
-                wrapper = createWrapper();
-                const selectedLevel = {
-                        "layerId": ["28992"],
-                        "geometryAttribute": "geom",
-                        "timeStepsFilter": {
-                            "5": "Die letzten 5 Jahre",
-                            "10": "Die letzten 10 Jahre",
-                            "all": "Alle Jahre"
-                        },
-                        "mappingFilter": {
-                            "beschaeftigte": {
-                                "name": "Beschäftigte",
-                                "category": "Beschäftigte",
-                                "useConfigName": true
-                            }
-                        }
-                    },
-                    referenceFeatures = {
-                        "2022-12-31": 70885,
-                        "2021-12-31": 69010
-                    },
-                    spyGetSelectedLevelDateAttribute = sinon.stub(wrapper.vm, "getSelectedLevelDateAttribute");
+
+            it("does not change the reference tag when no reference date matches", () => {
+                const selectedLevel = {mappingFilter: {timeAttribute: {outputFormat: "YYYY"}}};
+
+                wrapper.vm.updateReferenceTag("2001", selectedLevel, {"2022-12-31": 70885});
+
+                expect(dashboardStore.selectedReferenceValueTag).to.equal("unchanged");
+            });
+
+            it("updates the reference tag for the matching formatted date", () => {
+                const selectedLevel = {mappingFilter: {timeAttribute: {outputFormat: "YYYY"}}},
+                    referenceFeatures = {"2022-12-31": 70885, "2021-12-31": 69010},
+                    spyGetSelectedLevelDateAttribute = sinon.spy(wrapper.vm, "getSelectedLevelDateAttribute");
 
                 wrapper.vm.updateReferenceTag("2021", selectedLevel, referenceFeatures);
 
-                expect(spyGetSelectedLevelDateAttribute.calledOnce).to.be.true;
+                expect(spyGetSelectedLevelDateAttribute.calledOnceWith(selectedLevel)).to.be.true;
+                expect(dashboardStore.selectedReferenceValueTag).to.equal(69010);
             });
         });
         describe("setSelectedColumn", () => {
             it("should call 'getStepValue' with the correct arguments", async () => {
-                store.commit("Modules/StatisticDashboard/setSelectedReferenceData", undefined);
+                dashboardStore.selectedReferenceData = undefined;
                 wrapper = createWrapper();
-                sinon.stub(wrapper.vm, "setStepValues");
                 const stubGetStepValue = sinon.stub(FeatureHandler, "getStepValue");
 
                 await wrapper.setData({statisticsData: {}});
@@ -1681,7 +1645,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         describe("prepareStatisticsData", () => {
             it("should return an object representing the statistics from the features", () => {
                 setStatisticsLevel();
-                store.commit("Modules/StatisticDashboard/setSelectedReferenceData", {});
+                dashboardStore.selectedReferenceData = {};
                 wrapper = createWrapper();
                 const statistics = {
                     "Bevölkerung maennlich": {
@@ -1733,7 +1697,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 wrapper = shallowMount(StatisticDashboard, {
                     global: {
-                        plugins: [store]
+                        plugins: [store, pinia]
                     }
                 });
 
@@ -1752,7 +1716,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 wrapper = shallowMount(StatisticDashboard, {
                     global: {
-                        plugins: [store]
+                        plugins: [store, pinia]
                     }
                 });
                 wrapper.vm.layer = {};
@@ -1821,7 +1785,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         });
         describe("getChartDataOutOfDifference", () => {
             it("should return an object representing the statistics from the features", () => {
-                store.commit("Modules/StatisticDashboard/setSelectedReferenceData", {});
+                dashboardStore.selectedReferenceData = {};
             });
 
             it("should return an object representing the statistics from the features without the reference date", async () => {
@@ -1998,7 +1962,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(prepareGridChartsStub.calledWith(["foo", "bar"], undefined, "vertical", false)).to.be.true;
             });
             it("should call prepareChartData with expected params for line chart", async () => {
-                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "date1", value: "date1"}, {title: "date2", value: "date2"}]);
+                dashboardStore.selectedDates = [{title: "date1", value: "date1"}, {title: "date2", value: "date2"}];
                 wrapper = createWrapper();
                 const prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
 
@@ -2030,9 +1994,9 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper = createWrapper();
 
                 expect(wrapper.vm.isLineChart).to.be.false;
-                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "date1", value: "date1"}]);
+                dashboardStore.selectedDates = [{title: "date1", value: "date1"}];
                 expect(wrapper.vm.isLineChart).to.be.false;
-                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "date1", value: "date1"}, {title: "date2", value: "date2"}]);
+                dashboardStore.selectedDates = [{title: "date1", value: "date1"}, {title: "date2", value: "date2"}];
                 expect(wrapper.vm.isLineChart).to.be.true;
             });
         });
@@ -2049,8 +2013,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     popM: {name: "Male", category: "Pop"},
                     popF: {name: "Female", category: "Pop"}
                 }}});
-                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "popM", "popF"]);
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "popM", "popF"];
+                dashboardStore.chosenStatisticName = "Population";
                 wrapper = createWrapper();
             });
 
@@ -2156,7 +2120,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
             it("should draw the charts of all selected statistics when returning to the overview", async () => {
                 setStatisticsLevel();
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Bevölkerung maennlich");
+                dashboardStore.chosenStatisticName = "Bevölkerung maennlich";
                 wrapper = createWrapper();
 
                 const handleChartDataStub = sinon.stub(wrapper.vm, "handleChartData");
@@ -2166,7 +2130,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(wrapper.vm.showGrid).to.be.true;
                 expect(handleChartDataStub.firstCall.args[0]).to.deep.equal(["Bevölkerung maennlich", "Bevölkerung weiblich"]);
-                expect(store.getters["Modules/StatisticDashboard/chosenStatisticName"]).to.equal("Bevölkerung maennlich");
+                expect(dashboardStore.chosenStatisticName).to.equal("Bevölkerung maennlich");
             });
             it("should not draw any chart when leaving the overview", async () => {
                 wrapper = createWrapper();
@@ -2192,12 +2156,12 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     pop_m_prozent_aller: {name: "Male (%)", category: "Pop", isRelative: true},
                     pop_f_prozent_aller: {name: "Female (%)", category: "Pop", isRelative: true}
                 }}});
-                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m_prozent_aller", "pop_f_prozent_aller"]);
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
-                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "1990", value: "1990"}]);
-                store.commit("Modules/StatisticDashboard/setSelectedRegions", [{title: "Hamburg", value: "Hamburg"}]);
-                store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
-                store.commit("Modules/StatisticDashboard/setIsFeatureLoaded", true);
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "pop_m_prozent_aller", "pop_f_prozent_aller"];
+                dashboardStore.chosenStatisticName = "Population";
+                dashboardStore.selectedDates = [{title: "1990", value: "1990"}];
+                dashboardStore.selectedRegions = [{title: "Hamburg", value: "Hamburg"}];
+                dashboardStore.chartTableToggle = "chart";
+                dashboardStore.isFeatureLoaded = true;
                 wrapper = createWrapper();
                 await wrapper.vm.$nextTick();
             });
@@ -2218,7 +2182,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             it("handleChartData should show the relative statistics as specifics chart if relative values are shown", async () => {
                 const prepareSpecificsChartStub = sinon.stub(wrapper.vm, "prepareSpecificsChart");
 
-                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                dashboardStore.valueDisplay = "relative";
                 wrapper.vm.specificOption = "gender";
                 wrapper.vm.handleChartData(["Population"], ["Hamburg"], ["1990"], preparedData, false, ["Bremen"]);
                 await wrapper.vm.$nextTick();
@@ -2237,7 +2201,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             it("prepareSpecificsChart should pass the value display to the grouped bar chart", () => {
                 const createGroupedBarChartStub = sinon.stub(ChartProcessor, "createGroupedBarChart").returns({});
 
-                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                dashboardStore.valueDisplay = "relative";
                 wrapper.vm.prepareSpecificsChart(preparedData, "vertical");
 
                 expect(createGroupedBarChartStub.calledOnce).to.be.true;
@@ -2253,8 +2217,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             it("prepareSpecificsChart should pass the value display to the line chart for several dates", () => {
                 const createLineChartStub = sinon.stub(ChartProcessor, "createLineChart").returns({});
 
-                store.commit("Modules/StatisticDashboard/setSelectedDates", [{title: "1990", value: "1990"}, {title: "1991", value: "1991"}]);
-                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                dashboardStore.selectedDates = [{title: "1990", value: "1990"}, {title: "1991", value: "1991"}];
+                dashboardStore.valueDisplay = "relative";
                 wrapper.vm.prepareSpecificsChart(preparedData, "vertical");
 
                 expect(createLineChartStub.calledOnce).to.be.true;
@@ -2377,7 +2341,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             it("should pass the configured difference colors to the bar chart in difference mode", () => {
                 const createBarChart = sinon.stub(ChartProcessor, "createBarChart").returns(null);
 
-                store.commit("Modules/StatisticDashboard/setColorScheme", {differenceCharts: [[0, 0, 255, 1], [255, 255, 0, 1]]});
+                dashboardStore.colorScheme = {differenceCharts: [[0, 0, 255, 1], [255, 255, 0, 1]]};
                 wrapper = createWrapper();
                 wrapper.vm.prepareChartData("fooBar", undefined, document.createElement("canvas"), "bar", undefined, "date");
 
@@ -2418,7 +2382,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                         tableBindings: () => ({title: "Statistic", groupBy: "Gebiet", selectMode: false})
                     },
                     global: {
-                        plugins: [store],
+                        plugins: [store, pinia],
                         renderStubDefaultSlot: true
                     }
                 });
@@ -2848,7 +2812,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 // eslint-disable-next-line no-shadow
                 const wrapper = shallowMount(StatisticDashboard, {
                     global: {
-                        plugins: [store]
+                        plugins: [store, pinia]
                     }
                 });
 
@@ -2863,7 +2827,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 // eslint-disable-next-line no-shadow
                 const wrapper = shallowMount(StatisticDashboard, {
                     global: {
-                        plugins: [store]
+                        plugins: [store, pinia]
                     }
                 });
 
@@ -2882,7 +2846,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             it("should return expected result", () => {
                 wrapper = createWrapper();
 
-                wrapper.vm.setSelectableColorPalettes([{key: "YlGn"}]);
+                wrapper.vm.selectableColorPalettes = [{key: "YlGn"}];
 
                 expect(wrapper.vm.createColorPalette()).to.deep.equal(
                     [[255, 255, 204], [194, 230, 153], [120, 198, 121], [49, 163, 84], [0, 104, 55]]
@@ -2932,7 +2896,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 };
 
                 wrapper = createWrapper();
-                wrapper.vm.setFlattenedRegions([]);
+                wrapper.vm.flattenedRegions = [];
                 wrapper.vm.flattenRegionHierarchy(obj);
 
                 expect(wrapper.vm.flattenedRegions).to.deep.equal([obj, obj.child]);
@@ -2946,14 +2910,14 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
             it("should return the values of the last child if they are already present", async () => {
                 wrapper = createWrapper();
-                wrapper.vm.setFlattenedRegions([{attrName: "foo", values: ["foo"]}]);
+                wrapper.vm.flattenedRegions = [{attrName: "foo", values: ["foo"]}];
 
                 expect(await wrapper.vm.getRegionsOptionsForLastChild()).to.deep.equal(["foo"]);
             });
             it("should return an empty array if no layer is found", async () => {
                 wrapper = createWrapper();
                 setLevel({layerId: ["1234"]});
-                wrapper.vm.setFlattenedRegions([{attrName: "foo"}]);
+                wrapper.vm.flattenedRegions = [{attrName: "foo"}];
                 sinon.stub(rawLayerList, "getLayerWhere").returns(undefined);
 
                 expect(await wrapper.vm.getRegionsOptionsForLastChild()).to.be.an("array").that.is.empty;
@@ -2961,14 +2925,14 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             it("should return an empty array if selectedLevel has no layerId", async () => {
                 wrapper = createWrapper();
                 setLevel({});
-                wrapper.vm.setFlattenedRegions([{attrName: "foo"}]);
+                wrapper.vm.flattenedRegions = [{attrName: "foo"}];
 
                 expect(await wrapper.vm.getRegionsOptionsForLastChild()).to.be.an("array").that.is.empty;
             });
             it("should return an empty array if no unique object for the last child is given", async () => {
                 wrapper = createWrapper();
                 setLevel({layerId: ["1234"]});
-                wrapper.vm.setFlattenedRegions([{attrName: "foo"}]);
+                wrapper.vm.flattenedRegions = [{attrName: "foo"}];
                 sinon.stub(rawLayerList, "getLayerWhere").returns({});
                 sinon.stub(getOAFFeature, "getUniqueValuesByScheme").resolves({});
 
@@ -2977,7 +2941,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             it("should return the unique values for the last child", async () => {
                 wrapper = createWrapper();
                 setLevel({layerId: ["1234"]});
-                wrapper.vm.setFlattenedRegions([{attrName: "foo"}]);
+                wrapper.vm.flattenedRegions = [{attrName: "foo"}];
                 sinon.stub(rawLayerList, "getLayerWhere").returns({});
                 sinon.stub(getOAFFeature, "getUniqueValuesByScheme").resolves({foo: {bar: true, fob: true}});
 
@@ -2991,7 +2955,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 getLayerWhereStub.withArgs({id: "1234"}).returns({url: "url1", collection: "col1"});
                 getLayerWhereStub.withArgs({id: "5678"}).returns({url: "url2", collection: "col2"});
                 setLevel({layerId: ["1234", "5678"]});
-                wrapper.vm.setFlattenedRegions([{attrName: "foo"}]);
+                wrapper.vm.flattenedRegions = [{attrName: "foo"}];
 
                 expect(await wrapper.vm.getRegionsOptionsForLastChild()).to.deep.equal(["bar", "fob"]);
                 expect(getUniqueValuesStub.calledWith("url1", "col1", ["foo"])).to.be.true;
@@ -3001,7 +2965,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         describe("generateDownloadName", () => {
             it("should return a donwload name", async () => {
                 wrapper = createWrapper();
-                await wrapper.vm.setChosenStatisticName("statName");
+                wrapper.vm.chosenStatisticName = "statName";
+                await wrapper.vm.$nextTick();
 
                 const date = dayjs().format("YYYY-MM-DD");
 

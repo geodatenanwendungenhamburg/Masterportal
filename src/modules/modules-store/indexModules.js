@@ -38,7 +38,6 @@ import SearchBar from "../searchBar/store/indexSearchBar.js";
 import SelectFeatures from "../selectFeatures/store/indexSelectFeatures.js";
 import Shadow from "../shadow/store/indexShadow.js";
 import ShareView from "../shareView/store/indexShareView.js";
-import StatisticDashboard from "../statisticDashboard/store/indexStatisticDashboard.js";
 import StyleVT from "../styleVT/store/indexStyleVT.js";
 import WfsSearch from "../wfsSearch/store/indexWfsSearch.js";
 import Wfst from "../wfst/store/indexWfst.js";
@@ -87,7 +86,6 @@ export default {
         SelectFeatures: {...SelectFeatures},
         Shadow: {...Shadow},
         ShareView: {...ShareView},
-        StatisticDashboard: {...StatisticDashboard},
         StyleVT: {...StyleVT},
         WfsSearch: {...WfsSearch},
         Wfst: {...Wfst},

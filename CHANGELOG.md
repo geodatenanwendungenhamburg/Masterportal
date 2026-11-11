@@ -35,6 +35,7 @@
 - StatisticDashboard:
     - The time periods of the year dropdown (e.g. "Last 5 years", "All years") are now entries above the list: selecting one checks all of its years, and selecting these years manually checks it as well.
     - If attributes (e.g. gender, age) are selected for a statistic, the chart of the first attribute is shown instead of the total chart.
+    - Migrated store from Vuex to Pinia.
 - Refactoring: Replaced hardcoded `mainMenu` and `secondaryMenu` values with shared constants in menu-related files.
 - Gitignore: Cleaned up outdated entries in `.gitignore`.
 - The following packages have been updated:

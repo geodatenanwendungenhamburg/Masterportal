@@ -3,6 +3,10 @@ export interface ReferenceData {
     region: string[];
 }
 
+export type SelectedReferenceData =
+    | {type: "date", value: ReferenceData["date"][number]}
+    | {type: "region", value: string};
+
 import type { StatisticsAttribute } from "./typesStatisticDashboard";
 
 export type SelectedStatistics = Record<

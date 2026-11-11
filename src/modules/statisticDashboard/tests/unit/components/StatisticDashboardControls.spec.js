@@ -1,12 +1,12 @@
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
-import {createStore} from "vuex";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import ButtonGroup from "@shared/modules/buttons/components/ButtonGroup.vue";
 import NavTab from "@shared/modules/tabs/components/NavTab.vue";
 import InputText from "@shared/modules/inputs/components/InputText.vue";
 import StatisticDashboardCarousel from "@modules/statisticDashboard/components/StatisticDashboardCarousel.vue";
 import StatisticDashboardControls from "@modules/statisticDashboard/components/StatisticDashboardControls.vue";
-import indexStatisticDashboard from "@modules/statisticDashboard/store/indexStatisticDashboard.js";
+import {useStatisticDashboardStore} from "@modules/statisticDashboard/store/statisticDashboardStore.js";
 
 
 describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.vue", () => {
@@ -25,7 +25,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         pop_f_prozent_aller: {name: "Female (%)", category: "Category", isRelative: true}
     };
 
-    let store;
+    let pinia, store;
 
     beforeAll(() => {
         i18next.init({
@@ -35,19 +35,8 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
     });
 
     beforeEach(() => {
-        store = createStore({
-            namespaced: true,
-            modules: {
-                Modules: {
-                    namespaced: true,
-                    modules: {
-                        StatisticDashboard: {
-                            ...indexStatisticDashboard,
-                            state: structuredClone(indexStatisticDashboard.state)
-                        }
-                    }
-                }
-            }});
+        ({pinia} = initTestPinia());
+        store = useStatisticDashboardStore();
     });
 
     /**
@@ -59,7 +48,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         return shallowMount(StatisticDashboardControls, {
             props,
             global: {
-                plugins: [store]
+                plugins: [pinia]
             }
         });
     }
@@ -70,9 +59,9 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
      */
     function showSpecificsChart () {
         setSelectedStatistics(specificsStatistics);
-        store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
-        store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
-        store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+        store.selectedSpecificsTags = {popTotal: ["gender"]};
+        store.chosenStatisticName = "Population";
+        store.chartTableToggle = "chart";
     }
 
     /**
@@ -84,16 +73,16 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         statisticOne: {name: "Statistic one", category: "Category"},
         statisticTwo: {name: "Statistic two", category: "Category"}
     }) {
-        store.commit("Modules/StatisticDashboard/setData", [{
+        store.data = [{
             levelName: "test",
             mappingFilter: {
                 statisticsAttributes: statistics
             }
-        }]);
-        store.commit("Modules/StatisticDashboard/setSelectedLevelName", "test");
-        store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", Object.keys(statistics));
-        store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "2024"}]);
-        store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "Region"}]);
+        }];
+        store.selectedLevelName = "test";
+        store.selectedStatisticsKeys = Object.keys(statistics);
+        store.selectedDates = [{value: "2024"}];
+        store.selectedRegions = [{value: "Region"}];
     }
 
 
@@ -134,8 +123,8 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         it("should find a back to overview element", async () => {
             const wrapper = createWrapper();
 
-            wrapper.vm.setChosenStatisticName("name");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            wrapper.vm.chosenStatisticName = "name";
+            store.chartTableToggle = "chart";
             setSelectedStatistics();
             await wrapper.vm.$nextTick();
 
@@ -145,8 +134,8 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         it("should emit showChartsInGrid if the back to overview element is clicked", async () => {
             const wrapper = createWrapper();
 
-            wrapper.vm.setChosenStatisticName("name");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            wrapper.vm.chosenStatisticName = "name";
+            store.chartTableToggle = "chart";
             setSelectedStatistics();
             await wrapper.vm.$nextTick();
             await wrapper.find(".back-overview").trigger("click");
@@ -155,7 +144,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         });
 
         it("should not find a statistic-name-subtitle element", () => {
-            store.commit("Modules/StatisticDashboard/setSelectedReferenceData", undefined);
+            store.selectedReferenceData = undefined;
 
             expect(createWrapper().find(".statistic-name-subtitle").exists()).to.be.false;
         });
@@ -173,7 +162,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         });
 
         it("should not find a StatisticDashboardCarousel component for the map tab", () => {
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
+            store.chartTableToggle = "map";
 
             expect(createWrapper().findComponent(StatisticDashboardCarousel).exists()).to.be.false;
         });
@@ -186,22 +175,22 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
         it("should find the button group for a statistic with specifics shown as table", () => {
             showSpecificsChart();
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+            store.chartTableToggle = "table";
 
             expect(createWrapper().findComponent(ButtonGroup).exists()).to.be.true;
         });
 
         it("should not find the button group for the map view", () => {
             showSpecificsChart();
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
+            store.chartTableToggle = "map";
 
             expect(createWrapper().findComponent(ButtonGroup).exists()).to.be.false;
         });
 
         it("should not find the button group for a statistic without specifics", () => {
             setSelectedStatistics();
-            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Statistic one");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            store.chosenStatisticName = "Statistic one";
+            store.chartTableToggle = "chart";
 
             expect(createWrapper().findComponent(ButtonGroup).exists()).to.be.false;
         });
@@ -262,14 +251,14 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
             it("should return undefined if the chosen statistic is not selected", () => {
                 setSelectedStatistics(specificsStatistics);
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Unknown");
+                store.chosenStatisticName = "Unknown";
 
                 expect(createWrapper().vm.currentStatistic).to.be.undefined;
             });
 
             it("should return the chosen statistic", () => {
                 setSelectedStatistics(specificsStatistics);
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                store.chosenStatisticName = "Population";
 
                 expect(createWrapper().vm.currentStatistic.key).to.equal("popTotal");
             });
@@ -284,14 +273,14 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
             it("should be false if the chosen statistic has no specifics", () => {
                 setSelectedStatistics(specificsStatistics);
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Male");
+                store.chosenStatisticName = "Male";
 
                 expect(createWrapper().vm.isStatisticBrokenDown).to.be.false;
             });
 
             it("should be true if the chosen statistic has specifics", () => {
                 setSelectedStatistics(specificsStatistics);
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                store.chosenStatisticName = "Population";
 
                 expect(createWrapper().vm.isStatisticBrokenDown).to.be.true;
             });
@@ -300,7 +289,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         describe("specificOptions", () => {
             it("should only contain the total option if no tag is active", () => {
                 setSelectedStatistics(specificsStatistics);
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                store.chosenStatisticName = "Population";
 
                 const options = createWrapper().vm.specificOptions;
 
@@ -310,16 +299,16 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
             it("should contain the total option and the active tags only", () => {
                 setSelectedStatistics(specificsStatistics);
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                store.selectedSpecificsTags = {popTotal: ["gender"]};
+                store.chosenStatisticName = "Population";
 
                 expect(createWrapper().vm.specificOptions.map(option => option.value)).to.deep.equal(["total", "gender"]);
             });
 
             it("should ignore active tags of other statistics", () => {
                 setSelectedStatistics(specificsStatistics);
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {other: ["age"]});
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
+                store.selectedSpecificsTags = {other: ["age"]};
+                store.chosenStatisticName = "Population";
 
                 expect(createWrapper().vm.specificOptions.map(option => option.value)).to.deep.equal(["total"]);
             });
@@ -328,54 +317,54 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         it("should set showStatisticnameInChart to be false for an empty statistic name", () => {
             const wrapper = createWrapper();
 
-            wrapper.vm.setChosenStatisticName("");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            wrapper.vm.chosenStatisticName = "";
+            store.chartTableToggle = "chart";
             expect(wrapper.vm.showStatisticnameInChart).to.be.false;
         });
         it("should set showStatisticnameInChart to be false for the table view", () => {
             const wrapper = createWrapper();
 
-            wrapper.vm.setChosenStatisticName("name");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+            wrapper.vm.chosenStatisticName = "name";
+            store.chartTableToggle = "table";
             expect(wrapper.vm.showStatisticnameInChart).to.be.false;
         });
         it("should set showStatisticInChartOrTable to be true for the chart view", () => {
             const wrapper = createWrapper();
 
-            wrapper.vm.setChosenStatisticName("name");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            store.chosenStatisticName = "name";
+            store.chartTableToggle = "chart";
             setSelectedStatistics();
             expect(wrapper.vm.showStatisticInChartOrTable).to.be.true;
         });
         it("should set showStatisticInChartOrTable to be true for the table view", () => {
             const wrapper = createWrapper();
 
-            wrapper.vm.setChosenStatisticName("name");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+            store.chosenStatisticName = "name";
+            store.chartTableToggle = "table";
             setSelectedStatistics();
             expect(wrapper.vm.showStatisticInChartOrTable).to.be.true;
         });
         it("should set showStatisticInChartOrTable to be false for the map view", () => {
             const wrapper = createWrapper();
 
-            wrapper.vm.setChosenStatisticName("name");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
+            store.chosenStatisticName = "name";
+            store.chartTableToggle = "map";
             setSelectedStatistics();
             expect(wrapper.vm.showStatisticInChartOrTable).to.be.false;
         });
         it("should set showStatisticInChartOrTable to be false for an empty statistic name", () => {
             const wrapper = createWrapper();
 
-            wrapper.vm.setChosenStatisticName("");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+            store.chosenStatisticName = "";
+            store.chartTableToggle = "table";
             setSelectedStatistics();
             expect(wrapper.vm.showStatisticInChartOrTable).to.be.false;
         });
         it("should set showStatisticnameInChart to be true", () => {
             const wrapper = createWrapper();
 
-            wrapper.vm.setChosenStatisticName("name");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            wrapper.vm.chosenStatisticName = "name";
+            store.chartTableToggle = "chart";
             setSelectedStatistics();
             expect(wrapper.vm.showStatisticnameInChart).to.be.true;
         });
@@ -425,10 +414,10 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
          */
         function showRelativeChart (keys = Object.keys(relativeStatistics)) {
             setSelectedStatistics(relativeStatistics);
-            store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", keys);
-            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
-            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            store.selectedStatisticsKeys = keys;
+            store.selectedSpecificsTags = {popTotal: ["gender"]};
+            store.chosenStatisticName = "Population";
+            store.chartTableToggle = "chart";
         }
 
         it("should be true if a relative statistic of the specific option is selected", () => {
@@ -465,35 +454,35 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         describe("watcher", () => {
             it("should switch back to absolute if the relative statistics are no longer selected", async () => {
                 showRelativeChart();
-                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                store.valueDisplay = "relative";
                 createWrapper({specificOption: "gender"});
 
-                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_f"]);
+                store.selectedStatisticsKeys = ["popTotal", "pop_m", "pop_f"];
                 await Promise.resolve();
                 await Promise.resolve();
 
-                expect(store.getters["Modules/StatisticDashboard/valueDisplay"]).to.equal("absolute");
+                expect(store.valueDisplay).to.equal("absolute");
             });
             it("should keep relative if relative statistics are still selected", async () => {
                 showRelativeChart();
-                store.commit("Modules/StatisticDashboard/setValueDisplay", "relative");
+                store.valueDisplay = "relative";
                 createWrapper({specificOption: "gender"});
 
-                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_m_prozent_aller"]);
+                store.selectedStatisticsKeys = ["popTotal", "pop_m", "pop_m_prozent_aller"];
                 await Promise.resolve();
                 await Promise.resolve();
 
-                expect(store.getters["Modules/StatisticDashboard/valueDisplay"]).to.equal("relative");
+                expect(store.valueDisplay).to.equal("relative");
             });
             it("should keep absolute if the relative statistics are no longer selected", async () => {
                 showRelativeChart();
                 createWrapper({specificOption: "gender"});
 
-                store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["popTotal", "pop_m", "pop_f"]);
+                store.selectedStatisticsKeys = ["popTotal", "pop_m", "pop_f"];
                 await Promise.resolve();
                 await Promise.resolve();
 
-                expect(store.getters["Modules/StatisticDashboard/valueDisplay"]).to.equal("absolute");
+                expect(store.valueDisplay).to.equal("absolute");
             });
         });
     });
@@ -518,22 +507,22 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         });
         it("should enable the relative option if there is relative data", () => {
             setSelectedStatistics(relativeStatistics);
-            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
-            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            store.selectedSpecificsTags = {popTotal: ["gender"]};
+            store.chosenStatisticName = "Population";
+            store.chartTableToggle = "chart";
 
             expect(createWrapper({showChart: true, specificOption: "gender"}).find("#chart-value-display-relative").element.disabled).to.be.false;
         });
         it("should set the value display if an enabled option is selected", async () => {
             setSelectedStatistics(relativeStatistics);
-            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
-            store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Population");
-            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            store.selectedSpecificsTags = {popTotal: ["gender"]};
+            store.chosenStatisticName = "Population";
+            store.chartTableToggle = "chart";
             const wrapper = createWrapper({showChart: true, specificOption: "gender"});
 
             await wrapper.find("#chart-value-display-relative").trigger("change");
 
-            expect(store.getters["Modules/StatisticDashboard/valueDisplay"]).to.equal("relative");
+            expect(store.valueDisplay).to.equal("relative");
         });
         it("should not set the value display if the disabled relative option is triggered", async () => {
             showSpecificsChart();
@@ -541,7 +530,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
             await wrapper.find("#chart-value-display-relative").trigger("change");
 
-            expect(store.getters["Modules/StatisticDashboard/valueDisplay"]).to.equal("absolute");
+            expect(store.valueDisplay).to.equal("absolute");
         });
     });
 
@@ -554,7 +543,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             });
             it("should return an empty array if the chosen statistic has no specifics", () => {
                 setSelectedStatistics(specificsStatistics);
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "Male");
+                store.chosenStatisticName = "Male";
 
                 expect(createWrapper().vm.specificOptions).to.deep.equal([]);
             });
@@ -568,31 +557,31 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             });
             it("should be false if no specifics tag is active", () => {
                 showSpecificsChart();
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {});
+                store.selectedSpecificsTags = {};
 
                 expect(createWrapper().vm.showSpecificOptions).to.be.false;
             });
             it("should be false if only tags of other statistics are active", () => {
                 showSpecificsChart();
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {other: ["age"]});
+                store.selectedSpecificsTags = {other: ["age"]};
 
                 expect(createWrapper().vm.showSpecificOptions).to.be.false;
             });
             it("should be true if the statistic is shown as table", () => {
                 showSpecificsChart();
-                store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+                store.chartTableToggle = "table";
 
                 expect(createWrapper().vm.showSpecificOptions).to.be.true;
             });
             it("should be false if the statistic is shown in the map view", () => {
                 showSpecificsChart();
-                store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
+                store.chartTableToggle = "map";
 
                 expect(createWrapper().vm.showSpecificOptions).to.be.false;
             });
             it("should be false if no statistic is chosen", () => {
                 setSelectedStatistics(specificsStatistics);
-                store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+                store.chartTableToggle = "chart";
 
                 expect(createWrapper().vm.showSpecificOptions).to.be.false;
             });
@@ -602,17 +591,17 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
                 expect(wrapper.findComponent(ButtonGroup).exists()).to.be.true;
 
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: []});
+                store.selectedSpecificsTags = {popTotal: []};
                 await wrapper.vm.$nextTick();
 
                 expect(wrapper.findComponent(ButtonGroup).exists()).to.be.false;
             });
             it("should keep the button group if another specifics tag is still active", async () => {
                 showSpecificsChart();
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender", "age"]});
+                store.selectedSpecificsTags = {popTotal: ["gender", "age"]};
                 const wrapper = createWrapper();
 
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["age"]});
+                store.selectedSpecificsTags = {popTotal: ["age"]};
                 await wrapper.vm.$nextTick();
 
                 expect(wrapper.findComponent(ButtonGroup).exists()).to.be.true;
@@ -624,17 +613,17 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
                 showSpecificsChart();
                 const wrapper = createWrapper({specificOption: "gender"});
 
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: []});
+                store.selectedSpecificsTags = {popTotal: []};
                 await wrapper.vm.$nextTick();
 
                 expect(wrapper.emitted("updateSpecificOption")).to.deep.equal([["total"]]);
             });
             it("should reset to the first remaining specifics tag if the tag of the selected option is removed", async () => {
                 showSpecificsChart();
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender", "age"]});
+                store.selectedSpecificsTags = {popTotal: ["gender", "age"]};
                 const wrapper = createWrapper({specificOption: "gender"});
 
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["age"]});
+                store.selectedSpecificsTags = {popTotal: ["age"]};
                 await wrapper.vm.$nextTick();
 
                 expect(wrapper.emitted("updateSpecificOption")).to.deep.equal([["age"]]);
@@ -643,17 +632,17 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
                 showSpecificsChart();
                 const wrapper = createWrapper({specificOption: "total"});
 
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: []});
+                store.selectedSpecificsTags = {popTotal: []};
                 await wrapper.vm.$nextTick();
 
                 expect(wrapper.emitted("updateSpecificOption")).to.be.undefined;
             });
             it("should not emit if the selected option is still available", async () => {
                 showSpecificsChart();
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender", "age"]});
+                store.selectedSpecificsTags = {popTotal: ["gender", "age"]};
                 const wrapper = createWrapper({specificOption: "gender"});
 
-                store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {popTotal: ["gender"]});
+                store.selectedSpecificsTags = {popTotal: ["gender"]};
                 await wrapper.vm.$nextTick();
 
                 expect(wrapper.emitted("updateSpecificOption")).to.be.undefined;
@@ -662,7 +651,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
                 showSpecificsChart();
                 const wrapper = createWrapper({specificOption: "gender"});
 
-                store.commit("Modules/StatisticDashboard/setChosenStatisticName", "");
+                store.chosenStatisticName = "";
                 await wrapper.vm.$nextTick();
 
                 expect(wrapper.emitted("updateSpecificOption")).to.be.undefined;

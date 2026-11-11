@@ -2,18 +2,18 @@
 // @ts-check
 /**
  * @import {DropdownItem} from "@shared/modules/dropdown/types/typesDropdown.js"
- * @import {StatisticDashboardMapGetters, StatisticDashboardMapMutations} from "../types/helpers.js"
  */
 import BaseCard from "@shared/modules/cards/components/BaseCard.vue";
 import ButtonGroup from "@shared/modules/buttons/components/ButtonGroup.vue";
 import {compareDropdownItems} from "@shared/js/utils/sortDropdownItems.js";
 import DropdownAutocomplete from "@shared/modules/dropdown/components/DropdownAutocomplete.vue";
 import FlatButton from "@shared/modules/buttons/components/FlatButton.vue";
-import {mapGetters, mapMutations} from "vuex";
+import {mapActions, mapState, mapWritableState} from "pinia";
 import StatisticDashboardDifference from "./StatisticDashboardDifference.vue";
 import StatisticDashboardFilterRegions from "./StatisticDashboardFilterRegions.vue";
 import StatisticDashboardSpecificsSelection from "./StatisticDashboardSpecificsSelection.vue";
 import SwitchInput from "@shared/modules/checkboxes/components/SwitchInput.vue";
+import {useStatisticDashboardStore} from "../store/statisticDashboardStore.js";
 
 export default {
     name: "StatisticDashboardDataSelectionExpanded",
@@ -35,16 +35,20 @@ export default {
         };
     },
     computed: {
-        .../** @type {StatisticDashboardMapGetters} */ (mapGetters)("Modules/StatisticDashboard", [
+        ...mapState(useStatisticDashboardStore, [
             "categories",
+            "selectedLevel",
+            "specificStatisticKeys"
+        ]),
+        ...mapWritableState(useStatisticDashboardStore, [
             "data",
             "selectedCategories",
             "selectedDates",
-            "selectedLevel",
+            "selectedLevelName",
             "selectedRegions",
             "selectedStatisticsKeys",
             "showAggregatedView",
-            "specificStatisticKeys",
+            "selectedReferenceData",
             "timeStepsFilter"
         ]),
 
@@ -129,18 +133,14 @@ export default {
          */
         showDifference (val) {
             if (!val) {
-                this.setSelectedReferenceData(undefined);
+                this.selectedReferenceData = undefined;
             }
         }
     },
     methods: {
-        .../** @type {StatisticDashboardMapMutations} */ (mapMutations)("Modules/StatisticDashboard", [
-            "setSelectedDates",
-            "setSelectedAggregatedStatisticsKeys",
-            "setSelectedLevelName",
-            "setSelectedReferenceData",
-            "setSelectedStatisticsKeys",
-            "updateSelectedCategories"
+        ...mapActions(useStatisticDashboardStore, [
+            "updateSelectedCategories",
+            "setSelectedAggregatedStatisticsKeys"
         ]),
 
         /**
@@ -193,28 +193,29 @@ export default {
          */
         togglePeriod (period) {
             if (this.isPeriodSelected(period)) {
-                this.setSelectedDates(this.selectedDates.filter(selectedDate => !period.value.includes(selectedDate.value)));
+                this.selectedDates = this.selectedDates.filter(selectedDate => !period.value.includes(selectedDate.value));
                 return;
             }
 
             const missingDates = this.getPeriodDates(period)
                 .filter(date => !this.selectedDates.some(selectedDate => selectedDate.value === date.value));
 
-            this.setSelectedDates([...this.selectedDates, ...missingDates]);
+            this.selectedDates = [...this.selectedDates, ...missingDates];
         },
 
         /**
          * Sets the selected statistics from the statistics dropdown.
+         * If aggregated view is enabled, deselected aggregates and their uncovered specifics are removed.
          * @param {string[]} keys The selected keys.
          * @returns {void}
          */
         updateStatisticsDropdownKeys (keys) {
-            if (this.showAggregatedView) {
-                this.setSelectedAggregatedStatisticsKeys(keys);
+            if (!this.showAggregatedView) {
+                this.selectedStatisticsKeys = keys;
+                return;
             }
-            else {
-                this.setSelectedStatisticsKeys(keys);
-            }
+
+            this.setSelectedAggregatedStatisticsKeys(keys);
         }
     }
 };
@@ -233,7 +234,7 @@ export default {
             :size="'small'"
             full-width
             group="regions"
-            @set-selected-button="setSelectedLevelName"
+            @set-selected-button="selectedLevelName = $event"
         />
     </div>
     <BaseCard class="mb-3">
@@ -305,7 +306,7 @@ export default {
             multiple
             :placeholder="$t('common:modules.statisticDashboard.reference.placeholder')"
             :model-value="selectedDatesSorted"
-            @update:model-value="setSelectedDates"
+            @update:model-value="selectedDates = $event"
         >
             <template
                 v-if="datePeriods.length"

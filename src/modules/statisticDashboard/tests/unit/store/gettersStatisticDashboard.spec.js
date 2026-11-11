@@ -26,11 +26,11 @@ describe("src/modules/statisticDashboard/store/gettersStatisticDashboard.js", ()
                 }
             };
 
-            expect(getters.categories(null, {selectedLevel})).to.deep.equal(["Population", "Employment"]);
+            expect(getters.categories.call({selectedLevel})).to.deep.equal(["Population", "Employment"]);
         });
 
         it("should return an empty array if no level is selected", () => {
-            expect(getters.categories(null, {selectedLevel: undefined})).to.deep.equal([]);
+            expect(getters.categories.call({selectedLevel: undefined})).to.deep.equal([]);
         });
     });
 
@@ -47,9 +47,9 @@ describe("src/modules/statisticDashboard/store/gettersStatisticDashboard.js", ()
                 },
                 selectedStatisticsKeys = ["employmentTotal", "populationTotal"];
 
-            expect(getters.selectedStatistics(
-                {selectedStatisticsKeys},
-                {selectedLevel}
+            expect(getters.selectedStatistics.call(
+                {selectedLevel},
+                {selectedStatisticsKeys}
             )).to.deep.equal({
                 populationTotal: {
                     name: "Population",
@@ -67,16 +67,16 @@ describe("src/modules/statisticDashboard/store/gettersStatisticDashboard.js", ()
         });
 
         it("should return an empty object if no level is selected", () => {
-            expect(getters.selectedStatistics(
-                {selectedStatisticsKeys: ["populationTotal"]},
-                {selectedLevel: undefined}
+            expect(getters.selectedStatistics.call(
+                {selectedLevel: undefined},
+                {selectedStatisticsKeys: ["populationTotal"]}
             )).to.deep.equal({});
         });
     });
 
     describe("selectedDatesValues", () => {
         it("should return an empty array if no date are selected", () => {
-            const values = getters.selectedDatesValues(null, {selectedDates: []});
+            const values = getters.selectedDatesValues({selectedDates: []});
 
             expect(values).to.be.empty;
         });
@@ -84,24 +84,24 @@ describe("src/modules/statisticDashboard/store/gettersStatisticDashboard.js", ()
         it("should return the values of the selected dates", () => {
             const selectedDates = [{value: "2020"}, {value: ["2021", "2022"]}];
 
-            expect(getters.selectedDatesValues(null, {selectedDates})).to.deep.equals(["2020", "2021", "2022"]);
+            expect(getters.selectedDatesValues({selectedDates})).to.deep.equals(["2020", "2021", "2022"]);
         });
 
         it("should ignore non-object date entries", () => {
             const selectedDates = [undefined, "2020", {value: ["2021", "2022"]}];
 
-            expect(getters.selectedDatesValues(null, {selectedDates})).to.deep.equals(["2021", "2022"]);
+            expect(getters.selectedDatesValues({selectedDates})).to.deep.equals(["2021", "2022"]);
         });
     });
 
     describe("selectedRegionsValues", () => {
         it("should remove empty array", () => {
-            expect(getters.selectedRegionsValues(null, {selectedRegions: 0})).to.deep.equals([]);
-            expect(getters.selectedRegionsValues(null, {selectedRegions: null})).to.deep.equals([]);
-            expect(getters.selectedRegionsValues(null, {selectedRegions: false})).to.deep.equals([]);
-            expect(getters.selectedRegionsValues(null, {selectedRegions: ""})).to.deep.equals([]);
-            expect(getters.selectedRegionsValues(null, {selectedRegions: []})).to.deep.equals([]);
-            expect(getters.selectedRegionsValues(null, {selectedRegions: {}})).to.deep.equals([]);
+            expect(getters.selectedRegionsValues({selectedRegions: 0})).to.deep.equals([]);
+            expect(getters.selectedRegionsValues({selectedRegions: null})).to.deep.equals([]);
+            expect(getters.selectedRegionsValues({selectedRegions: false})).to.deep.equals([]);
+            expect(getters.selectedRegionsValues({selectedRegions: ""})).to.deep.equals([]);
+            expect(getters.selectedRegionsValues({selectedRegions: []})).to.deep.equals([]);
+            expect(getters.selectedRegionsValues({selectedRegions: {}})).to.deep.equals([]);
         });
 
         it("should get values of selected regions", () => {
@@ -114,7 +114,7 @@ describe("src/modules/statisticDashboard/store/gettersStatisticDashboard.js", ()
                 title: "Harburg"
             }];
 
-            expect(getters.selectedRegionsValues(null, {selectedRegions})).to.deep.equals(["Schwerin", "Harburg"]);
+            expect(getters.selectedRegionsValues({selectedRegions})).to.deep.equals(["Schwerin", "Harburg"]);
         });
 
         it("should get values of selected regions", () => {
@@ -131,7 +131,7 @@ describe("src/modules/statisticDashboard/store/gettersStatisticDashboard.js", ()
                 title: "Alle Gebiete"
             }];
 
-            expect(getters.selectedRegionsValues(null, {selectedRegions})).to.deep.equals(["Harburg", "Lübeck", "Schwerin"]);
+            expect(getters.selectedRegionsValues({selectedRegions})).to.deep.equals(["Harburg", "Lübeck", "Schwerin"]);
         });
 
         it("should get sorted region values from flattened regions when all areas are selected", () => {
@@ -140,6 +140,7 @@ describe("src/modules/statisticDashboard/store/gettersStatisticDashboard.js", ()
                     {value: "A", title: "Altona"}
                 ],
                 state = {
+                    selectedRegions,
                     flattenedRegions: [{
                         values: [
                             {value: "Z", title: "Zehlendorf"},
@@ -148,7 +149,7 @@ describe("src/modules/statisticDashboard/store/gettersStatisticDashboard.js", ()
                     }]
                 };
 
-            expect(getters.selectedRegionsValues(state, {selectedRegions})).to.deep.equals(["A", "Z"]);
+            expect(getters.selectedRegionsValues(state)).to.deep.equals(["A", "Z"]);
         });
     });
 
@@ -164,22 +165,22 @@ describe("src/modules/statisticDashboard/store/gettersStatisticDashboard.js", ()
 
         describe("hasSpecifics", () => {
             it("should return true if a statistic of the selected level has specifics", () => {
-                expect(getters.hasSpecifics(null, {selectedLevel})).to.be.true;
+                expect(getters.hasSpecifics.call({selectedLevel})).to.be.true;
             });
 
             it("should return false if no statistic has specifics or no level is selected", () => {
-                expect(getters.hasSpecifics(null, {selectedLevel: {mappingFilter: {statisticsAttributes: {jobsTotal: {name: "Jobs", specifics: {}}}}}})).to.be.false;
-                expect(getters.hasSpecifics(null, {selectedLevel: undefined})).to.be.false;
+                expect(getters.hasSpecifics.call({selectedLevel: {mappingFilter: {statisticsAttributes: {jobsTotal: {name: "Jobs", specifics: {}}}}}})).to.be.false;
+                expect(getters.hasSpecifics.call({selectedLevel: undefined})).to.be.false;
             });
         });
 
         describe("specificStatisticKeys", () => {
             it("should return the keys referenced as specifics", () => {
-                expect(getters.specificStatisticKeys(null, {selectedLevel})).to.deep.equal(["popM", "popF", "popYoung"]);
+                expect(getters.specificStatisticKeys.call({selectedLevel})).to.deep.equal(["popM", "popF", "popYoung"]);
             });
 
             it("should return an empty array if no level is selected", () => {
-                expect(getters.specificStatisticKeys(null, {selectedLevel: undefined})).to.deep.equal([]);
+                expect(getters.specificStatisticKeys.call({selectedLevel: undefined})).to.deep.equal([]);
             });
         });
 
@@ -191,14 +192,14 @@ describe("src/modules/statisticDashboard/store/gettersStatisticDashboard.js", ()
                     jobsTotal: {key: "jobsTotal", selectedOrder: 2}
                 };
 
-                expect(getters.aggregatedStatistics(null, {selectedStatistics, specificStatisticKeys: ["popM"]})).to.deep.equal({
+                expect(getters.aggregatedStatistics.call({selectedStatistics, specificStatisticKeys: ["popM"]})).to.deep.equal({
                     popTotal: {key: "popTotal", selectedOrder: 0},
                     jobsTotal: {key: "jobsTotal", selectedOrder: 2}
                 });
             });
 
             it("should return an empty object if no statistics are selected", () => {
-                expect(getters.aggregatedStatistics(null, {selectedStatistics: {}, specificStatisticKeys: ["popM"]})).to.deep.equal({});
+                expect(getters.aggregatedStatistics.call({selectedStatistics: {}, specificStatisticKeys: ["popM"]})).to.deep.equal({});
             });
         });
     });

@@ -1,14 +1,16 @@
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
-import {createStore} from "vuex";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
 import sinon from "sinon";
 import StatisticDashboardCarousel from "@modules/statisticDashboard/components/StatisticDashboardCarousel.vue";
+import {useStatisticDashboardStore} from "@modules/statisticDashboard/store/statisticDashboardStore.js";
 
 describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.vue", () => {
     let openStub,
         originalOpen,
-        store;
+        pinia,
+        statisticDashboardStore;
 
     beforeAll(() => {
         i18next.init({
@@ -21,53 +23,39 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         originalOpen = global.window.open;
         openStub = sinon.stub();
         global.window.open = openStub;
-        store = createStore({
-            namespaced: true,
-            modules: {
-                Modules: {
-                    namespaced: true,
-                    modules: {
-                        StatisticDashboard: {
-                            namespaced: true,
-                            mutations: {
-                                setChosenStatisticName: (state, value) => {
-                                    state.chosenStatisticName = value;
-                                }
-                            },
-                            getters: {
-                                chosenStatisticName: (state) => state.chosenStatisticName,
-                                selectedDatesValues: () => [""],
-                                selectedLevel: () => ({layerId: ["layer1", "layer2"]}),
-                                selectedReferenceData: () => "",
-                                selectedRegionsValues: () => [""],
-                                selectedSpecificsTags: (state) => state.selectedSpecificsTags ?? {
-                                    "arbeitslose_jahresdurchschnitt": ["key1"]
-                                },
-                                selectedStatistics: () => {
-                                    return {
-                                        "arbeitnehmer_inland_tausend": {
-                                            "key": "arbeitnehmer_inland_tausend",
-                                            "name": "Arbeitnehmer (Inland) in 1.000",
-                                            "category": "Beschäftigte",
-                                            "selectedOrder": 0
-                                        },
-                                        "arbeitslose_jahresdurchschnitt": {
-                                            "key": "arbeitslose_jahresdurchschnitt",
-                                            "name": "Arbeitslose",
-                                            "category": "Beschäftigte",
-                                            "selectedOrder": 1,
-                                            "specifics": {
-                                                "key1": "",
-                                                "key2": ""
-                                            }
-                                        }
-                                    };
-                                }
-                            }
+        ({pinia} = initTestPinia());
+        statisticDashboardStore = useStatisticDashboardStore();
+        statisticDashboardStore.$patch({
+            chosenStatisticName: "",
+            selectedDates: [{value: "2024"}],
+            selectedReferenceData: "",
+            selectedRegions: [{value: "Region", title: "Region"}],
+            selectedSpecificsTags: {arbeitslose_jahresdurchschnitt: ["key1"]},
+            data: [{
+                levelName: "test",
+                layerId: ["layer1", "layer2"],
+                mappingFilter: {
+                    statisticsAttributes: {
+                        arbeitnehmer_inland_tausend: {
+                            key: "arbeitnehmer_inland_tausend",
+                            name: "Arbeitnehmer (Inland) in 1.000",
+                            category: "Beschäftigte"
+                        },
+                        arbeitslose_jahresdurchschnitt: {
+                            key: "arbeitslose_jahresdurchschnitt",
+                            name: "Arbeitslose",
+                            category: "Beschäftigte",
+                            specifics: {key1: [], key2: []}
                         }
                     }
                 }
-            }});
+            }],
+            selectedLevelName: "test",
+            selectedStatisticsKeys: ["arbeitnehmer_inland_tausend", "arbeitslose_jahresdurchschnitt"],
+            flattenedRegions: [{
+                values: [{value: "Region", title: "Region"}]
+            }]
+        });
     });
 
     afterEach(() => {
@@ -80,7 +68,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         it("should exist", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -90,7 +78,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         it("should find IconButton components", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -100,11 +88,11 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         it("should find a static-name container", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setChosenStatisticName("name");
+            wrapper.vm.chosenStatisticName = "name";
 
             expect(wrapper.find(".static-name").exists()).to.be.true;
         });
@@ -112,13 +100,13 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         it("should open the metadata by clicking the info IconButton", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                     global: {
-                        plugins: [store]
+                        plugins: [pinia]
                     }
                 }),
                 infoButton = wrapper.findAllComponents({name: "IconButton"}).find(button => button.props("icon") === "bi bi-info-circle");
 
             sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: [{show_doc_url: "https://meta.de/?id=", md_id: "123"}]});
-            wrapper.vm.setChosenStatisticName("Arbeitslose");
+            wrapper.vm.chosenStatisticName = "Arbeitslose";
             infoButton.vm.$emit("click");
 
             expect(openStub.calledOnceWith("https://meta.de/?id=123", "_blank")).to.be.true;
@@ -127,7 +115,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         it("should find a statistic-list element", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -135,46 +123,11 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         });
 
         it("should not find a statistic-list element", async () => {
-            store = createStore({
-                namespaced: true,
-                modules: {
-                    Modules: {
-                        namespaced: true,
-                        modules: {
-                            StatisticDashboard: {
-                                namespaced: true,
-                                mutations: {
-                                    setChosenStatisticName: (state, value) => {
-                                        state.chosenStatisticName = value;
-                                    }
-                                },
-                                getters: {
-                                    chosenStatisticName: (state) => state.chosenStatisticName,
-                                    selectedDatesValues: () => [""],
-                                    selectedReferenceData: () => "",
-                                    selectedRegionsValues: () => [""],
-                                    selectedSpecificsTags: () => ({
-                                        "arbeitslose_jahresdurchschnitt": ["key1"]
-                                    }),
-                                    selectedStatistics: () => {
-                                        return {
-                                            "arbeitnehmer_inland_tausend": {
-                                                "key": "arbeitnehmer_inland_tausend",
-                                                "name": "Arbeitnehmer (Inland) in 1.000",
-                                                "category": "Beschäftigte",
-                                                "selectedOrder": 0
-                                            }
-                                        };
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }});
+            statisticDashboardStore.selectedStatisticsKeys = ["arbeitnehmer_inland_tausend"];
 
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -184,7 +137,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         it("should not find a subtitle element", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -194,7 +147,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         it("should find a subtitle element", async () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -208,7 +161,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         it("should set referenceSubTitle to true", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -218,7 +171,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         it("should set totalStatistics to 2", () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -228,7 +181,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         it("should return the active specifics tags of the current statistic", async () => {
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -238,10 +191,10 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         });
 
         it("should return an empty array if the current statistic has specifics but no active tag", async () => {
-            store.state.Modules.StatisticDashboard.selectedSpecificsTags = {"arbeitnehmer_inland_tausend": ["key1"]};
+            statisticDashboardStore.selectedSpecificsTags = {"arbeitnehmer_inland_tausend": ["key1"]};
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -256,7 +209,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
 
             const wrapper = shallowMount(StatisticDashboardCarousel, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -276,7 +229,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
 
                 const wrapper = shallowMount(StatisticDashboardCarousel, {
                     global: {
-                        plugins: [store]
+                        plugins: [pinia]
                     }
                 });
 
@@ -290,7 +243,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             it("should set the chosenStatisticName to the previous name", async () => {
                 const wrapper = shallowMount(StatisticDashboardCarousel, {
                         global: {
-                            plugins: [store]
+                            plugins: [pinia]
                         }
                     }),
                     statistics = {
@@ -318,7 +271,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             it("should set the chosenStatisticName to the next name", async () => {
                 const wrapper = shallowMount(StatisticDashboardCarousel, {
                         global: {
-                            plugins: [store]
+                            plugins: [pinia]
                         }
                     }),
                     statistics = {
@@ -349,12 +302,12 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
                     layer2 = {id: "layer2", gfiAttributes: {arbeitslose_jahresdurchschnitt: "Arbeitslose"}},
                     wrapper = shallowMount(StatisticDashboardCarousel, {
                         global: {
-                            plugins: [store]
+                            plugins: [pinia]
                         }
                     });
 
                 sinon.stub(rawLayerList, "getLayerWhere").callsFake(({id}) => ({layer1, layer2})[id]);
-                wrapper.vm.setChosenStatisticName("Arbeitslose");
+                wrapper.vm.chosenStatisticName = "Arbeitslose";
 
                 expect(wrapper.vm.getLayerOfChosenStatistic()).to.deep.equal(layer2);
             });
@@ -363,12 +316,12 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
                 const layer1 = {id: "layer1"},
                     wrapper = shallowMount(StatisticDashboardCarousel, {
                         global: {
-                            plugins: [store]
+                            plugins: [pinia]
                         }
                     });
 
                 sinon.stub(rawLayerList, "getLayerWhere").callsFake(({id}) => id === "layer1" ? layer1 : undefined);
-                wrapper.vm.setChosenStatisticName("Arbeitslose");
+                wrapper.vm.chosenStatisticName = "Arbeitslose";
 
                 expect(wrapper.vm.getLayerOfChosenStatistic()).to.deep.equal(layer1);
             });
@@ -376,7 +329,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             it("should return undefined if no layer was found", () => {
                 const wrapper = shallowMount(StatisticDashboardCarousel, {
                     global: {
-                        plugins: [store]
+                        plugins: [pinia]
                     }
                 });
 
@@ -390,12 +343,12 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             it("should open the metadata link of the chosen statistic", () => {
                 const wrapper = shallowMount(StatisticDashboardCarousel, {
                     global: {
-                        plugins: [store]
+                        plugins: [pinia]
                     }
                 });
 
                 sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: [{show_doc_url: "https://meta.de/?id=", md_id: "123"}]});
-                wrapper.vm.setChosenStatisticName("Arbeitslose");
+                wrapper.vm.chosenStatisticName = "Arbeitslose";
                 wrapper.vm.openMetadata();
 
                 expect(openStub.calledOnceWith("https://meta.de/?id=123", "_blank")).to.be.true;
@@ -404,7 +357,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             it("should not open anything if no metadata was found", () => {
                 const wrapper = shallowMount(StatisticDashboardCarousel, {
                     global: {
-                        plugins: [store]
+                        plugins: [pinia]
                     }
                 });
 

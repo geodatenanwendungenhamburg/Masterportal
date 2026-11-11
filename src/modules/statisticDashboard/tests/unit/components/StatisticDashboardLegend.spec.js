@@ -1,60 +1,28 @@
 import {shallowMount, mount} from "@vue/test-utils";
 import {expect} from "chai";
-import {createStore} from "vuex";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import StatisticDashboardLegend from "@modules/statisticDashboard/components/StatisticDashboardLegend.vue";
+import {useStatisticDashboardStore} from "@modules/statisticDashboard/store/statisticDashboardStore.js";
 
 
 describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vue", () => {
-    let store;
+    let pinia,
+        statisticDashboardStore;
 
     beforeEach(() => {
-        store = createStore({
-            namespaced: true,
-            modules: {
-                Modules: {
-                    namespaced: true,
-                    modules: {
-                        StatisticDashboard: {
-                            namespaced: true,
-                            mutations: {
-                                setClassificationMode: (state, options) => {
-                                    state.classificationMode = options;
-                                },
-                                setAllowPositiveNegativeClasses: (state, options) => {
-                                    state.allowPositiveNegativeClasses = options;
-                                },
-                                setNumberOfClasses: (state, options) => {
-                                    state.numberOfClasses = options;
-                                },
-                                setSelectedColorPaletteIndex: (state, options) => {
-                                    state.selectedColorPaletteIndex = options;
-                                },
-                                setOpacity: (state, options) => {
-                                    state.opacity = options;
-                                },
-                                setStepValues: (state, options) => {
-                                    state.stepValues = options;
-                                },
-                                setColorPalette: (state, options) => {
-                                    state.colorPalette = options;
-                                }
-                            },
-                            getters: {
-                                classificationMode: (state) => state.classificationMode,
-                                allowPositiveNegativeClasses: (state) => state.allowPositiveNegativeClasses,
-                                minNumberOfClasses: () => 2,
-                                maxNumberOfClasses: () => 5,
-                                numberOfClasses: (state) => state.numberOfClasses,
-                                selectableColorPalettes: () => [{label: "Schwarz"}],
-                                selectedColorPaletteIndex: state => state.selectedColorPaletteIndex,
-                                opacity: state => state.opacity,
-                                stepValues: state => state.stepValues ?? [0, 100],
-                                colorPalette: state => state.colorPalette
-                            }
-                        }
-                    }
-                }
-            }
+        ({pinia} = initTestPinia());
+        statisticDashboardStore = useStatisticDashboardStore();
+        statisticDashboardStore.$patch({
+            classificationMode: "quantiles",
+            allowPositiveNegativeClasses: false,
+            minNumberOfClasses: 2,
+            maxNumberOfClasses: 5,
+            numberOfClasses: 2,
+            selectableColorPalettes: [{label: "Schwarz", key: "Greys"}],
+            selectedColorPaletteIndex: 0,
+            opacity: 0.9,
+            stepValues: [0, 100],
+            colorPalette: [[0, 0, 0], [255, 255, 255]]
         });
     });
 
@@ -63,7 +31,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should render title", () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -72,7 +40,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should render classification input", () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -81,7 +49,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should render class-range", () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -90,7 +58,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should render color palette input", async () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -99,12 +67,12 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should render value ranges if classification is 'custom'", async () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setClassificationMode("custom");
-            wrapper.vm.setNumberOfClasses(1);
+            wrapper.vm.classificationMode = "custom";
+            wrapper.vm.numberOfClasses = 1;
             await wrapper.vm.$nextTick();
 
             expect(wrapper.find("#value-ranges").exists()).to.be.true;
@@ -112,7 +80,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should render opacity input", async () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -121,12 +89,12 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should render 5 value ranges if numberOfClasses is 5", async () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setClassificationMode("custom");
-            wrapper.vm.setNumberOfClasses(5);
+            wrapper.vm.classificationMode = "custom";
+            wrapper.vm.numberOfClasses = 5;
             await wrapper.vm.$nextTick();
 
             expect(wrapper.findAll("#value-ranges").length).to.equal(5);
@@ -135,7 +103,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should not render a reset button if classification mode is not 'custom'", () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -145,11 +113,11 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should render a reset button if classification mode is 'custom'", async () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setClassificationMode("custom");
+            wrapper.vm.classificationMode = "custom";
             await wrapper.vm.$nextTick();
 
             expect(wrapper.find("#reset-legend").exists()).to.be.true;
@@ -159,11 +127,11 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should show correct default status according to store", async () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setNumberOfClasses(4);
+            wrapper.vm.numberOfClasses = 4;
             await wrapper.vm.$nextTick();
 
             expect(wrapper.find("#class-range").element.value).to.equal("4");
@@ -171,11 +139,11 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should change value in store correctly when changed", async () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setNumberOfClasses(4);
+            wrapper.vm.numberOfClasses = 4;
 
             await wrapper.find("#class-range").setValue("3");
             await wrapper.find("#class-range").trigger("change");
@@ -187,16 +155,16 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should show correct default status according to store", async () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setAllowPositiveNegativeClasses(true);
+            wrapper.vm.allowPositiveNegativeClasses = true;
             await wrapper.vm.$nextTick();
 
             expect(wrapper.find("#allowPosNegMix").element.checked).to.equal(true);
 
-            wrapper.vm.setAllowPositiveNegativeClasses(false);
+            wrapper.vm.allowPositiveNegativeClasses = false;
             await wrapper.vm.$nextTick();
 
             expect(wrapper.find("#allowPosNegMix").element.checked).to.equal(false);
@@ -204,11 +172,11 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should change value in store correctly when clicked", async () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setAllowPositiveNegativeClasses(false);
+            wrapper.vm.allowPositiveNegativeClasses = false;
 
             await wrapper.find("#allowPosNegMix").setValue(true);
             await wrapper.find("#allowPosNegMix").trigger("change");
@@ -220,12 +188,12 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should show correct color settings according to store", async () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setSelectedColorPaletteIndex(0);
-            wrapper.vm.setOpacity(0.6);
+            wrapper.vm.selectedColorPaletteIndex = 0;
+            wrapper.vm.opacity = 0.6;
             await wrapper.vm.$nextTick();
 
             expect(wrapper.find("#custom-color-palette").element.value).to.equal("0");
@@ -234,7 +202,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should change value in store correctly when changed", async () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -253,13 +221,13 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should show correct step values according to store", async () => {
             const wrapper = mount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setNumberOfClasses(2);
-            wrapper.vm.setStepValues([0, 10]);
-            wrapper.vm.setClassificationMode("custom");
+            wrapper.vm.numberOfClasses = 2;
+            wrapper.vm.stepValues = [0, 10];
+            wrapper.vm.classificationMode = "custom";
             await wrapper.vm.$nextTick();
 
 
@@ -271,14 +239,16 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should change value in store correctly when changed", async () => {
             const wrapper = mount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setStepValuesDebounced = wrapper.vm.setStepValues; // to avoid issues with the debounce in tests
-            wrapper.vm.setNumberOfClasses(2);
-            wrapper.vm.setStepValues([0, 10]);
-            wrapper.vm.setClassificationMode("custom");
+            wrapper.vm.setStepValuesDebounced = (value) => {
+                wrapper.vm.stepValues = value;
+            };
+            wrapper.vm.numberOfClasses = 2;
+            wrapper.vm.stepValues = [0, 10];
+            wrapper.vm.classificationMode = "custom";
             await wrapper.vm.$nextTick();
 
             await wrapper.find("#value-range1").setValue(3);
@@ -289,14 +259,14 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should show correct color value according to store", async () => {
             const wrapper = mount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setNumberOfClasses(2);
-            wrapper.vm.setStepValues([0, 10]);
-            wrapper.vm.setClassificationMode("custom");
-            wrapper.vm.setColorPalette([[255, 0, 0], [0, 255, 0]]);
+            wrapper.vm.numberOfClasses = 2;
+            wrapper.vm.stepValues = [0, 10];
+            wrapper.vm.classificationMode = "custom";
+            wrapper.vm.colorPalette = [[255, 0, 0], [0, 255, 0]];
             await wrapper.vm.$nextTick();
 
             expect(wrapper.find("input#color-range1").element.value).to.equal("#ff0000");
@@ -305,15 +275,17 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
         it("should change value in store correctly when changed", async () => {
             const wrapper = mount(StatisticDashboardLegend, {
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
-            wrapper.vm.setColorPaletteDebounced = wrapper.vm.setColorPalette; // to avoid issues with the debounce in tests
-            wrapper.vm.setNumberOfClasses(2);
-            wrapper.vm.setStepValues([0, 10]);
-            wrapper.vm.setClassificationMode("custom");
-            wrapper.vm.setColorPalette([[0, 0, 0], [0, 0, 0]]);
+            wrapper.vm.setColorPaletteDebounced = (value) => {
+                wrapper.vm.colorPalette = value;
+            };
+            wrapper.vm.numberOfClasses = 2;
+            wrapper.vm.stepValues = [0, 10];
+            wrapper.vm.classificationMode = "custom";
+            wrapper.vm.colorPalette = [[0, 0, 0], [0, 0, 0]];
             await wrapper.vm.$nextTick();
 
             await wrapper.find("#color-range1").setValue("#ff0000");

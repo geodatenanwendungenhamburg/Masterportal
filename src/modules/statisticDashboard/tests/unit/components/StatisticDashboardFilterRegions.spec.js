@@ -1,8 +1,9 @@
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import {createStore} from "vuex";
 import StatisticDashboardFilterRegions from "@modules/statisticDashboard/components/StatisticDashboardFilterRegions.vue";
-import indexStatisticDashboard from "@modules/statisticDashboard/store/indexStatisticDashboard.js";
+import {useStatisticDashboardStore} from "@modules/statisticDashboard/store/statisticDashboardStore.js";
 import {Multiselect} from "vue-multiselect";
 import sinon from "sinon";
 
@@ -24,20 +25,17 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                                 };
                             }
                         }
-                    },
-                    Modules: {
-                        namespaced: true,
-                        modules: {
-                            StatisticDashboard: {
-                                ...indexStatisticDashboard,
-                                state: structuredClone(indexStatisticDashboard.state)
-                            }
-                        }
                     }
                 }
             });
         }
     };
+
+    let pinia;
+
+    beforeEach(() => {
+        ({pinia} = initTestPinia());
+    });
 
     describe.skip("Component DOM", () => {
         it("should exist", () => {
@@ -47,7 +45,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                         regions: []
                     },
                     global: {
-                        plugins: [store]
+                        plugins: [store, pinia]
                     }
                 });
 
@@ -66,7 +64,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                         }]
                     },
                     global: {
-                        plugins: [store]
+                        plugins: [store, pinia]
                     }
                 });
 
@@ -94,7 +92,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                         ]
                     },
                     global: {
-                        plugins: [store]
+                        plugins: [store, pinia]
                     }
                 });
 
@@ -123,7 +121,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                         ]
                     },
                     global: {
-                        plugins: [store]
+                        plugins: [store, pinia]
                     }
                 });
 
@@ -142,7 +140,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     });
 
@@ -155,7 +153,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     });
 
@@ -172,7 +170,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
             beforeEach(() => {
                 wrapper = shallowMount(StatisticDashboardFilterRegions, {
                     global: {
-                        plugins: [factory.createVuexStore()]
+                        plugins: [factory.createVuexStore(), pinia]
                     }
                 });
             });
@@ -195,58 +193,66 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                 expect(wrapper.vm.isAllSelected({values, selectedValues: [...values]})).to.be.true;
             });
         });
-        describe.skip("setSelectedValuesToRegion", () => {
-            it("should call 'setSelectedRegions' if given region has no child", () => {
+        describe("setSelectedValuesToRegion", () => {
+            it("updates and clears the selected regions for a leaf region", async () => {
                 const store = factory.createVuexStore(),
+                    dashboardStore = useStatisticDashboardStore(),
                     wrapper = shallowMount(StatisticDashboardFilterRegions, {
-                        propsData: {
-                            regions: []
-                        },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
-                    stubSetSelectedRegions = sinon.stub(wrapper.vm, "setSelectedRegions");
+                    selectedValues = [{value: "Hamburg", title: "Hamburg"}];
 
-                wrapper.vm.setSelectedValuesToRegion([], {});
+                await wrapper.vm.setSelectedValuesToRegion(selectedValues, {});
+                expect(dashboardStore.selectedRegions).to.deep.equal(selectedValues);
 
-                expect(stubSetSelectedRegions.calledOnce).to.be.true;
-                expect(stubSetSelectedRegions.calledWith([])).to.be.true;
+                await wrapper.vm.setSelectedValuesToRegion([], {});
+                expect(dashboardStore.selectedRegions).to.deep.equal([]);
             });
 
-            it("should call 'setSelectedRegions' if given region has child", () => {
+            it("clears child and selected regions when the parent selection is cleared", async () => {
                 const store = factory.createVuexStore(),
+                    dashboardStore = useStatisticDashboardStore(),
                     wrapper = shallowMount(StatisticDashboardFilterRegions, {
-                        propsData: {
-                            regions: []
-                        },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
-                    stubSetSelectedRegions = sinon.stub(wrapper.vm, "setSelectedRegions");
+                    region = {
+                        child: {
+                            values: [{value: "Hamburg"}],
+                            selectedValues: [{value: "Hamburg"}]
+                        }
+                    };
 
-                wrapper.vm.setSelectedValuesToRegion([], {child: {}});
+                dashboardStore.selectedRegions = [{value: "Hamburg"}];
+                await wrapper.vm.setSelectedValuesToRegion([], region);
 
-                expect(stubSetSelectedRegions.calledOnce).to.be.true;
-                expect(stubSetSelectedRegions.calledWith([])).to.be.true;
+                expect(region.child.values).to.deep.equal([]);
+                expect(region.child.selectedValues).to.deep.equal([]);
+                expect(dashboardStore.selectedRegions).to.deep.equal([]);
             });
 
-            it("should call 'getValuesFromLayer' if given value is not empty array", () => {
+            it("loads child values when the parent selection is not empty", async () => {
                 const store = factory.createVuexStore(),
+                    dashboardStore = useStatisticDashboardStore(),
                     wrapper = shallowMount(StatisticDashboardFilterRegions, {
-                        propsData: {
-                            regions: []
-                        },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
-                    stubGetValuesFromLayer = sinon.stub(wrapper.vm, "getValuesFromLayer");
+                    region = {child: {attrName: "child", values: [], selectedValues: []}},
+                    stubGetValuesFromLayer = sinon.stub(wrapper.vm, "getValuesFromLayer").resolves({child: {Hamburg: true}});
 
-                wrapper.vm.setSelectedValuesToRegion(["value"], {child: {}});
+                dashboardStore.data = [{levelName: "test", layerId: "layer", mappingFilter: {statisticsAttributes: {}}}];
+                dashboardStore.selectedLevelName = "test";
+                dashboardStore.selectedRegions = [{value: "existing"}];
+                await wrapper.vm.setSelectedValuesToRegion(["value"], region);
 
-                expect(stubGetValuesFromLayer.calledOnce).to.be.true;
+                expect(stubGetValuesFromLayer.calledOnceWith("layer", region, false)).to.be.true;
+                expect(region.child.values).to.deep.equal([{title: "Hamburg", value: "Hamburg"}]);
+                expect(dashboardStore.selectedRegions).to.deep.equal([{value: "existing"}]);
             });
         });
         describe("updatesRegionSelectedValues", () => {
@@ -257,7 +263,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
                     selectedValues = [{title: "Mordor"}, {title: "Manhatten"}],
@@ -275,7 +281,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
                     selectedValues = [{title: "Mordor"}, {title: "Manhatten"}],
@@ -292,7 +298,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
                     selectedValues = [{label: "Mordor"}, {label: "Manhatten"}],
@@ -310,7 +316,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
                     stubSetSelectedValuesToRegion = sinon.stub(wrapper.vm, "setSelectedValuesToRegion"),
@@ -330,7 +336,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
                     stubSetSelectedValuesToRegion = sinon.stub(wrapper.vm, "setSelectedValuesToRegion"),
@@ -351,7 +357,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
                     classString = wrapper.vm.toggleButtonActive({value: "Mordor"}, [{value: "Mordor"}, {value: "Manhatten"}]);
@@ -366,7 +372,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
                     classString = wrapper.vm.toggleButtonActive({value: "Mordor"}, [{value: "Manhatten"}]);
@@ -382,7 +388,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     }),
                     stubSetSelectedValuesToRegion = sinon.stub(wrapper.vm, "setSelectedValuesToRegion"),
@@ -404,7 +410,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     });
 
@@ -423,7 +429,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     });
 
@@ -436,7 +442,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             regions: []
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     });
 
@@ -467,7 +473,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             ]
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     });
 
@@ -498,7 +504,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardFilterReg
                             ]
                         },
                         global: {
-                            plugins: [store]
+                            plugins: [store, pinia]
                         }
                     });
 

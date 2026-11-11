@@ -2,10 +2,10 @@
 // @ts-check
 /**
  * @import {SpecificsSelection, SpecificsTag} from "../types/internalTypes.js"
- * @import {StatisticDashboardMapGetters, StatisticDashboardMapMutations} from "../types/helpers.js"
  */
 import AccordionItem from "@shared/modules/accordion/components/AccordionItem.vue";
-import {mapGetters, mapMutations} from "vuex";
+import {mapActions, mapState} from "pinia";
+import {useStatisticDashboardStore} from "../store/statisticDashboardStore.js";
 
 export default {
     name: "StatisticDashboardSpecificsSelection",
@@ -19,7 +19,7 @@ export default {
         };
     },
     computed: {
-        .../** @type {StatisticDashboardMapGetters} */ (mapGetters)("Modules/StatisticDashboard", [
+        ...mapState(useStatisticDashboardStore, [
             "aggregatedStatistics",
             "selectedLevel",
             "selectedSpecificsTags",
@@ -74,7 +74,7 @@ export default {
         }
     },
     methods: {
-        .../** @type {StatisticDashboardMapMutations} */ (mapMutations)("Modules/StatisticDashboard", [
+        ...mapActions(useStatisticDashboardStore, [
             "removeSpecificStatistic",
             "toggleSpecificsTag"
         ]),

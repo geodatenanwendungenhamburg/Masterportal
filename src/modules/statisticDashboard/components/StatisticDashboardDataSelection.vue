@@ -2,7 +2,8 @@
 // @ts-check
 import IconButton from "@shared/modules/buttons/components/IconButton.vue";
 import StatisticDashboardDataSelectionExpanded from "./StatisticDashboardDataSelectionExpanded.vue";
-import {mapGetters} from "vuex";
+import {mapState} from "pinia";
+import {useStatisticDashboardStore} from "../store/statisticDashboardStore.js";
 
 export default {
     name: "StatisticDashboardDataSelection",
@@ -17,7 +18,7 @@ export default {
         };
     },
     computed: {
-        ...mapGetters("Modules/StatisticDashboard", [
+        ...mapState(useStatisticDashboardStore, [
             "selectedCategories",
             "selectedDates",
             "selectedRegions",

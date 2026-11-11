@@ -1,8 +1,8 @@
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
-import {createStore} from "vuex";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import StatisticGridComponent from "@modules/statisticDashboard/components/StatisticGridComponent.vue";
-import indexStatisticDashboard from "@modules/statisticDashboard/store/indexStatisticDashboard.js";
+import {useStatisticDashboardStore} from "@modules/statisticDashboard/store/statisticDashboardStore.js";
 
 
 describe("src/modules/statiscticDashboard/components/StatisticGridComponent.vue", () => {
@@ -30,20 +30,11 @@ describe("src/modules/statiscticDashboard/components/StatisticGridComponent.vue"
         ]
     };
 
-    let store;
+    let pinia;
 
     beforeEach(() => {
-        store = createStore({
-            namespaced: true,
-            modules: {
-                Modules: {
-                    namespaced: true,
-                    modules: {
-                        StatisticDashboard: indexStatisticDashboard
-                    }
-                }
-            }
-        });
+        ({pinia} = initTestPinia());
+        useStatisticDashboardStore().$patch({chosenStatisticName: ""});
     });
 
 
@@ -52,7 +43,7 @@ describe("src/modules/statiscticDashboard/components/StatisticGridComponent.vue"
             const wrapper = shallowMount(StatisticGridComponent, {
                 propsData: propsData,
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
@@ -67,11 +58,40 @@ describe("src/modules/statiscticDashboard/components/StatisticGridComponent.vue"
                     titles: ["Titel eins", "Titel zwei"]
                 },
                 global: {
-                    plugins: [store]
+                    plugins: [pinia]
                 }
             });
 
             expect(wrapper.findAll(".title").length).to.be.equal(2);
+        });
+
+        ["click", "keydown"].forEach(event => {
+            it(`should select the statistic in Pinia on ${event} and leave the grid`, async () => {
+                const wrapper = shallowMount(StatisticGridComponent, {
+                    props: {chartsCount: 2, titles: ["Population", "Employment"]},
+                    global: {plugins: [pinia]}
+                });
+
+                await wrapper.findAll(".flex-item")[1].trigger(event);
+
+                expect(useStatisticDashboardStore().chosenStatisticName).to.equal("Employment");
+                expect(wrapper.emitted("showChartsInGrid")).to.deep.equal([[false]]);
+                expect(wrapper.emitted("selectRegionChart")).to.be.undefined;
+            });
+
+            it(`should select the region on ${event} without changing the chosen statistic`, async () => {
+                useStatisticDashboardStore().chosenStatisticName = "Population";
+                const wrapper = shallowMount(StatisticGridComponent, {
+                    props: {chartsCount: 2, titles: ["Hamburg", "Bremen"], regionCharts: true},
+                    global: {plugins: [pinia]}
+                });
+
+                await wrapper.findAll(".flex-item")[1].trigger(event);
+
+                expect(useStatisticDashboardStore().chosenStatisticName).to.equal("Population");
+                expect(wrapper.emitted("selectRegionChart")).to.deep.equal([["Bremen"]]);
+                expect(wrapper.emitted("showChartsInGrid")).to.be.undefined;
+            });
         });
     });
 });

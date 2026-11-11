@@ -1,34 +1,25 @@
-import {createStore} from "vuex";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import {shallowMount} from "@vue/test-utils";
 import {describe, it, expect} from "vitest";
 import IconButton from "@shared/modules/buttons/components/IconButton.vue";
-import indexStatisticDashboard from "@modules/statisticDashboard/store/indexStatisticDashboard.js";
+import {useStatisticDashboardStore} from "@modules/statisticDashboard/store/statisticDashboardStore.js";
 import StatisticDashboardDataSelection from "../../../components/StatisticDashboardDataSelection.vue";
 
 describe("StatisticDashboardDataSelection.vue", () => {
-    let store;
+    let pinia, store;
 
     beforeEach(() => {
-        store = createStore({
-            modules: {
-                Modules: {
-                    namespaced: true,
-                    modules: {
-                        StatisticDashboard: {
-                            ...indexStatisticDashboard,
-                            state: structuredClone(indexStatisticDashboard.state)
-                        }
-                    }
-                }
+        ({pinia} = initTestPinia());
+        store = useStatisticDashboardStore();
+        store.$patch({
+            selectedCategories: ["Population"],
+            selectedStatisticsKeys: ["populationTotal"],
+            selectedRegions: [{value: "Hamburg", title: "Hamburg"}],
+            selectedDates: [{value: "2024"}],
+            selectedReferenceData: {
+                type: "date",
+                value: {label: "2023"}
             }
-        });
-        store.commit("Modules/StatisticDashboard/setSelectedCategories", ["Population"]);
-        store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["populationTotal"]);
-        store.commit("Modules/StatisticDashboard/setSelectedRegions", [{value: "Hamburg", title: "Hamburg"}]);
-        store.commit("Modules/StatisticDashboard/setSelectedDates", [{value: "2024"}]);
-        store.commit("Modules/StatisticDashboard/setSelectedReferenceData", {
-            type: "date",
-            value: {label: "2023"}
         });
     });
 
@@ -39,10 +30,7 @@ describe("StatisticDashboardDataSelection.vue", () => {
     function createWrapper () {
         return shallowMount(StatisticDashboardDataSelection, {
             global: {
-                plugins: [store],
-                mocks: {
-                    $t: key => key
-                }
+                plugins: [pinia]
             }
         });
     }
@@ -100,7 +88,7 @@ describe("StatisticDashboardDataSelection.vue", () => {
     });
 
     it("shows the info text when the selection is incomplete", async () => {
-        store.commit("Modules/StatisticDashboard/setSelectedDates", []);
+        store.selectedDates = [];
 
         const wrapper = createWrapper();
 

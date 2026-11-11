@@ -1,9 +1,9 @@
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
-import {createStore} from "vuex";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import ButtonGroup from "@shared/modules/buttons/components/ButtonGroup.vue";
 import DropdownAutocomplete from "@shared/modules/dropdown/components/DropdownAutocomplete.vue";
-import indexStatisticDashboard from "@modules/statisticDashboard/store/indexStatisticDashboard.js";
+import {useStatisticDashboardStore} from "@modules/statisticDashboard/store/statisticDashboardStore.js";
 import StatisticDashboardDataSelectionExpanded from "@modules/statisticDashboard/components/StatisticDashboardDataSelectionExpanded.vue";
 import StatisticDashboardDifference from "@modules/statisticDashboard/components/StatisticDashboardDifference.vue";
 import StatisticDashboardSpecificsSelection from "@modules/statisticDashboard/components/StatisticDashboardSpecificsSelection.vue";
@@ -27,26 +27,17 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
             }
         ];
 
-    let store;
+    let pinia, store;
 
     beforeEach(() => {
-        store = createStore({
-            modules: {
-                Modules: {
-                    namespaced: true,
-                    modules: {
-                        StatisticDashboard: {
-                            ...indexStatisticDashboard,
-                            state: structuredClone(indexStatisticDashboard.state)
-                        }
-                    }
-                }
-            }
+        ({pinia} = initTestPinia());
+        store = useStatisticDashboardStore();
+        store.$patch({
+            data: levels,
+            selectedLevelName: "Counties",
+            selectedCategories: ["Population"],
+            selectedStatisticsKeys: ["populationTotal", "populationFemale"]
         });
-        store.commit("Modules/StatisticDashboard/setData", levels);
-        store.commit("Modules/StatisticDashboard/setSelectedLevelName", "Counties");
-        store.commit("Modules/StatisticDashboard/setSelectedCategories", ["Population"]);
-        store.commit("Modules/StatisticDashboard/setSelectedStatisticsKeys", ["populationTotal", "populationFemale"]);
     });
 
     /**
@@ -56,7 +47,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
     function createWrapper () {
         return shallowMount(StatisticDashboardDataSelectionExpanded, {
             global: {
-                plugins: [store]
+                plugins: [pinia]
             }
         });
     }
@@ -71,7 +62,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
     });
 
     it("returns no statistic options when no level is selected", () => {
-        store.commit("Modules/StatisticDashboard/setSelectedLevelName", "Missing level");
+        store.selectedLevelName = "Missing level";
         const wrapper = createWrapper();
 
         expect(wrapper.findAllComponents(DropdownAutocomplete)[1].props("items")).to.deep.equal([]);
@@ -85,8 +76,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
 
     describe("showAggregatedView enabled", () => {
         beforeEach(() => {
-            store.commit("Modules/StatisticDashboard/setShowAggregatedView", true);
-            store.commit("Modules/StatisticDashboard/setSelectedSpecificsTags", {populationTotal: ["gender"]});
+            store.showAggregatedView = true;
+            store.selectedSpecificsTags = {populationTotal: ["gender"]};
         });
 
         it("offers only aggregated statistics and renders the specifics selection", () => {
@@ -106,7 +97,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
 
             await statisticDropdown.vm.$emit("update:model-value", ["populationTotal"]);
 
-            expect(store.state.Modules.StatisticDashboard.selectedStatisticsKeys).to.deep.equal(["populationTotal", "populationFemale"]);
+            expect(store.selectedStatisticsKeys).to.deep.equal(["populationTotal", "populationFemale"]);
         });
 
         it("removes specific statistics when their aggregated statistic is deselected", async () => {
@@ -115,8 +106,51 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
 
             await statisticDropdown.vm.$emit("update:model-value", []);
 
-            expect(store.state.Modules.StatisticDashboard.selectedStatisticsKeys).to.deep.equal([]);
-            expect(store.state.Modules.StatisticDashboard.selectedSpecificsTags).to.deep.equal({});
+            expect(store.selectedStatisticsKeys).to.deep.equal([]);
+            expect(store.selectedSpecificsTags).to.deep.equal({});
+        });
+
+        it("keeps a specific statistic covered by another selected aggregate", async () => {
+            store.data = [{
+                levelName: "Counties",
+                mappingFilter: {statisticsAttributes: {
+                    ...statisticAttributes,
+                    employmentTotal: {name: "Total employment", category: "Employment", specifics: {gender: ["populationFemale"]}}
+                }}
+            }];
+            store.selectedCategories = ["Population", "Employment"];
+            store.selectedStatisticsKeys = ["populationTotal", "populationFemale", "employmentTotal"];
+            store.selectedSpecificsTags = {populationTotal: ["gender"], employmentTotal: ["gender"]};
+            const wrapper = createWrapper(),
+                statisticDropdown = wrapper.findAllComponents(DropdownAutocomplete)[1];
+
+            await statisticDropdown.vm.$emit("update:model-value", ["employmentTotal"]);
+
+            expect(store.selectedStatisticsKeys).to.deep.equal(["populationFemale", "employmentTotal"]);
+            expect(store.selectedSpecificsTags).to.deep.equal({employmentTotal: ["gender"]});
+        });
+
+        it("updates specific statistics and tags when categories change", async () => {
+            store.data = [{
+                levelName: "Counties",
+                mappingFilter: {statisticsAttributes: {
+                    ...statisticAttributes,
+                    populationFemale: {name: "Female population", category: "Employment"}
+                }}
+            }];
+            store.selectedCategories = ["Population", "Employment"];
+            const wrapper = createWrapper(),
+                categoryDropdown = wrapper.findAllComponents(DropdownAutocomplete)[0];
+
+            await categoryDropdown.vm.$emit("update:model-value", ["Population"]);
+
+            expect(store.selectedStatisticsKeys).to.deep.equal(["populationTotal", "populationFemale"]);
+            expect(store.selectedSpecificsTags).to.deep.equal({populationTotal: ["gender"]});
+
+            await categoryDropdown.vm.$emit("update:model-value", ["Employment"]);
+
+            expect(store.selectedStatisticsKeys).to.deep.equal([]);
+            expect(store.selectedSpecificsTags).to.deep.equal({});
         });
     });
 
@@ -146,18 +180,32 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
             {value: "2018", title: "2018"}
         ];
 
-        store.commit("Modules/StatisticDashboard/setSelectedDates", dates);
+        store.selectedDates = dates;
         const wrapper = createWrapper(),
             dateDropdown = wrapper.findAllComponents(DropdownAutocomplete)[2];
 
         expect(dateDropdown.props("modelValue")).to.deep.equal([dates[2], dates[0], dates[1]]);
-        expect(store.state.Modules.StatisticDashboard.selectedDates).to.deep.equal(dates);
+        expect(store.selectedDates).to.deep.equal(dates);
     });
 
     it("passes no selected dates to the dropdown chips if selected dates are not an array", () => {
         [undefined, null, "", {}].forEach(value => {
             expect(StatisticDashboardDataSelectionExpanded.computed.selectedDatesSorted.call({selectedDates: value})).to.deep.equal([]);
         });
+    });
+
+    it("updates and clears the selected dates through the date dropdown", async () => {
+        const wrapper = createWrapper(),
+            dateDropdown = wrapper.findAllComponents(DropdownAutocomplete)[2],
+            dates = [{value: "2024", title: "2024"}];
+
+        await dateDropdown.vm.$emit("update:model-value", dates);
+
+        expect(store.selectedDates).to.deep.equal(dates);
+
+        await dateDropdown.vm.$emit("update:model-value", []);
+
+        expect(store.selectedDates).to.deep.equal([]);
     });
 
     describe("date periods", () => {
@@ -168,7 +216,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
             allYears = {value: ["2020", "2021", "2022"], title: "All years"};
 
         beforeEach(() => {
-            store.commit("Modules/StatisticDashboard/setTimeStepsFilter", [date2022, lastTwoYears, date2021, allYears, date2020]);
+            store.timeStepsFilter = [date2022, lastTwoYears, date2021, allYears, date2020];
         });
 
         it("passes only the single dates as items to the date dropdown", () => {
@@ -185,7 +233,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
         });
 
         it("returns no time periods if none are configured", () => {
-            store.commit("Modules/StatisticDashboard/setTimeStepsFilter", [date2022, date2021]);
+            store.timeStepsFilter = [date2022, date2021];
             const wrapper = createWrapper();
 
             expect(wrapper.vm.datePeriods).to.deep.equal([]);
@@ -206,7 +254,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
         });
 
         it("marks a period as selected if all of its dates are selected", () => {
-            store.commit("Modules/StatisticDashboard/setSelectedDates", [date2021, date2022]);
+            store.selectedDates = [date2021, date2022];
             const wrapper = createWrapper();
 
             expect(wrapper.vm.isPeriodSelected(lastTwoYears)).to.be.true;
@@ -224,21 +272,21 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
         });
 
         it("selects the missing dates of a period", () => {
-            store.commit("Modules/StatisticDashboard/setSelectedDates", [date2020, date2021]);
+            store.selectedDates = [date2020, date2021];
             const wrapper = createWrapper();
 
             wrapper.vm.togglePeriod(lastTwoYears);
 
-            expect(store.state.Modules.StatisticDashboard.selectedDates).to.deep.equal([date2020, date2021, date2022]);
+            expect(store.selectedDates).to.deep.equal([date2020, date2021, date2022]);
         });
 
         it("deselects the dates of a period if all of them are selected", () => {
-            store.commit("Modules/StatisticDashboard/setSelectedDates", [date2020, date2021, date2022]);
+            store.selectedDates = [date2020, date2021, date2022];
             const wrapper = createWrapper();
 
             wrapper.vm.togglePeriod(lastTwoYears);
 
-            expect(store.state.Modules.StatisticDashboard.selectedDates).to.deep.equal([date2020]);
+            expect(store.selectedDates).to.deep.equal([date2020]);
         });
     });
 
@@ -248,8 +296,8 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
 
         await categoryDropdown.vm.$emit("update:model-value", ["Employment"]);
 
-        expect(store.state.Modules.StatisticDashboard.selectedCategories).to.deep.equal(["Employment"]);
-        expect(store.state.Modules.StatisticDashboard.selectedStatisticsKeys).to.deep.equal([]);
+        expect(store.selectedCategories).to.deep.equal(["Employment"]);
+        expect(store.selectedStatisticsKeys).to.deep.equal([]);
     });
 
     it("updates selected statistics from the statistic dropdown", async () => {
@@ -258,7 +306,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
 
         await statisticDropdown.vm.$emit("update:model-value", ["populationFemale"]);
 
-        expect(store.state.Modules.StatisticDashboard.selectedStatisticsKeys).to.deep.equal(["populationFemale"]);
+        expect(store.selectedStatisticsKeys).to.deep.equal(["populationFemale"]);
     });
 
     it("renders level buttons and changes the selected level", async () => {
@@ -272,7 +320,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboardDataSelect
 
         await buttonGroup.vm.$emit("set-selected-button", "Municipalities");
 
-        expect(store.state.Modules.StatisticDashboard.selectedLevelName).to.equal("Municipalities");
+        expect(store.selectedLevelName).to.equal("Municipalities");
     });
 
     it("shows difference controls after enabling the difference switch", async () => {

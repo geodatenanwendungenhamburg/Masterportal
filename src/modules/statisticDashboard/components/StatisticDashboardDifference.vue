@@ -1,11 +1,9 @@
 <script>
-/**
- * @import {StatisticDashboardMapGetters} from "../types/helpers.js"
- */
 import ButtonGroup from "@shared/modules/buttons/components/ButtonGroup.vue";
 import DropdownAutocomplete from "@shared/modules/dropdown/components/DropdownAutocomplete.vue";
-import {mapGetters, mapMutations} from "vuex";
+import {mapState, mapWritableState} from "pinia";
 import isObject from "@shared/js/utils/isObject.js";
+import {useStatisticDashboardStore} from "../store/statisticDashboardStore.js";
 
 
 export default {
@@ -30,11 +28,11 @@ export default {
         };
     },
     computed: {
-        .../** @type {StatisticDashboardMapGetters} */ (mapGetters)("Modules/StatisticDashboard", [
+        ...mapState(useStatisticDashboardStore, [
             "referenceData",
-            "selectedReferenceData",
             "selectedLevel"
         ]),
+        ...mapWritableState(useStatisticDashboardStore, ["selectedReferenceData"]),
 
         regionOptions () {
             return this.referenceData?.region ?? [];
@@ -61,9 +59,6 @@ export default {
         }
     },
     methods: {
-        ...mapMutations("Modules/StatisticDashboard", [
-            "setSelectedReferenceData"
-        ]),
         /**
          * Set the dropdown type.
          * @param {String} value The name of clicked button.
@@ -96,7 +91,7 @@ export default {
                 this.selectedDate = "";
             }
 
-            this.setSelectedReferenceData(selectedReferenceData);
+            this.selectedReferenceData = selectedReferenceData;
         }
     }
 };

@@ -1,9 +1,10 @@
 <script>
-import {mapGetters, mapMutations} from "vuex";
+import {mapWritableState} from "pinia";
 import FlatButton from "@shared/modules/buttons/components/FlatButton.vue";
 import InputText from "@shared/modules/inputs/components/InputText.vue";
 import {convertColor} from "@shared/js/utils/convertColor.js";
 import debounce from "@shared/js/utils/debounce.js";
+import {useStatisticDashboardStore} from "../store/statisticDashboardStore.js";
 
 export default {
     name: "StatisticDashboardLegend",
@@ -13,12 +14,16 @@ export default {
     },
     data () {
         return {
-            setColorPaletteDebounced: debounce(this.setColorPalette, 300),
-            setStepValuesDebounced: debounce(this.setStepValues, 300)
+            setColorPaletteDebounced: debounce(value => {
+                this.colorPalette = value;
+            }, 300),
+            setStepValuesDebounced: debounce(value => {
+                this.stepValues = value;
+            }, 300)
         };
     },
     computed: {
-        ...mapGetters("Modules/StatisticDashboard", [
+        ...mapWritableState(useStatisticDashboardStore, [
             "classificationMode",
             "allowPositiveNegativeClasses",
             "minNumberOfClasses",
@@ -40,15 +45,6 @@ export default {
         }
     },
     methods: {
-        ...mapMutations("Modules/StatisticDashboard", [
-            "setClassificationMode",
-            "setAllowPositiveNegativeClasses",
-            "setNumberOfClasses",
-            "setSelectedColorPaletteIndex",
-            "setOpacity",
-            "setStepValues",
-            "setColorPalette"
-        ]),
         convertColor: convertColor,
 
         /**
@@ -86,8 +82,10 @@ export default {
          * Sets step values and colors to the values they would have in quantile mode, but leaves classification as custom.
          */
         reset () {
-            this.setClassificationMode("quantiles");
-            setTimeout(() => this.setClassificationMode("custom"));
+            this.classificationMode = "quantiles";
+            setTimeout(() => {
+                this.classificationMode = "custom";
+            });
         }
     }
 };
@@ -102,7 +100,7 @@ export default {
             <select
                 id="classification"
                 class="form-select"
-                @change="setClassificationMode($event.target.value)"
+                @change="classificationMode = $event.target.value"
             >
                 <option
                     value="quantiles"
@@ -140,7 +138,7 @@ export default {
                 :max="maxNumberOfClasses"
                 list="numbers"
                 :value="numberOfClasses"
-                @change="setNumberOfClasses(parseInt($event.target.value))"
+                @change="numberOfClasses = parseInt($event.target.value)"
             >
             <datalist id="numbers">
                 <option
@@ -160,7 +158,7 @@ export default {
                     class="form-check-input"
                     type="checkbox"
                     :checked="allowPositiveNegativeClasses"
-                    @change="setAllowPositiveNegativeClasses($event.target.checked)"
+                    @change="allowPositiveNegativeClasses = $event.target.checked"
                 >
                 <label
                     class="form-check-label"
@@ -174,7 +172,7 @@ export default {
                     id="custom-color-palette"
                     class="form-select"
                     :value="selectedColorPaletteIndex"
-                    @change="setSelectedColorPaletteIndex(parseInt($event.target.value))"
+                    @change="selectedColorPaletteIndex = parseInt($event.target.value)"
                 >
                     <option
                         v-for="(scheme, i) in selectableColorPalettes"
@@ -257,7 +255,7 @@ export default {
             <select
                 id="opacity"
                 class="form-select"
-                @change="setOpacity(parseFloat($event.target.value))"
+                @change="opacity = parseFloat($event.target.value)"
             >
                 <option
                     v-for="v in [0.5, 0.6, 0.7, 0.8, 0.9, 1]"

@@ -1,7 +1,6 @@
 <script>
 /**
  * @import { StatisticDashboardLevel } from "../types/typesStatisticDashboard"
- * @import {StatisticDashboardMapGetters, StatisticDashboardMapMutations} from "../types/helpers.js"
  * @import Chart from "chart.js/auto"
  * @import {Plugin} from "chart.js"
  */
@@ -20,14 +19,14 @@ import {GeoJSON} from "ol/format.js";
 import getFeature from "@shared/js/api/wfs/getFeature.js";
 import getGroupedSpecificsTableData from "../js/getGroupedSpecificsTableData.js";
 import getOAFFeature from "@shared/js/api/oaf/getOAFFeature.js";
-import getters from "../store/gettersStatisticDashboard.js";
 import getTimestepsMerged from "../js/getTimestepsMerged.js";
 import GridComponent from "./StatisticGridComponent.vue";
 import IconButton from "@shared/modules/buttons/components/IconButton.vue";
 import isNumber from "@shared/js/utils/isNumber.js";
 import isObject from "@shared/js/utils/isObject.js";
 import LegendComponent from "./StatisticDashboardLegend.vue";
-import {mapActions, mapGetters, mapMutations} from "vuex";
+import {mapActions, mapGetters} from "vuex";
+import {mapActions as mapPiniaActions, mapState, mapWritableState} from "pinia";
 import {markRaw} from "vue";
 import ModalItem from "@shared/modules/modals/components/ModalItem.vue";
 import Overlay from "ol/Overlay.js";
@@ -41,9 +40,9 @@ import StatisticDashboardDataSelection from "./StatisticDashboardDataSelection.v
 import StatisticDashboardMapSettings from "./StatisticDashboardMapSettings.vue";
 import TableComponent from "@shared/modules/table/components/TableComponent.vue";
 import thousandsSeparator from "@shared/js/utils/thousandsSeparator.js";
+import {useStatisticDashboardStore} from "../store/statisticDashboardStore.js";
 import warnMissingSpecifics from "../js/warnMissingSpecifics.js";
 import WFS from "ol/format/WFS.js";
-import {mapActions as mapPiniaActions} from "pinia";
 import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 const filterMap = {
@@ -128,28 +127,30 @@ export default {
         };
     },
     computed: {
-        .../** @type {StatisticDashboardMapGetters} */ (mapGetters)("Modules/StatisticDashboard", [
+        ...mapState(useStatisticDashboardStore, [
             "categories",
+            "selectedStatistics",
+            "selectedRegionsValues",
+            "selectedDatesValues",
+            "selectedLevel",
+            "specificStatisticKeys"
+        ]),
+        ...mapWritableState(useStatisticDashboardStore, [
             "selectedStatisticsKeys",
             "selectedRegions",
             "timeStepsFilter",
             "selectedDates",
-            "selectedStatistics",
             "data",
             "chartTableToggle",
             "chosenStatisticName",
-            "selectedRegionsValues",
             "selectedReferenceData",
             "flattenedRegions",
-            "selectedDates",
-            "selectedDatesValues",
             "numberOfClasses",
             "allowPositiveNegativeClasses",
             "classificationMode",
             "decimalPlaces",
             "stepValues",
             "legendData",
-            "selectedLevel",
             "selectedLevelName",
             "showAggregatedView",
             "minNumberOfClasses",
@@ -164,10 +165,12 @@ export default {
             "levelTitle",
             "subtitle",
             "addTotalCount",
+            "referenceData",
+            "selectedCategories",
+            "selectedSpecificsTags",
+            "selectedReferenceValueTag",
             "isFeatureLoaded",
             "downloadFilename",
-            "selectedSpecificsTags",
-            "specificStatisticKeys",
             "valueDisplay"
         ]),
         ...mapGetters("Maps", ["projection"]),
@@ -390,7 +393,7 @@ export default {
     watch: {
         selectedReferenceData (val) {
             if (this.selectedRegionsValues.length && this.selectedDates.length) {
-                this.checkFilterSettings(this.selectedRegionsValues, getters.selectedDatesValues(null, {selectedDates: this.selectedDates}), val);
+                this.checkFilterSettings(this.selectedRegionsValues, this.selectedDatesValues, val);
             }
         },
         /**
@@ -437,15 +440,13 @@ export default {
             }
 
             this.$nextTick(() => {
-                this.setStepValues(
-                    FeaturesHandler.getStepValue(
-                        this.statisticForStepValues,
-                        this.numberOfClasses,
-                        this.selectedColumn,
-                        this.classificationMode,
-                        this.allowPositiveNegativeClasses,
-                        this.decimalPlaces
-                    )
+                this.stepValues = FeaturesHandler.getStepValue(
+                    this.statisticForStepValues,
+                    this.numberOfClasses,
+                    this.selectedColumn,
+                    this.classificationMode,
+                    this.allowPositiveNegativeClasses,
+                    this.decimalPlaces
                 );
                 this.handleChartData(
                     this.statisticNameOfChart,
@@ -469,15 +470,13 @@ export default {
                 if (!this.statisticsData) {
                     return;
                 }
-                this.setStepValues(
-                    FeaturesHandler.getStepValue(
-                        this.statisticForStepValues,
-                        this.numberOfClasses,
-                        this.selectedColumn,
-                        this.classificationMode,
-                        this.allowPositiveNegativeClasses,
-                        this.decimalPlaces
-                    )
+                this.stepValues = FeaturesHandler.getStepValue(
+                    this.statisticForStepValues,
+                    this.numberOfClasses,
+                    this.selectedColumn,
+                    this.classificationMode,
+                    this.allowPositiveNegativeClasses,
+                    this.decimalPlaces
                 );
                 this.handleChartData(
                     this.statisticNameOfChart,
@@ -514,13 +513,13 @@ export default {
          */
         selectedStatisticsNames (val) {
             if (val.length && !val.includes(this.chosenStatisticName)) {
-                this.setChosenStatisticName(val[0]);
+                this.chosenStatisticName = val[0];
                 this.selectedFilteredRegions = this.selectedFilteredRegions.filter(name => this.selectedRegionsValues.includes(name));
             }
 
             if (!val.length) {
                 this.chosenTableData = [];
-                this.setChosenStatisticName("");
+                this.chosenStatisticName = "";
             }
         },
         legendData: {
@@ -534,28 +533,25 @@ export default {
             if (val === "custom") {
                 return;
             }
-            this.setStepValues(
-                FeaturesHandler.getStepValue(
-                    this.statisticForStepValues,
-                    this.numberOfClasses,
-                    this.selectedColumn,
-                    val,
-                    this.allowPositiveNegativeClasses,
-                    this.decimalPlaces
-                ));
-            this.setColorPalette(this.createColorPalette());
+            this.stepValues = FeaturesHandler.getStepValue(
+                this.statisticForStepValues,
+                this.numberOfClasses,
+                this.selectedColumn,
+                val,
+                this.allowPositiveNegativeClasses,
+                this.decimalPlaces
+            );
+            this.colorPalette = this.createColorPalette();
         },
 
         allowPositiveNegativeClasses (val) {
-            this.setStepValues(
-                FeaturesHandler.getStepValue(
-                    this.statisticForStepValues,
-                    this.numberOfClasses,
-                    this.selectedColumn,
-                    this.classificationMode,
-                    val,
-                    this.decimalPlaces
-                )
+            this.stepValues = FeaturesHandler.getStepValue(
+                this.statisticForStepValues,
+                this.numberOfClasses,
+                this.selectedColumn,
+                this.classificationMode,
+                val,
+                this.decimalPlaces
             );
         },
 
@@ -564,22 +560,22 @@ export default {
                 return;
             }
             else if (this.classificationMode === "custom") {
-                this.setStepValues(this.stepValues.slice(0, val));
+                this.stepValues = this.stepValues.slice(0, val);
                 return;
             }
-            this.setStepValues(FeaturesHandler.getStepValue(
+            this.stepValues = FeaturesHandler.getStepValue(
                 this.statisticForStepValues,
                 val,
                 this.selectedColumn,
                 this.classificationMode,
                 this.allowPositiveNegativeClasses,
                 this.decimalPlaces
-            ));
-            this.setColorPalette(this.createColorPalette());
+            );
+            this.colorPalette = this.createColorPalette();
         },
 
         selectedColorPaletteIndex () {
-            this.setColorPalette(this.createColorPalette());
+            this.colorPalette = this.createColorPalette();
         },
 
         opacity () {
@@ -667,7 +663,7 @@ export default {
         const isLevelAlreadySelected = Boolean(this.selectedLevelName);
 
         if (!isLevelAlreadySelected) {
-            this.setSelectedLevelName(this.data[0]?.levelName);
+            this.selectedLevelName = this.data[0]?.levelName;
         }
         if (this.showAggregatedView) {
             warnMissingSpecifics(this.data);
@@ -692,16 +688,16 @@ export default {
         this.sideMenuWidth = document.getElementById("mp-menu-secondaryMenu").style.width;
 
         if (this.minNumberOfClasses < 2) {
-            this.setMinNumberOfClasses(2);
+            this.minNumberOfClasses = 2;
         }
         if (this.maxNumberOfClasses < 3 || this.maxNumberOfClasses <= this.minNumberOfClasses) {
-            this.setMaxNumberOfClasses(Math.max(3, this.minNumberOfClasses + 1));
+            this.maxNumberOfClasses = Math.max(3, this.minNumberOfClasses + 1);
         }
         if (this.numberOfClasses < this.minNumberOfClasses) {
-            this.setNumberOfClasses(this.minNumberOfClasses);
+            this.numberOfClasses = this.minNumberOfClasses;
         }
         else if (this.numberOfClasses > this.maxNumberOfClasses) {
-            this.setNumberOfClasses(this.maxNumberOfClasses);
+            this.numberOfClasses = this.maxNumberOfClasses;
         }
         this.checkFilterSettings(this.selectedRegionsValues, this.selectedDatesValues, this.selectedReferenceData);
         this.statisticNameOfChart = typeof this.chosenStatisticName === "string" && this.chosenStatisticName !== "" ? [this.chosenStatisticName] : this.selectedStatisticsNames;
@@ -711,30 +707,6 @@ export default {
         this.abortController.abort();
     },
     methods: {
-        .../** @type {StatisticDashboardMapMutations} */ (mapMutations)("Modules/StatisticDashboard", [
-            "setLegendData",
-            "setChosenStatisticName",
-            "setStepValues",
-            "setColorPalette",
-            "setSelectedLevelName",
-            "setMinNumberOfClasses",
-            "setMaxNumberOfClasses",
-            "setNumberOfClasses",
-            "setSelectedReferenceValueTag",
-            "setChartTableToggle",
-            "setLevelTitle",
-            "setReferenceData",
-            "setFlattenedRegions",
-            "setSelectedCategories",
-            "setSelectedRegions",
-            "setSelectedDates",
-            "setSelectedReferenceData",
-            "setSelectedStatisticsKeys",
-            "setSelectedSpecificsTags",
-            "setSelectableColorPalettes",
-            "setTimeStepsFilter",
-            "setIsFeatureLoaded"
-        ]),
         ...mapActions("Maps", ["addNewLayerIfNotExists"]),
         ...mapPiniaActions(useMenuStore, ["changeCurrentComponent"]),
         thousandsSeparator,
@@ -1015,10 +987,10 @@ export default {
                 );
             }
 
-            this.setLegendData({
+            this.legendData = {
                 "color": this.colorPalette.map(v => [...v, this.opacity]),
                 "value": this.stepValues
-            });
+            };
         },
 
         /**
@@ -1049,7 +1021,7 @@ export default {
                         const formattedDate = dayjs(key).format(selectedLevelDateAttribute.outputFormat);
 
                         if (formattedDate === date) {
-                            this.setSelectedReferenceValueTag(val);
+                            this.selectedReferenceValueTag = val;
                         }
                     });
                 }
@@ -1076,15 +1048,13 @@ export default {
                 return;
             }
 
-            this.setStepValues(
-                FeaturesHandler.getStepValue(
-                    this.statisticForStepValues,
-                    this.numberOfClasses,
-                    this.selectedColumn,
-                    this.classificationMode,
-                    this.allowPositiveNegativeClasses,
-                    this.decimalPlaces
-                )
+            this.stepValues = FeaturesHandler.getStepValue(
+                this.statisticForStepValues,
+                this.numberOfClasses,
+                this.selectedColumn,
+                this.classificationMode,
+                this.allowPositiveNegativeClasses,
+                this.decimalPlaces
             );
         },
 
@@ -1240,7 +1210,7 @@ export default {
                 return;
             }
             this.handleReset();
-            this.setIsFeatureLoaded(false);
+            this.isFeatureLoaded = false;
 
             for (const [index, layerId] of this.selectedLevel.layerId.entries()) {
                 const selectedLayer = this.getRawLayerByLayerId(layerId),
@@ -1297,7 +1267,7 @@ export default {
             if (differenceMode) {
                 this.referenceFeatures = {};
             }
-            this.setIsFeatureLoaded(true);
+            this.isFeatureLoaded = true;
             this.prepareData(regions, dates, differenceMode);
         },
 
@@ -1317,17 +1287,15 @@ export default {
 
             this.selectedColumn ||= this.timeStepsFilter.find(v => v.value === dates[0])?.title;
             if (this.selectedStatisticsNames.length && this.classificationMode !== "custom") {
-                this.setStepValues(
-                    FeaturesHandler.getStepValue(
-                        this.statisticForStepValues,
-                        this.numberOfClasses,
-                        this.selectedColumn,
-                        this.classificationMode,
-                        this.allowPositiveNegativeClasses,
-                        this.decimalPlaces
-                    )
+                this.stepValues = FeaturesHandler.getStepValue(
+                    this.statisticForStepValues,
+                    this.numberOfClasses,
+                    this.selectedColumn,
+                    this.classificationMode,
+                    this.allowPositiveNegativeClasses,
+                    this.decimalPlaces
                 );
-                this.setColorPalette(this.createColorPalette());
+                this.colorPalette = this.createColorPalette();
             }
             else if (this.selectedStatisticsNames.length) {
                 this.updateFeatureStyle(
@@ -1896,7 +1864,7 @@ export default {
             }
 
             if (statisticName === "" && Object.keys(statisticsData).length) {
-                this.setChosenStatisticName(Object.keys(statisticsData)[0]);
+                this.chosenStatisticName = Object.keys(statisticsData)[0];
             }
 
             Object.keys(statisticsData).forEach(statData => {
@@ -2213,7 +2181,7 @@ export default {
          * @returns {void}
          */
         toggleChartTable (view) {
-            this.setChartTableToggle(view);
+            this.chartTableToggle = view;
         },
 
         /**
@@ -2253,8 +2221,12 @@ export default {
          * @returns {void}
          */
         async initializeData (selectedLevel) {
-            this.setLevelTitle(selectedLevel.levelTitle
-                ?? this.getRawLayerByLayerId(selectedLevel.layerId?.[0])?.datasets?.[0]?.md_name);
+            if (!isObject(selectedLevel)) {
+                return;
+            }
+
+            this.levelTitle = selectedLevel.levelTitle
+                ?? this.getRawLayerByLayerId(selectedLevel.layerId?.[0])?.datasets?.[0]?.md_name;
 
             const uniqueValues = await this.getUniqueValuesForLevel(selectedLevel),
                   selectedLevelDateAttribute = this.getSelectedLevelDateAttribute(selectedLevel);
@@ -2270,7 +2242,7 @@ export default {
                 });
                 this.allRegions = this.getAllRegions(this.regions);
                 this.dates = Object.keys(uniqueValues[selectedLevelDateAttribute.attrName]);
-                this.setTimeStepsFilter(getTimestepsMerged(selectedLevel?.timeStepsFilter, uniqueValues[selectedLevelDateAttribute.attrName], selectedLevelDateAttribute.inputFormat, selectedLevelDateAttribute.outputFormat));
+                this.timeStepsFilter = getTimestepsMerged(selectedLevel?.timeStepsFilter, uniqueValues[selectedLevelDateAttribute.attrName], selectedLevelDateAttribute.inputFormat, selectedLevelDateAttribute.outputFormat);
             }
 
             this.loadedFilterData = true;
@@ -2278,10 +2250,10 @@ export default {
             if (!this.flattenedRegions.length) {
                 this.flattenRegionHierarchy(this.selectedLevelRegionNameAttribute);
             }
-            this.setReferenceData({
+            this.referenceData = {
                 "date": getTimestepsMerged(undefined, uniqueValues[selectedLevelDateAttribute?.attrName], selectedLevelDateAttribute?.inputFormat, selectedLevelDateAttribute?.outputFormat),
                 "region": await this.getRegionsOptionsForLastChild()
-            });
+            };
             this.prepareLayer();
         },
 
@@ -2365,18 +2337,18 @@ export default {
             this.regions = [];
             this.allRegions = [];
             this.dates = [];
-            this.setTimeStepsFilter([]);
+            this.timeStepsFilter = [];
             this.showLimitView = false;
             this.diagramType = undefined;
             this.selectedFilteredRegions = [];
             this.showLineLimitView = false;
-            this.setFlattenedRegions([]);
-            this.setSelectedCategories([]);
-            this.setSelectedStatisticsKeys([]);
-            this.setSelectedSpecificsTags({});
-            this.setSelectedRegions([]);
-            this.setSelectedDates([]);
-            this.setSelectedReferenceData(undefined);
+            this.flattenedRegions = [];
+            this.selectedCategories = [];
+            this.selectedStatisticsKeys = [];
+            this.selectedSpecificsTags = {};
+            this.selectedRegions = [];
+            this.selectedDates = [];
+            this.selectedReferenceData = undefined;
             this.handleReset();
         },
 
@@ -2398,13 +2370,13 @@ export default {
          * @returns {void}
          */
         resetAll () {
-            this.setSelectedCategories([]);
-            this.setSelectedStatisticsKeys([]);
-            this.setSelectedSpecificsTags({});
-            this.setSelectedRegions([]);
-            this.setSelectedDates([]);
-            this.setSelectedReferenceData(undefined);
-            this.setFlattenedRegions([]);
+            this.selectedCategories = [];
+            this.selectedStatisticsKeys = [];
+            this.selectedSpecificsTags = {};
+            this.selectedRegions = [];
+            this.selectedDates = [];
+            this.selectedReferenceData = undefined;
+            this.flattenedRegions = [];
             this.flattenRegionHierarchy(this.selectedLevelRegionNameAttribute);
             this.handleReset();
         },

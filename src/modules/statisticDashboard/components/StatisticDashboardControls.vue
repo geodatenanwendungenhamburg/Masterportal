@@ -1,7 +1,8 @@
 <script>
 import ButtonGroup from "@shared/modules/buttons/components/ButtonGroup.vue";
 import InputText from "@shared/modules/inputs/components/InputText.vue";
-import {mapGetters, mapMutations} from "vuex";
+import {mapState, mapWritableState} from "pinia";
+import {useStatisticDashboardStore} from "../store/statisticDashboardStore.js";
 import NavTab from "@shared/modules/tabs/components/NavTab.vue";
 import RelativeStatistics from "../js/relativeStatistics.js";
 import StatisticDashboardCarousel from "./StatisticDashboardCarousel.vue";
@@ -78,15 +79,14 @@ export default {
         };
     },
     computed: {
-        ...mapGetters("Modules/StatisticDashboard", [
+        ...mapState(useStatisticDashboardStore, [
             "chartTableToggle",
-            "chosenStatisticName",
             "selectedDatesValues",
             "selectedRegionsValues",
             "selectedStatistics",
-            "selectedSpecificsTags",
-            "valueDisplay"
+            "selectedSpecificsTags"
         ]),
+        ...mapWritableState(useStatisticDashboardStore, ["chosenStatisticName", "valueDisplay"]),
 
         /**
          * Gets the displayed value mode from the statistic or specifics selection.
@@ -235,18 +235,13 @@ export default {
         hasRelativeData: {
             handler (available) {
                 if (!available && this.valueDisplay === "relative") {
-                    this.setValueDisplay("absolute");
+                    this.valueDisplay = "absolute";
                 }
             },
             immediate: true
         }
     },
     methods: {
-        ...mapMutations("Modules/StatisticDashboard", [
-            "setChosenStatisticName",
-            "setValueDisplay"
-        ]),
-
         /**
          * Emits the chosen specific option.
          * @param {String} sign The value of the chosen option, "total" or a specifics tag.
@@ -417,7 +412,7 @@ export default {
                                 :value="option.value"
                                 :checked="displayedValueDisplay === option.value"
                                 :disabled="option.value === 'relative' && !hasRelativeData"
-                                @change="setValueDisplay(option.value)"
+                                @change="valueDisplay = option.value"
                             >
                             <label
                                 class="form-check-label"
