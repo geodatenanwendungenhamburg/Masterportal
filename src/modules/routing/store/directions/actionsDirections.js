@@ -205,11 +205,6 @@ export default {
      * @param {Object} context actions context object.
      * @returns {void}
      */
-    /**
-     * Switches active and alternative route.
-     * @param {Object} context actions context object.
-     * @returns {void}
-     */
     async switchRoutes ({dispatch, commit, state}) {
         const {routingDirections, routingDirectionsAlt, alternativeRouteActive} = state,
             activeFeature = await dispatch("getRouteFeature"),
