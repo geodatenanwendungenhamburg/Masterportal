@@ -540,7 +540,7 @@ export default {
 }
 
 .shaded-low {
-    background-color: #2D9CDB;
+    background-color: #EB5757;
 }
 
 .shaded-medium {
@@ -548,7 +548,7 @@ export default {
 }
 
 .shaded-high {
-    background-color: #EB5757;
+    background-color: #2D9CDB;
 }
 
 .shaded-routing-share-diagram-label {
