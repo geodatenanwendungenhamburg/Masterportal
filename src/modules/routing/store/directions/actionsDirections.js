@@ -49,9 +49,11 @@ export default {
             let resultAlt;
 
             if (gettersDirections.isShadedRoutingActive()) {
+                const initialFactor = state.settings.shadedRoutingData.shadedFactor;
+
                 commit("updateShadedFactor", 0);
                 resultAlt = await dispatch("fetchDirections", {wgs84Coords: wgs84Coords, instructions: true});
-                commit("updateShadedFactor", 0.8);
+                commit("updateShadedFactor", initialFactor);
                 commit("setAlternativeRouteActive", false);
             }
 
