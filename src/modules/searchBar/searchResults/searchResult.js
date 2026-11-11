@@ -24,7 +24,6 @@
  * @param {String} [events...featureId] The ol feature id the search result.
  * @param {String} [events...layerId] The layer id of the search result.
  * @param {Object} [events...source] Source information of the layer.
-
  * @param {String} [displayedInfo=""] Info text that is displayed in the search result.
  * @param {String} [icon=""] The icon that can be displayed in the search result.Array
  * @param {String} [imagePath=""] The image that can be displayed in the search result.Array
