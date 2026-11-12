@@ -10,49 +10,67 @@ description:
     apiDocumentation: 'https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/README.md'
     documentation: 'https://www.masterportal.org/dokumentation'
     features:
-      - OGC-konform
-      - Konfigurierbar
-      - Responsiv
-      - OpenSource
-      - Adminfreundlich
-      - Modular
-      - Metadatenintegration
-    genericName: 'Masterportal '
+      - OGC-konform (WMS, WMTS, WFS, WFS-T, OAF, SensorThings API, GeoJSON u. a.)
+      - 2D-Kartenansicht und 3D-Ansicht (Cesium)
+      - Konfigurierbar über JSON-Dateien, ohne Programmierkenntnisse
+      - Themenbaum zur Verwaltung und Auswahl von Kartenebenen
+      - Responsives Design für Desktop, Tablet und Smartphone
+      - Adress-, Orts- und Fachdatensuche
+      - Abfrage von Objektinformationen (GetFeatureInfo)
+      - Zeichnen, Messen und Drucken von Karten
+      - Filter für Vektordaten
+      - Anbindung von Metadaten
+      - Mehrsprachig (de, en, es, fr, it, nl, pt, ru, tr, ua)
+      - Modular erweiterbar durch Module und Addons
+      - Adminfreundlich und OpenSource
+    genericName: Masterportal
     localisedName: Masterportal
-    longDescription: |2
-       ## Masterportal
+    longDescription: |
+      ## Konfigurierbares Geoportal mit starker Community
 
-       # Konfigurierbares Geoportal mit starker Community
-       Das Masterportal ist ein flexibler Baukasten für Geoportale im Web. In Hamburg kommt das Masterportal immer dann zum Einsatz,
-       wenn webbasierte Kartenanwendungen benötigt werden – als eigenständige Anwendung oder als Teil einer E-Government-Lösung.
-       Auch in anderen Städten und Kreisen wird das Masterportal eingesetzt und in einer Kooperation in Form einer [++Implementierungspartnerschaft++](https://www.masterportal.org/)
-       von mehr als 50 Partnern aus der Verwaltung weiterentwickelt.
+      Das Masterportal ist ein flexibler Baukasten für Geoportale im Web. In Hamburg kommt das Masterportal immer dann zum Einsatz,
+      wenn webbasierte Kartenanwendungen benötigt werden – als eigenständige Anwendung oder als Teil einer E-Government-Lösung.
+      Auch in anderen Städten und Kreisen wird das Masterportal eingesetzt und in einer Kooperation in Form einer
+      [Implementierungspartnerschaft](https://www.masterportal.org/) von mehr als 50 Partnern aus der Verwaltung weiterentwickelt.
 
-       # Open Source und offene Standards
-       Das Masterportal ist Open-Source-Software und setzt auf offene Standards. Es ist unter der [++MIT-Lizenz++](https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/License.txt) veröffentlicht.
+      ## Funktionen
 
-       # Issues melden
-       Der offizielle Issue Tracker ist auf OpenCode zu finden: [++Issue Tracker++](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/work_items)
+      - **Karten und Daten:** Darstellung von 2D- und 3D-Karten sowie Einbindung von OGC-Diensten (u. a. WMS, WMTS, WFS, OAF) und weiteren Datenquellen
+      - **Themenbaum:** Übersichtliche Verwaltung und Auswahl von Kartenebenen
+      - **Werkzeuge:** Suche, Objektinformationen, Zeichnen, Messen, Filtern und Drucken
+      - **Konfigurierbarkeit:** Anpassung per JSON-Konfigurationsdateien ohne Programmierkenntnisse
+      - **Erweiterbarkeit:** Modularer Aufbau mit Addons für fachspezifische Anwendungen
+      - **Mehrsprachigkeit:** Oberfläche in mehreren Sprachen verfügbar
 
-       # Diskussionsforum des Masterportals
-       Das Diskussionsforum findet man auf openCode: [++Diskussionsforum++](https://discourse.opencode.de/t/ueber-die-kategorie-masterportal-projekt-413/1691)
+      ## Open Source und offene Standards
 
-       # FAQ
-       Allgemeine Fragen und Antworten sind hier zu finden: [++FAQ++](https://www.masterportal.org/faq)
-    shortDescription: ' Das Masterportal ist ein flexibler Baukasten für Geoportale im Web.'
+      Das Masterportal ist Open-Source-Software und setzt auf offene Standards.
+      Es ist unter der [MIT-Lizenz](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/tree/dev/License.txt) veröffentlicht.
+
+      ## Community und Support
+
+      - **Diskussionsforum:** Fragen, Anregungen und Erfahrungsaustausch finden im [Diskussionsforum auf openCode (Discourse)](https://discourse.opencode.de/tag/masterportal) statt.
+      - **Issues melden:** Der offizielle [Issue Tracker](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/work_items) befindet sich auf openCode.
+      - **FAQ:** Allgemeine Fragen und Antworten sind in den [FAQ](https://www.masterportal.org/faq) zu finden.
+      - **Dokumentation:** Die ausführliche [Dokumentation](https://www.masterportal.org/dokumentation) beschreibt Konfiguration und Entwicklung.
+      - **Kontakt:** geodatenanwendungen@gv.hamburg.de
+    screenshots:
+      - https://www.masterportal.org/fileadmin/user_upload/mockup_laptop_tablet_geoportal_erreichbarkeit.png
+    shortDescription: Das Masterportal ist ein flexibler Baukasten für Geoportale im Web.
 developmentStatus: stable
-screenshots: https://www.masterportal.org/fileadmin/user_upload/mockup_laptop_tablet_geoportal_erreichbarkeit.png
 intendedAudience:
   countries:
     - de
     - en
     - es
+    - fr
     - it
     - pt
     - ru
     - tr
     - ua
     - nl
+    - fr
   scope:
     - welfare
     - agriculture
@@ -88,6 +106,7 @@ localisation:
     - de
     - en
     - es
+    - fr
     - it
     - pt
     - ru
@@ -95,16 +114,15 @@ localisation:
     - ua
     - nl
   localisationReady: true
-logo: |-
-  https://www.masterportal.org/_assets/6020ad64298e304d8b844c8dc69c472e/Images/Frontend/1-ogimage.png
+logo: https://www.masterportal.org/_assets/6020ad64298e304d8b844c8dc69c472e/Images/Frontend/1-ogimage.png
 maintenance:
   contacts:
     - name: Betrieb Webanwendungen
       email: geodatenanwendungen@gv.hamburg.de
-      affiliation:  Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung
+      affiliation: Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung
   contractors:
     - name: Landesbetrieb Geoinformation und Vermessung
-      until: '2026-12-01'
+      until: '2027-12-01'
       website: 'https://www.hamburg.de/bsw/landesbetrieb-geoinformation-und-vermessung/'
   type: community
 name: Masterportal
