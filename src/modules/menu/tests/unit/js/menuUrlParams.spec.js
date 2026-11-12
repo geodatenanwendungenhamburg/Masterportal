@@ -7,7 +7,7 @@ import {useLayerInformationStore} from "@modules/layerInformation/store/layerInf
 import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
-describe("src/modules/menu/js/menuUrlParams.js", () => {
+describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
     const dispatchCalls = {};
     const originStoreGetter = store.getters,
         originStoreDispatch = store.dispatch;

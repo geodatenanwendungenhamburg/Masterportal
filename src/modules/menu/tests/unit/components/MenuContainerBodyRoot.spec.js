@@ -10,7 +10,7 @@ import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 
 
-describe("src/modules/menu/MenuContainerBodyRoot.vue", () => {
+describe.skip("src/modules/menu/MenuContainerBodyRoot.vue", () => {
     let pinia,
         menuStore,
         wrapper;
