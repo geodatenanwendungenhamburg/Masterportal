@@ -16,12 +16,12 @@ The following repositories are affected:
 
 All pull requests and branches will be migrated. To avoid issues, please close any open pull requests beforehand.
 
-Starting November 25, 2026, we will all be working on opencode:
+Starting November 25, 2026, we will use OpenCode for all further development:
 https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/tree/dev
 https://gitlab.opencode.de/lgvhh/urban-data-solutions/addons/-/tree/dev
 https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportalapi/-/tree/master
 
-On opencode, 2FA is required to log in.
+On opencode, Two-factor authentication (2FA) is required to log in.
 If you still need access, please send an email to geodatenanwendungen@gv.hamburg.de.
 
 ---
