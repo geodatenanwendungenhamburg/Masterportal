@@ -19,7 +19,7 @@ spec:
       default: ""
 
 ---
-image: node:24.15.0
+image: node:24.22.1
 
 stages:
   - build
@@ -62,7 +62,7 @@ build_examples_zip:
 
       echo "Package uploaded successfully: ${PACKAGE_URL}"
   rules:
-    - if: '$CI_COMMIT_TAG && $CI_COMMIT_TAG !~ /^(lts|latest)$/'
+    - if: '$CI_COMMIT_TAG =~ /^v3\.\d+\.\d+$/'
 
 
 create_release:
@@ -88,34 +88,24 @@ create_release:
           link_type: package
 
   rules:
-    - if: '$CI_COMMIT_TAG && $CI_COMMIT_TAG !~ /^(lts|latest)$/'
+    - if: '$CI_COMMIT_TAG =~ /^v3\.\d+\.\d+$/'
 
 mirror_tag_to_github:
   stage: release
   image: alpine:3.20
   rules:
-    - if: '$CI_COMMIT_TAG =~ /^(v3\.\d+\.\d+|latest)$/'
+    - if: '$CI_COMMIT_TAG =~ /^v3\.\d+\.\d+$/'
   script:
     - apk add --no-cache git
     - git config --global user.name "$GIT_USER_NAME"
     - git config --global user.email "$GIT_USER_EMAIL"
     - git fetch --unshallow --tags origin || git fetch --depth=10000 --tags origin
     - git checkout "$CI_COMMIT_TAG"
-    - git remote add github https://x-access-token:${GITHUB_TOKEN}@github.com/geodatenanwendungenhamburg/MasterportalTest.git
-    - |
-      if [ "$CI_COMMIT_TAG" = "latest" ]; then
-        git push --force github "refs/tags/$CI_COMMIT_TAG:refs/tags/$CI_COMMIT_TAG"
-      else
-        git push github "refs/tags/$CI_COMMIT_TAG:refs/tags/$CI_COMMIT_TAG"
-      fi
-    - |
-      if [ "$CI_COMMIT_TAG" != "latest" ] && git rev-parse --verify latest >/dev/null 2>&1; then
-        git push --force github "refs/tags/latest:refs/tags/latest"
-      elif [ "$CI_COMMIT_TAG" = "latest" ]; then
-        echo "latest tag mirror triggered by push to latest"
-      else
-        echo "No local latest tag found; skipping GitHub mirror for latest"
-      fi
+    - git remote add github https://x-access-token:${GITHUB_TOKEN}@github.com/geodatenanwendungenhamburg/Masterportal.git
+    - git push github "refs/tags/$CI_COMMIT_TAG:refs/tags/$CI_COMMIT_TAG"
+    # latest always points to the release tag commit (see npm script versionLatest); the pipeline of the latest tag itself is not run
+    - git tag -f latest "$CI_COMMIT_TAG"
+    - git push --force github "refs/tags/latest:refs/tags/latest"
     - |
       git fetch origin dev
       git checkout dev
@@ -126,12 +116,28 @@ create_github_release:
   image: alpine:3.20
   needs:
     - mirror_tag_to_github
+    - build_examples_zip
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v3\.\d+\.\d+$/'
   script:
     - apk add --no-cache curl jq
     - chmod +x devtools/ci/write-release-description.sh
     - sh ./devtools/ci/write-release-description.sh
+
+    # Link to examples.zip in the openCode (GitLab) Generic Package Registry
+    - EXAMPLES_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/examples/${CI_COMMIT_TAG}/examples.zip"
+    - PACKAGES_URL="${CI_PROJECT_URL}/-/packages"
+
+    # The link is only added to the release description (no file upload). A missing public access is reported as a warning only.
+    - |
+      HTTP_STATUS=$(curl --silent --location --range 0-0 --output /dev/null --write-out "%{http_code}" "${EXAMPLES_URL}")
+      if [ "$HTTP_STATUS" != "200" ] && [ "$HTTP_STATUS" != "206" ]; then
+        echo "WARNING: ${EXAMPLES_URL} is not publicly reachable without login (HTTP ${HTTP_STATUS}). The link is added to the release anyway."
+      fi
+    - |
+      printf '\n\n## Downloads\n\n- [Download examples (examples.zip)](%s)\n- [All packages on openCode](%s)\n' \
+        "$EXAMPLES_URL" "$PACKAGES_URL" >> release-description.md
+    - echo "Release description:" && cat release-description.md
     - |
       jq -n \
         --arg tag "$CI_COMMIT_TAG" \
@@ -147,18 +153,22 @@ create_github_release:
         --header "X-GitHub-Api-Version: 2022-11-28" \
         --header "Content-Type: application/json" \
         --data @release-payload.json \
-        "https://api.github.com/repos/geodatenanwendungenhamburg/MasterportalTest/releases"
+        "https://api.github.com/repos/geodatenanwendungenhamburg/Masterportal/releases"
 
 create_deploy_mkdocs:
   stage: docs
   image: python:3.8
 
   rules:
-    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_COMMIT_TAG =~ /^v3\.\d+\.\d+$/'
 
   script:
     - apt-get update
     - apt-get install -y curl lftp zip
+
+    # mike commits to a local gh-pages branch and needs a git identity
+    - git config --global user.name "$GIT_USER_NAME"
+    - git config --global user.email "$GIT_USER_EMAIL"
 
     - pip install -r devtools/docsValidation/python-dependencies.txt
 
@@ -320,7 +330,7 @@ mirror_tag_to_github_manual:
     - git config --global user.email "$GIT_USER_EMAIL"
     - git fetch --unshallow --tags origin || git fetch --depth=10000 --tags origin
     - git checkout "$TAG"
-    - git remote add github https://x-access-token:${GITHUB_TOKEN}@github.com/geodatenanwendungenhamburg/MasterportalTest.git
+    - git remote add github https://x-access-token:${GITHUB_TOKEN}@github.com/geodatenanwendungenhamburg/Masterportal.git
     - git push github "refs/tags/$TAG:refs/tags/$TAG"
 
 update_latest_tag_to_github_manual:
@@ -334,6 +344,6 @@ update_latest_tag_to_github_manual:
     - git config --global user.email "$GIT_USER_EMAIL"
     - git fetch --all --tags
     - git checkout tags/latest
-    - git remote add github https://x-access-token:${GITHUB_TOKEN}@github.com/geodatenanwendungenhamburg/MasterportalTest.git
+    - git remote add github https://x-access-token:${GITHUB_TOKEN}@github.com/geodatenanwendungenhamburg/Masterportal.git
     - git push github --delete latest || true
     - git push github latest
