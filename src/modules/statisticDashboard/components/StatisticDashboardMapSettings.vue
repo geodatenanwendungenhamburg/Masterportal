@@ -38,7 +38,7 @@ export default {
 
 <template>
     <div class="map-settings">
-        <h5 class="mb-2">
+        <h5 class="my-4">
             {{ $t("common:modules.statisticDashboard.legend.additionalInformation") }}
         </h5>
         <SwitchInput

@@ -146,12 +146,15 @@ export default {
 <template lang="html">
     <AccordionItem
         id="statistic-dashboard-specifics"
+        :key="groups.length === 0 ? 'empty' : 'available'"
         class="mt-3"
-        icon="bi-funnel"
+        font-size="font-size-big"
+        :icon="groups.length === 0 ? 'bi-exclamation-circle' : 'bi-funnel'"
         :title="$t('common:modules.statisticDashboard.dataSelectionExpanded.specificsTitle')"
-        :sub-title="$t('common:modules.statisticDashboard.dataSelectionExpanded.specificsSubtitle')"
+        :sub-title="$t(groups.length === 0 ? 'common:modules.statisticDashboard.dataSelectionExpanded.specificsEmptyInfo': 'common:modules.statisticDashboard.dataSelectionExpanded.specificsSubtitle')"
         sub-font-size="font-size-small"
         :badge-text="badgeText"
+        :disabled="groups.length === 0"
         with-border
     >
         <div class="statistic-dashboard-specifics-hint d-flex mb-3">
@@ -170,7 +173,7 @@ export default {
         >
             <hr v-if="index > 0">
             <div class="statistic-dashboard-specifics-group">
-                <p class="fw-bold mb-1">
+                <p class="group-headline mb-1">
                     {{ group.name }}
                 </p>
                 <div
@@ -182,11 +185,16 @@ export default {
                         v-for="tag in group.tags"
                         :key="tag.value"
                         type="button"
-                        class="statistic-dashboard-specifics-tag btn btn-sm btn-light lh-1 rounded-pill px-3"
+                        class="statistic-dashboard-specifics-tag btn btn-sm btn-light lh-1 rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1"
                         :class="tag.active ? 'active-button' : ''"
                         :aria-pressed="tag.active"
                         @click="toggleSpecificsTag({statisticKey: group.key, tag: tag.value})"
                     >
+                        <i
+                            v-if="tag.active"
+                            class="bi bi-check-lg me-1"
+                            aria-hidden="true"
+                        />
                         {{ tagLabel(tag) }}
                     </button>
                 </div>
@@ -195,10 +203,10 @@ export default {
                     :key="tag.value"
                     class="statistic-dashboard-specifics-list mb-3"
                 >
-                    <div class="d-flex justify-content-between align-items-baseline mb-1">
-                        <p class="statistic-dashboard-specifics-list-title mb-0">
+                    <div class="d-flex justify-content-between align-items-baseline mb-1 text-body">
+                        <span class="statistic-dashboard-specifics-list-title mb-0">
                             {{ $t('common:modules.statisticDashboard.dataSelectionExpanded.specificsAddedTag', {tag: tagLabel(tag)}) }}
-                        </p>
+                        </span>
                         <span class="statistic-dashboard-specifics-count">
                             {{ $t('common:modules.statisticDashboard.dataSelectionExpanded.specificsCount', {available: tag.availableCount}) }}
                         </span>
@@ -234,20 +242,20 @@ export default {
 
 <style lang="scss" scoped>
     .statistic-dashboard-specifics-tag.btn-light {
-        background: $light_blue;
+        background: $light_grey;
 
         &:hover {
-            background: $dark_blue;
+            background: $secondary;
             color: $white;
         }
 
         &:active {
-            background: $dark_blue;
+            background: $secondary;
         }
     }
 
     .statistic-dashboard-specifics-tag.active-button {
-        background: $dark_blue;
+        background: $secondary;
         color: $white;
     }
 
@@ -261,6 +269,31 @@ export default {
         :deep(.v-chip__underlay) {
             background-color: unset;
         }
+
+        :deep(.v-chip__close) {
+            width: 1.5rem;
+            height: 1.5rem;
+            flex: 0 0 1.5rem;
+            margin-inline-start: 0.5rem;
+            margin-inline-end: 0;
+            border-radius: 50%;
+            opacity: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+
+            .v-icon {
+                font-size: 1rem;
+                margin: 0;
+                line-height: 1;
+            }
+
+            &:hover {
+                background-color: $dark_blue;
+                color: $white;
+            }
+        }
     }
 
     .statistic-dashboard-specifics-count {
@@ -269,5 +302,11 @@ export default {
 
     .statistic-dashboard-specifics-toggle {
         font-size: $font_size_sm;
+    }
+
+    .group-headline {
+        font-family: $font_family_accent;
+        color: $secondary;
+        font-size: $font-size-base;
     }
 </style>

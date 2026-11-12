@@ -1365,15 +1365,18 @@
         "showData": "Show data",
         "specificsTitle": "Break down statistics further",
         "specificsSubtitle": "Advanced selection",
-        "specificsHint": "Select additional details, e.g. by age or gender. The available details differ per statistic. Each characteristic adds the statistics available for it. Characteristics cannot be combined.",
-        "specificsAddedTag": "Added statistics - {{tag}}",
+        "specificsEmptyInfo": "Additional breakdowns are available for the selected statistics.",
+        "specificsHint": "Jedes Merkmal fügt weitere Statistiken hinzu. Merkmale können nicht miteinander kombiniert werden.",
+        "specificsAddedTag": "Statistics - {{tag}}",
         "specificsCount": "{{available}} statistics",
         "specificsBadge": "active",
         "specificsEmpty": "The selected statistics cannot be broken down further.",
         "totalOption": "Total statistics",
         "viewByPrefix": "View by ",
         "showAll": "show all",
-        "showLess": "show less"
+        "showLess": "show less",
+        "selectRegionHint": "Select at least one area to display the statistics.",
+        "selectStatisticHint": "Select at least one statistic to display the data."
       },
       "infoText": "Note: For many areas, only a part is initially shown in the diagram. Additional areas can be added using the field at the bottom.",
       "infoTextNoData": "No or not all necessary filters have been added yet. To display statistical data in tables and diagrams, the data must first be filtered.",
@@ -1466,7 +1469,9 @@
         "andAbove": "and above",
         "invalidCustomStepsAlert": "Warning: Threshold values for classification must be ascending numbers!",
         "noValue": "Missing values are in white color",
-        "previewLegend": "Preview classification"
+        "previewLegend": "Preview classification",
+        "editLegend": "Edit legend",
+        "allowPositiveNegativeClasses": "Allow classes with positive and negative values"
       },
       "regionBySpecific": "Region/{{specific}}",
       "totalHint": "Attention: The sum function does not distinguish between absolute numbers, percentages, mean values or relative values (e.g. inhabitants per square meter). The totals are therefore not always interpretable. Please note in the context of the selected statistics. Missing values are not included in the calculation.",

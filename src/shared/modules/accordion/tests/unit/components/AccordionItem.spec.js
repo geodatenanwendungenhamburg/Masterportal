@@ -150,4 +150,30 @@ describe("src/shared/modules/accordion/components/AccordionItem.vue", () => {
 
         expect(wrapper.find(".badge").exists()).to.be.false;
     });
+    it("should disable the toggle button when disabled is true", async () => {
+        const wrapper = shallowMount(AccordionItem, {
+                props: {id: "id-disabled", title, disabled: true}
+            }),
+            button = wrapper.get(".accordion-button");
+
+        expect(button.element.disabled).to.be.true;
+        expect(button.classes()).to.include("accordion-button-disabled");
+
+        await button.trigger("click");
+
+        expect(wrapper.emitted("updateAccordionState")).to.be.undefined;
+    });
+    it("should enable the toggle button by default", async () => {
+        const wrapper = shallowMount(AccordionItem, {
+                props: {id: "id-enabled", title}
+            }),
+            button = wrapper.get(".accordion-button");
+
+        expect(button.element.disabled).to.be.false;
+        expect(button.classes()).to.not.include("accordion-button-disabled");
+
+        await button.trigger("click");
+
+        expect(wrapper.emitted("updateAccordionState")).to.deep.equal([[true]]);
+    });
 });

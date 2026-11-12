@@ -97,7 +97,7 @@ function createLineChart (topic, preparedData, canvas, colors, renderSimple = fa
                         display: true,
                         text: renderSimple ? splitTextByWordAndChunkSize(topic, 30) : topic,
                         font: {
-                            size: !renderSimple ? 16 : 12,
+                            size: !renderSimple ? 14 : 12,
                             family: "MasterPortalFont Bold",
                             style: "normal"
                         },
@@ -139,11 +139,11 @@ function createLineChart (topic, preparedData, canvas, colors, renderSimple = fa
  * @param {String|Boolean} differenceValue - Indicates the difference value, ohterwise false.
  * @param {Number|Boolean} numberOfColouredBars - indicates how many bars should be colored ohterwise false.
  * @param {Boolean} [renderSimple=false] -  true if should be rendered as simple chart.
- * @param {Object[]} [color = ["#d3d3d3"]] -  The color to render the bar.
+ * @param {Object[]} [color = ["#B8CCF2"]] -  The color to render the bar.
  * @param {Plugin[]} [plugins=[]] Plugins scoped to this chart.
  * @returns {Chart} The chart.
  */
-function createBarChart (topic, preparedData, direction, canvas, differenceValue, numberOfColouredBars, renderSimple = false, color = ["#d3d3d3"], plugins = []) {
+function createBarChart (topic, preparedData, direction, canvas, differenceValue, numberOfColouredBars, renderSimple = false, color = ["#B8CCF2"], plugins = []) {
     const chart = canvas,
         dataValues = parsePreparedDataToBarChartFormat(preparedData),
         dataColors = getBarChartColors(dataValues, color, differenceValue, numberOfColouredBars),
@@ -157,7 +157,7 @@ function createBarChart (topic, preparedData, direction, canvas, differenceValue
                     data: dataValues,
                     borderColor: dataColors,
                     backgroundColor: dataColors,
-                    hoverBackgroundColor: "rgb(60, 95, 148)"
+                    hoverBackgroundColor: "#172B4D"
                 }]
             },
             options: {
@@ -178,7 +178,7 @@ function createBarChart (topic, preparedData, direction, canvas, differenceValue
                         display: true,
                         text: renderSimple ? splitTextByWordAndChunkSize(topic + " " + getYearFromPreparedData(preparedData), 30) + getDifferenceModeText(differenceValue) : topic + " " + getYearFromPreparedData(preparedData) + getDifferenceModeText(differenceValue),
                         font: {
-                            size: !renderSimple ? 16 : 12,
+                            size: !renderSimple ? 14 : 12,
                             family: "MasterPortalFont Bold",
                             style: "normal"
                         },
@@ -279,7 +279,7 @@ function createGroupedBarChart (topic, dataByStatistic, direction, canvas, color
                     display: true,
                     text: topic + " " + year + getDifferenceModeText(differenceValue),
                     font: {
-                        size: 16,
+                        size: 14,
                         family: "MasterPortalFont Bold",
                         style: "normal"
                     },

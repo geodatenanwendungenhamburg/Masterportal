@@ -711,14 +711,12 @@ export default {
         }
     },
     deactivated () {
-        document.getElementById("mp-menu-secondaryMenu").style.width = this.sideMenuWidth;
         this.highlightedRegion = null;
         this.refreshHighlightOnMap();
         this.removeHoverInteraction();
         this.removeClickInteraction();
     },
     activated () {
-        document.getElementById("mp-menu-secondaryMenu").style.width = "47vw";
         if (this.layer && !this.hoverInteraction) {
             this.addHoverInteraction();
         }
@@ -727,8 +725,6 @@ export default {
         }
     },
     mounted () {
-        this.sideMenuWidth = document.getElementById("mp-menu-secondaryMenu").style.width;
-
         if (this.minNumberOfClasses < 2) {
             this.minNumberOfClasses = 2;
         }
@@ -1774,7 +1770,7 @@ export default {
                         this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceValue, false, renderSimple, this.differenceChartColors, plugins);
                     }
                     else {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, this.numberOfColouredBars, renderSimple, ["#DCE2F3", "#d3d3d3"], plugins);
+                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, this.numberOfColouredBars, renderSimple, ["#B8CCF2", "#d3d3d3"], plugins);
                     }
                 }
                 else {
@@ -2907,6 +2903,7 @@ export default {
                             :items="selectedRegionsValues"
                             :max-chip-count="3"
                             multiple
+                            sortable
                             selected-first
                             :model-value="selectedFilteredRegions"
                             @update:model-value="addSelectedFilteredRegions"
@@ -2954,34 +2951,34 @@ export default {
                     v-model:show-tooltips="showMapTooltips"
                     class="mb-4"
                 />
-                <div v-if="classificationMode !== 'custom'">
-                    <h5 class="mb-0">
-                        {{ $t('common:modules.statisticDashboard.legend.legend') }}
-                    </h5>
-                    <div class="mb-2">
-                        {{ chosenStatisticName }} - {{ selectedColumn }}
-                    </div>
-                    <div class="row mb-2 ms-2">
-                        <div
-                            v-for="legendObj in legendValue"
-                            :key="legendObj.name"
-                            class="row layer"
-                        >
-                            <div class="col">
-                                <img
-                                    :alt="legendObj.name"
-                                    :src="legendObj.graphic"
-                                    class="legend-img col-3 col-xs px-0 py-0 left"
-                                >
-                                <span
-                                    class="col col-xs legend-names px-0 ms-1"
-                                >
-                                    {{ legendObj.name }}
-                                </span>
-                            </div>
+                <hr class="mt-5 mb-3 mx-2">
+                <h5 class="mb-2">
+                    {{ $t('common:modules.statisticDashboard.legend.legend') }}
+                </h5>
+                <div class="mb-2">
+                    {{ chosenStatisticName }} - {{ selectedColumn }}
+                </div>
+                <div class="row mb-2 ms-2">
+                    <div
+                        v-for="legendObj in legendValue"
+                        :key="legendObj.name"
+                        class="row layer"
+                    >
+                        <div class="col">
+                            <img
+                                :alt="legendObj.name"
+                                :src="legendObj.graphic"
+                                class="legend-img col-3 col-xs px-0 py-0 left"
+                            >
+                            <span
+                                class="col col-xs legend-names px-0 ms-1"
+                            >
+                                {{ legendObj.name }}
+                            </span>
                         </div>
                     </div>
                 </div>
+                <hr class="mt-5 mb-3 mx-2">
                 <LegendComponent class="mt-3" />
             </template>
         </template>
@@ -3036,7 +3033,7 @@ img {
 }
 .legend-img {
     border-radius: 50%;
-    width: 15px;
+    width: 25px;
 }
 .info-text {
     font-size: $font_size_sm;

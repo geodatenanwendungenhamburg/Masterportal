@@ -237,7 +237,7 @@ export default {
             @set-selected-button="selectedLevelName = $event"
         />
     </div>
-    <BaseCard class="mb-3">
+    <BaseCard class="mb-3 statistic-dashboard-selection-card">
         <h6 class="mt-2 fs-5 fw-bold text-mp-secondary">
             <i
                 class="mr-2 fs-4 bi"
@@ -265,13 +265,21 @@ export default {
             selected-first
             @update:model-value="updateStatisticsDropdownKeys"
         />
+        <p
+            v-if="selectedCategories.length > 0 && statisticsDropdownKeys.length === 0"
+            class="form-text info-text d-flex align-items-start gap-2"
+            role="status"
+            aria-live="polite"
+        >
+            {{ $t('common:modules.statisticDashboard.dataSelectionExpanded.selectStatisticHint') }}
+        </p>
         <StatisticDashboardSpecificsSelection
             v-if="showAggregatedView"
             class="mb-2"
         />
         <span
             v-if="selectedStatisticsKeys.length > 0"
-            class="text-mp-secondary"
+            class="text-mp-secondary fw-bold py-2"
         >
             {{
                 $t('common:modules.statisticDashboard.dataSelectionExpanded.selectedStatistics', {
@@ -280,7 +288,7 @@ export default {
             }}
         </span>
     </BaseCard>
-    <BaseCard class="mb-3">
+    <BaseCard class="mb-3 statistic-dashboard-selection-card">
         <h6 class="mt-2 fs-5 fw-bold text-mp-secondary">
             <i
                 class="mr-2 fs-4 bi"
@@ -290,7 +298,7 @@ export default {
         </h6>
         <StatisticDashboardFilterRegions />
     </BaseCard>
-    <BaseCard class="mb-4">
+    <BaseCard class="mb-4 statistic-dashboard-selection-card">
         <h6 class="mt-2 fs-5 fw-bold text-mp-secondary">
             <i
                 class="mr-2 fs-4 bi"
@@ -355,7 +363,7 @@ export default {
         <FlatButton
             :disabled="selectedDates.length === 0 || selectedStatisticsKeys.length === 0 || selectedRegions.length === 0"
             :text="$t('common:modules.statisticDashboard.dataSelectionExpanded.showData')"
-            icon="bi bi-plus-circle"
+            icon="bi bi-arrow-down"
             :interaction="() => $emit('click:showData')"
         />
     </div>
@@ -363,6 +371,19 @@ export default {
 
 <style lang="scss" scoped>
     .fw-bold {
-        font-weight: $font_family_accent;
+        font-family: $font_family_accent;
     }
+    .info-text {
+        color: $secondary;
+    }
+    .statistic-dashboard-selection-card {
+        :deep(.card-body > .flex-grow-1) {
+            min-width: 0;
+        }
+
+        :deep(.v-autocomplete) {
+            min-width: 0;
+            max-width: 100%;
+            }
+        }
 </style>

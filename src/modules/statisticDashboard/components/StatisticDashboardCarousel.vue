@@ -196,7 +196,7 @@ export default {
                 icon="bi bi-chevron-left"
                 :interaction="() => prevStatistic(indexSelectedStatistics, selectedStatistics)"
             />
-            <div class="col col-auto">
+            <div class="col col-auto statistics-info">
                 <div style="min-height: 21px">
                     <span v-if="!selectAll">
                         {{ $t('common:modules.statisticDashboard.carouselStatistics', { index: indexSelectedStatistics + 1, total: totalStatistics }) }}
@@ -243,7 +243,7 @@ export default {
                 </span>
                 <span
                     v-if="specificsTags.length"
-                    class="d-flex align-items-center justify-content-center subtitle"
+                    class="d-flex align-items-center justify-content-center subtitle statistics-info"
                 >
                     <span>{{ $t('common:modules.statisticDashboard.carouselSpecifics') }} {{ specificsTags.join(', ') }}</span>
                 </span>
@@ -267,12 +267,11 @@ export default {
 
 <style lang="scss" scoped>
 select {
-    border: none;
-    outline: none;
+    border: 1px solid transparent;
+    border-radius: 0.375rem;
+    background-color: transparent;
     text-align: left;
     text-align-last: center;
-    -webkit-appearance: none;
-    appearance: none;
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
@@ -280,9 +279,31 @@ select {
     height: auto;
     min-height: 38px;
     text-overflow: clip;
-    &:hover, &:focus {
-        border: inherit;
-        outline: inherit;
+    padding-inline: 0.5rem 2rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+    font-family: $font_family_accent;
+
+   option {
+        font-family: $font_family_default;
+        font-weight: normal;
+        line-height: 1.6;
+        padding-block: 0.3rem;
+    }
+
+    option:checked {
+        background-color: $light_blue;
+    }
+
+    &:hover {
+        border-color: $border-color;
+        background-color: $white;
+    }
+
+    &:focus-visible {
+        border-color: $secondary;
+        outline: none;
+        box-shadow: 0 0 0 0.15rem rgba($secondary, 0.2);
     }
 }
 
@@ -295,6 +316,7 @@ select {
 .badge {
     color: white;
     background-color: $secondary;
+    font-weight: normal;
 }
 
 .statistic-name {
@@ -311,6 +333,10 @@ select {
             cursor: pointer;
         }
     }
+}
+.statistics-info {
+    color: $dark_grey;
+    font-size: $font_size_sm;
 }
 
 .statistic-name-subtitle {

@@ -55,18 +55,18 @@ export default {
                 <div class="d-flex gap-2">
                     <IconButton
                         id="reset-filter-button"
+                        class="btn-light"
                         :aria="$t('common:modules.statisticDashboard.button.resetFilter')"
-                        :label="$t('common:modules.statisticDashboard.button.resetFilter')"
                         icon="bi bi-arrow-counterclockwise"
-                        :label-class-array="['mt-1 lh-sm btn-label-smaller']"
+                        :label-class-array="['mt-1 lh-sm']"
                         @click="$emit('resetAll')"
                     />
                     <IconButton
                         id="close-filter-button"
+                        class="btn-light"
                         :aria="$t('common:modules.statisticDashboard.button.closeFilter')"
-                        :label="$t('common:modules.statisticDashboard.button.closeFilter')"
-                        icon="bi bi-x"
-                        :label-class-array="['mt-1 lh-sm btn-label-smaller']"
+                        icon="bi bi-chevron-up"
+                        :label-class-array="['mt-1 lh-sm']"
                         @click="isExpanded = false"
                     />
                 </div>

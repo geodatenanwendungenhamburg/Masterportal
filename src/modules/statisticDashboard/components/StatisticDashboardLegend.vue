@@ -92,195 +92,201 @@ export default {
 </script>
 
 <template>
-    <div class="col-sm">
-        <h5 class="mb-3">
-            {{ $t('common:modules.statisticDashboard.legend.editClassification') }}
-        </h5>
-        <div class="form-floating mb-5">
-            <select
-                id="classification"
-                class="form-select"
-                @change="classificationMode = $event.target.value"
-            >
-                <option
-                    value="quantiles"
-                    :selected="classificationMode === 'quantiles'"
+    <div class="col-sm legend-edit mt-4 ms-3">
+        <h6 class="legend-subheadline mb-3">
+            <i
+                class="bi bi-palette me-2"
+                aria-hidden="true"
+            />
+            {{ $t('common:modules.statisticDashboard.legend.editLegend') }}
+        </h6>
+        <div class="legend-edit-content">
+            <div class="form-floating mb-5">
+                <select
+                    id="classification"
+                    class="form-select"
+                    @change="classificationMode = $event.target.value"
                 >
-                    {{ $t("common:modules.statisticDashboard.legend.quantile") }}
-                </option>
-                <option
-                    value="equalIntervals"
-                    :selected="classificationMode === 'equalIntervals'"
-                >
-                    {{ $t("common:modules.statisticDashboard.legend.equalIntervals") }}
-                </option>
-                <option
-                    value="custom"
-                    :selected="classificationMode === 'custom'"
-                >
-                    {{ $t("common:modules.statisticDashboard.legend.customized") }}
-                </option>
-            </select>
-            <label for="classification">
-                {{ $t('common:modules.statisticDashboard.legend.classification') }}
-            </label>
-        </div>
-        <div class="mb-5">
-            <label
-                for="class-range"
-                class="form-label"
-            >{{ $t('common:modules.statisticDashboard.legend.numberOfClasses') + ': ' + numberOfClasses }} </label>
-            <input
-                id="class-range"
-                type="range"
-                class="form-range"
-                :min="minNumberOfClasses"
-                :max="maxNumberOfClasses"
-                list="numbers"
-                :value="numberOfClasses"
-                @change="numberOfClasses = parseInt($event.target.value)"
-            >
-            <datalist id="numbers">
-                <option
-                    :key="minNumberOfClasses"
-                    :label="minNumberOfClasses"
-                />
-                <option
-                    :key="maxNumberOfClasses"
-                    :label="maxNumberOfClasses"
-                />
-            </datalist>
-        </div>
-        <div v-if="classificationMode !== 'custom'">
-            <div class="form-check mb-3">
-                <input
-                    id="allowPosNegMix"
-                    class="form-check-input"
-                    type="checkbox"
-                    :checked="allowPositiveNegativeClasses"
-                    @change="allowPositiveNegativeClasses = $event.target.checked"
-                >
-                <label
-                    class="form-check-label"
-                    for="allowPosNegMix"
-                >
-                    Klassen mit positiven und negativen Werten zulassen
+                    <option
+                        value="quantiles"
+                        :selected="classificationMode === 'quantiles'"
+                    >
+                        {{ $t("common:modules.statisticDashboard.legend.quantile") }}
+                    </option>
+                    <option
+                        value="equalIntervals"
+                        :selected="classificationMode === 'equalIntervals'"
+                    >
+                        {{ $t("common:modules.statisticDashboard.legend.equalIntervals") }}
+                    </option>
+                    <option
+                        value="custom"
+                        :selected="classificationMode === 'custom'"
+                    >
+                        {{ $t("common:modules.statisticDashboard.legend.customized") }}
+                    </option>
+                </select>
+                <label for="classification">
+                    {{ $t('common:modules.statisticDashboard.legend.classification') }}
                 </label>
+            </div>
+            <div class="mb-3">
+                <label
+                    for="class-range"
+                    class="form-label"
+                >{{ $t('common:modules.statisticDashboard.legend.numberOfClasses') + ': ' + numberOfClasses }} </label>
+                <input
+                    id="class-range"
+                    type="range"
+                    class="form-range"
+                    :min="minNumberOfClasses"
+                    :max="maxNumberOfClasses"
+                    list="numbers"
+                    :value="numberOfClasses"
+                    @change="numberOfClasses = parseInt($event.target.value)"
+                >
+                <datalist id="numbers">
+                    <option
+                        :key="minNumberOfClasses"
+                        :label="minNumberOfClasses"
+                    />
+                    <option
+                        :key="maxNumberOfClasses"
+                        :label="maxNumberOfClasses"
+                    />
+                </datalist>
+            </div>
+            <div v-if="classificationMode !== 'custom'">
+                <div class="form-check mb-3">
+                    <input
+                        id="allowPosNegMix"
+                        class="form-check-input"
+                        type="checkbox"
+                        :checked="allowPositiveNegativeClasses"
+                        @change="allowPositiveNegativeClasses = $event.target.checked"
+                    >
+                    <label
+                        class="form-check-label"
+                        for="allowPosNegMix"
+                    >
+                        {{ $t('common:modules.statisticDashboard.legend.allowPositiveNegativeClasses') }}
+                    </label>
+                </div>
+                <div class="form-floating mb-3">
+                    <select
+                        id="custom-color-palette"
+                        class="form-select"
+                        :value="selectedColorPaletteIndex"
+                        @change="selectedColorPaletteIndex = parseInt($event.target.value)"
+                    >
+                        <option
+                            v-for="(scheme, i) in selectableColorPalettes"
+                            :key="i"
+                            :value="i"
+                            :selected="i === selectedColorPaletteIndex"
+                        >
+                            {{ scheme.label || scheme.key }}
+                        </option>
+                    </select>
+                    <label for="custom-color-palette">
+                        {{ $t('common:modules.statisticDashboard.legend.colorPalette') }}
+                    </label>
+                </div>
+            </div>
+            <div
+                v-else
+                class="mb-3"
+            >
+                <div
+                    v-for="index in numberOfClasses"
+                    id="value-ranges"
+                    :key="index"
+                    class="row gx-0"
+                >
+                    <InputText
+                        :id="'value-range' + index"
+                        :label="$t('common:modules.statisticDashboard.legend.range') + ' ' + index"
+                        :class="['col', 'col-3']"
+                        :placeholder="$t('common:modules.statisticDashboard.legend.range')"
+                        type="text"
+                        :disabled="index > stepValues.length + 1"
+                        :model-value="stepValues[index - 1]?.toString()"
+                        @update:modelValue="value => changeStepValues(index - 1, value)"
+                    />
+                    <div
+                        class="col col-auto align-self-center mb-3 mx-3"
+                    >
+                        {{ index === numberOfClasses ?
+                            $t('common:modules.statisticDashboard.legend.andAbove') :
+                            $t('common:modules.statisticDashboard.legend.betweenValues')
+                        }}
+                    </div>
+                    <InputText
+                        v-if="index !== numberOfClasses"
+                        :id="'value-range2' + index"
+                        :label="$t('common:modules.statisticDashboard.legend.range') + ' ' + index"
+                        :class="['col', 'col-3']"
+                        :placeholder="$t('common:modules.statisticDashboard.legend.range')"
+                        type="number"
+                        :disabled="index > stepValues.length"
+                        :model-value="stepValues[index]?.toString()"
+                        @update:modelValue="value => changeStepValues(index, value)"
+                    />
+                    <InputText
+                        :id="'color-range' + index"
+                        :label="$t('common:modules.statisticDashboard.legend.color')"
+                        :class="['col-3', 'ms-md-auto']"
+                        :placeholder="$t('common:modules.statisticDashboard.legend.color')"
+                        type="color"
+                        :disabled="index > stepValues.length"
+                        :model-value="convertColor(colorPalette?.[index - 1], 'hex')"
+                        @update:modelValue="value => changeOneColor(index - 1, convertColor(value, 'rgb'))"
+                    />
+                </div>
+                <div
+                    v-if="!areStepValuesAscending"
+                    class="row justify-content-center my-3"
+                >
+                    <div
+                        class="col col-md-9 d-flex align-items-center alert alert-danger"
+                        role="alert"
+                    >
+                        <i class="bi bi-exclamation-circle me-4" />
+                        {{ $t('common:modules.statisticDashboard.legend.invalidCustomStepsAlert') }}
+                    </div>
+                </div>
             </div>
             <div class="form-floating mb-5">
                 <select
-                    id="custom-color-palette"
+                    id="opacity"
                     class="form-select"
-                    :value="selectedColorPaletteIndex"
-                    @change="selectedColorPaletteIndex = parseInt($event.target.value)"
+                    @change="opacity = parseFloat($event.target.value)"
                 >
                     <option
-                        v-for="(scheme, i) in selectableColorPalettes"
-                        :key="i"
-                        :value="i"
-                        :selected="i === selectedColorPaletteIndex"
+                        v-for="v in [0.5, 0.6, 0.7, 0.8, 0.9, 1]"
+                        :key="v"
+                        :value="v"
+                        :selected="v === opacity"
                     >
-                        {{ scheme.label || scheme.key }}
+                        {{ v.toLocaleString("de-DE", {style: "percent"}) }}
                     </option>
                 </select>
-                <label for="custom-color-palette">
-                    {{ $t('common:modules.statisticDashboard.legend.colorPalette') }}
+                <label for="color-palette">
+                    {{ $t('common:modules.statisticDashboard.legend.opacity') }}
                 </label>
             </div>
-        </div>
-        <div
-            v-else
-            class="mb-5"
-        >
             <div
-                v-for="index in numberOfClasses"
-                id="value-ranges"
-                :key="index"
-                class="row gx-0"
+                v-if="classificationMode === 'custom'"
+                class="d-flex justify-content-center"
             >
-                <InputText
-                    :id="'value-range' + index"
-                    :label="$t('common:modules.statisticDashboard.legend.range') + ' ' + index"
-                    :class="['col', 'col-3']"
-                    :placeholder="$t('common:modules.statisticDashboard.legend.range')"
-                    type="text"
-                    :disabled="index > stepValues.length + 1"
-                    :model-value="stepValues[index - 1]?.toString()"
-                    @update:modelValue="value => changeStepValues(index - 1, value)"
-                />
-                <div
-                    class="col col-auto align-self-center mb-3 mx-3"
-                >
-                    {{ index === numberOfClasses ?
-                        $t('common:modules.statisticDashboard.legend.andAbove') :
-                        $t('common:modules.statisticDashboard.legend.betweenValues')
-                    }}
-                </div>
-                <InputText
-                    v-if="index !== numberOfClasses"
-                    :id="'value-range2' + index"
-                    :label="$t('common:modules.statisticDashboard.legend.range') + ' ' + index"
-                    :class="['col', 'col-3']"
-                    :placeholder="$t('common:modules.statisticDashboard.legend.range')"
-                    type="number"
-                    :disabled="index > stepValues.length"
-                    :model-value="stepValues[index]?.toString()"
-                    @update:modelValue="value => changeStepValues(index, value)"
-                />
-                <InputText
-                    :id="'color-range' + index"
-                    :label="$t('common:modules.statisticDashboard.legend.color')"
-                    :class="['col-3', 'ms-md-auto']"
-                    :placeholder="$t('common:modules.statisticDashboard.legend.color')"
-                    type="color"
-                    :disabled="index > stepValues.length"
-                    :model-value="convertColor(colorPalette?.[index - 1], 'hex')"
-                    @update:modelValue="value => changeOneColor(index - 1, convertColor(value, 'rgb'))"
+                <FlatButton
+                    id="reset-legend"
+                    :aria-label="$t('common:modules.statisticDashboard.legend.reset')"
+                    :text="$t('common:modules.statisticDashboard.legend.reset')"
+                    :icon="'bi bi-x-circle'"
+                    :interaction="reset"
                 />
             </div>
-            <div
-                v-if="!areStepValuesAscending"
-                class="row justify-content-center my-3"
-            >
-                <div
-                    class="col col-md-9 d-flex align-items-center alert alert-danger"
-                    role="alert"
-                >
-                    <i class="bi bi-exclamation-circle me-4" />
-                    {{ $t('common:modules.statisticDashboard.legend.invalidCustomStepsAlert') }}
-                </div>
-            </div>
-        </div>
-        <div class="form-floating mb-5">
-            <select
-                id="opacity"
-                class="form-select"
-                @change="opacity = parseFloat($event.target.value)"
-            >
-                <option
-                    v-for="v in [0.5, 0.6, 0.7, 0.8, 0.9, 1]"
-                    :key="v"
-                    :value="v"
-                    :selected="v === opacity"
-                >
-                    {{ v.toLocaleString("de-DE", {style: "percent"}) }}
-                </option>
-            </select>
-            <label for="color-palette">
-                {{ $t('common:modules.statisticDashboard.legend.opacity') }}
-            </label>
-        </div>
-        <div
-            v-if="classificationMode === 'custom'"
-            class="d-flex justify-content-center"
-        >
-            <FlatButton
-                id="reset-legend"
-                :aria-label="$t('common:modules.statisticDashboard.legend.reset')"
-                :text="$t('common:modules.statisticDashboard.legend.reset')"
-                :icon="'bi bi-x-circle'"
-                :interaction="reset"
-            />
         </div>
     </div>
 </template>
@@ -296,5 +302,10 @@ datalist#numbers {
     display: flex;
     justify-content: space-between;
 }
-
+.legend-headline {
+    font-size: $font_size_sm;
+}
+.legend-subheadline {
+    font-size: $font_size_big;
+}
 </style>

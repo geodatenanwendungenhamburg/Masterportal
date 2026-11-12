@@ -16,6 +16,7 @@
  * @vue-prop {String} subFontSize - defaults to font-size-base (1rem) and can be changed to use a different size for the subtitle.
  * @vue-prop {String} badgeText - sets an optional text to be displayed in a badge right of the title/subtitle block.
  * @vue-prop {Boolean} withBorder - if true, the accordion will have a border around it and a border between the title and the content.
+ * @vue-prop {Boolean} disabled - disables the accordion toggle button.
  * @vue-event {updateAccordionState} - emitted when the accordion state changes, passing a boolean indicating whether the accordion is open.
  */
 export default {
@@ -86,6 +87,11 @@ export default {
             type: Boolean,
             required: false,
             default: false
+        },
+        disabled: {
+            type: Boolean,
+            required: false,
+            default: false
         }
     },
     emits: ["updateAccordionState"],
@@ -119,7 +125,8 @@ export default {
                         badgeText ? 'has-badge' : '',
                         fontSize,
                         !isOpen? 'collapsed' : '',
-                        colouredHeader ? 'rounded' : useIndentation ? '' : 'ps-0'
+                        colouredHeader ? 'rounded' : useIndentation ? '' : 'ps-0',
+                        disabled ? 'accordion-button-disabled' : ''
                     ]"
                     type="button"
                     :coloured="colouredHeader"
@@ -127,6 +134,7 @@ export default {
                     :data-bs-target="`#flush-collapse-${id}`"
                     aria-expanded="true"
                     :aria-controls="`#flush-collapse-${id}`"
+                    :disabled="disabled"
                     @click="updateState"
                     @keydown.enter="updateState"
                 >
@@ -189,6 +197,10 @@ export default {
         }
         [coloured=true] {
                 background-color: $light_blue;
+        }
+        .accordion-button-disabled {
+            cursor: default;
+            opacity: 0.7;
         }
     }
 </style>

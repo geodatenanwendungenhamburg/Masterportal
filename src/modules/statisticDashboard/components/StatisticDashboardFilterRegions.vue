@@ -340,6 +340,11 @@ export default {
                     :class="toggleButtonActive(value, region.selectedValues)"
                     @click="updatesTopLevelRegionSelectedValues(value, region)"
                 >
+                    <i
+                        v-if="toggleButtonActive(value, region.selectedValues)"
+                        class="bi bi-check-lg me-1"
+                        aria-hidden="true"
+                    />
                     {{ value.title }}
                 </button>
             </div>
@@ -363,6 +368,14 @@ export default {
                     return-object
                     @update:model-value="setSelectedValuesToRegion($event, region)"
                 />
+                <p
+                    v-if="region.values?.length && !region.selectedValues?.length && !region.loadingDataCounter"
+                    class="form-text info-text"
+                    role="status"
+                    aria-live="polite"
+                >
+                    {{ $t('common:modules.statisticDashboard.dataSelectionExpanded.selectRegionHint') }}
+                </p>
             </div>
         </div>
     </div>
@@ -371,17 +384,20 @@ export default {
 <style lang="scss">
 .region-filter {
     .btn-light {
-        background: $light_blue;
+        background: $light-grey;
         &:hover {
-            background: $dark_blue;
+            background: $secondary;
             color: $white;
         }
         &:active {
-            background: $dark_blue;
+            background: $secondary;
         }
     }
+    .info-text {
+        color: $secondary;
+    }
     .active-button {
-        background: $dark_blue;
+        background: $secondary;
         color: $white;
     }
 }

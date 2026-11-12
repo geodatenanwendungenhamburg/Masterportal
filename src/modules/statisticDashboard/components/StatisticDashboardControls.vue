@@ -1,5 +1,6 @@
 <script>
 import ButtonGroup from "@shared/modules/buttons/components/ButtonGroup.vue";
+import FlatButton from "@shared/modules/buttons/components/FlatButton.vue";
 import InputText from "@shared/modules/inputs/components/InputText.vue";
 import {mapState, mapWritableState} from "pinia";
 import {useStatisticDashboardStore} from "../store/statisticDashboardStore.js";
@@ -11,6 +12,7 @@ export default {
     name: "StatisticDashboardControls",
     components: {
         ButtonGroup,
+        FlatButton,
         InputText,
         NavTab,
         StatisticDashboardCarousel
@@ -292,11 +294,11 @@ export default {
             />
         </div>
         <div
-            v-if="showStatisticnameInChart && !showGrid"
+            v-if="showChart && !showGrid"
             class="d-flex justify-content-end gap-2 mb-3"
         >
             <div
-                v-if="specificOption === 'total' || isSpecificsRegionGrid"
+                v-if="showStatisticnameInChart && (specificOption === 'total' || isSpecificsRegionGrid)"
                 class="back-overview d-flex"
                 role="button"
                 tabindex="0"
@@ -313,20 +315,18 @@ export default {
                 </span>
             </div>
             <div class="dropdown ms-auto">
-                <button
+                <FlatButton
                     id="chart-settings-button"
-                    class="btn btn-primary btn-sm rounded px-3 py-2 dropdown-toggle"
-                    type="button"
+                    customclass="dropdown-toggle"
+                    icon="bi bi-sliders"
+                    text="common:modules.statisticDashboard.chartSettings.title"
                     data-bs-toggle="dropdown"
                     data-bs-auto-close="outside"
                     aria-expanded="false"
-                >
-                    <i class="bi bi-sliders me-1" />
-                    {{ $t("common:modules.statisticDashboard.chartSettings.title") }}
-                </button>
+                />
                 <div class="dropdown-menu dropdown-menu-end p-3 chart-settings-menu">
                     <fieldset class="mb-3">
-                        <legend class="fs-6 fw-bold">
+                        <legend class="dropdown-headline">
                             {{ $t("common:modules.statisticDashboard.chartSettings.scaleYAxis") }}
                         </legend>
                         <div class="form-check">
@@ -400,7 +400,7 @@ export default {
                         :disabled="specificOption === 'total'"
                         :class="{'opacity-50': specificOption === 'total'}"
                     >
-                        <legend class="fs-6 fw-bold">
+                        <legend class="dropdown-headline">
                             {{ $t("common:modules.statisticDashboard.chartSettings.valueDisplay.title") }}
                         </legend>
                         <div
@@ -439,7 +439,19 @@ export default {
     cursor: pointer;
 }
 
+.dropdown-headline {
+    font-size: $font_size_big;
+}
+
 .chart-settings-menu {
     min-width: 300px;
+
+    .form-check {
+        margin-bottom: .75rem;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+    }
 }
 </style>

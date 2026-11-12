@@ -2,6 +2,7 @@
 import {defineAsyncComponent, h} from "vue";
 import SpinnerItem from "@shared/modules/spinner/components/SpinnerItem.vue";
 import StatisticDashboardLoadError from "./StatisticDashboardLoadError.vue";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
 /**
  * Lightweight entry point of the statistic dashboard for the menu.
@@ -36,6 +37,10 @@ export default {
      */
     activated () {
         /* handled by StatisticDashboard */
+        const menuStore = useMenuStore();
+
+        this.previousMenuWidth = menuStore.secondaryMenu.width;
+        menuStore.secondaryMenu.width = "40%";
     },
 
     /**
@@ -44,6 +49,9 @@ export default {
      */
     deactivated () {
         /* handled by StatisticDashboard */
+        if (this.previousMenuWidth !== null) {
+            useMenuStore().secondaryMenu.width = this.previousMenuWidth;
+        }
     }
 };
 </script>

@@ -121,7 +121,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         });
 
         it("should find a back to overview element", async () => {
-            const wrapper = createWrapper();
+            const wrapper = createWrapper({showChart: true});
 
             wrapper.vm.chosenStatisticName = "name";
             store.chartTableToggle = "chart";
@@ -132,7 +132,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         });
 
         it("should emit showChartsInGrid if the back to overview element is clicked", async () => {
-            const wrapper = createWrapper();
+            const wrapper = createWrapper({showChart: true, isSpecificsRegionGrid: true});
 
             wrapper.vm.chosenStatisticName = "name";
             store.chartTableToggle = "chart";
@@ -200,7 +200,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
         it("should show the back to overview element for a broken down statistic in the specifics region grid", async () => {
             showSpecificsChart();
-            const wrapper = createWrapper({isSpecificsRegionGrid: true, specificOption: "gender"});
+            const wrapper = createWrapper({showChart: true, isSpecificsRegionGrid: true, specificOption: "gender"});
 
             await wrapper.vm.$nextTick();
 
@@ -218,7 +218,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
         it("should show the regular overview label outside the specifics region grid", async () => {
             showSpecificsChart();
-            const wrapper = createWrapper({isSpecificsRegionGrid: false});
+            const wrapper = createWrapper({showChart: true, isSpecificsRegionGrid: false});
 
             await wrapper.vm.$nextTick();
 

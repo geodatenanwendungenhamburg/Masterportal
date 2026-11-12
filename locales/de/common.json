@@ -1368,15 +1368,19 @@
         "showData": "Daten anzeigen",
         "specificsTitle": "Statistiken weiter aufschlüsseln",
         "specificsSubtitle": "Erweiterte Auswahl",
-        "specificsHint": "Wählen Sie zusätzliche Angaben aus, z. B. nach Alter oder Geschlecht. Die verfügbaren Angaben unterscheiden sich je nach Statistik. Jedes Merkmal fügt die dafür verfügbaren Statistiken hinzu. Eine Kombination der Merkmale ist nicht möglich.",
-        "specificsAddedTag": "Hinzugefügte Statistiken - {{tag}}",
+        "specificsEmptyInfo": "Für die ausgewählten Statistiken sind keine zusätzlichen Aufschlüsselungen verfügbar.",
+        "specificsHint": "Jedes Merkmal fügt weitere Statistiken hinzu. Merkmale können nicht miteinander kombiniert werden.",
+        "specificsAddedTag": "Statistiken - {{tag}}",
         "specificsCount": "{{available}} Statistiken",
         "specificsBadge": "aktiv",
         "specificsEmpty": "Für die gewählten Statistiken gibt es keine weiteren Aufschlüsselungen.",
         "totalOption": "Gesamtstatistik",
         "viewByPrefix": "Ansicht nach ",
         "showAll": "alle anzeigen",
-        "showLess": "weniger anzeigen"
+        "showLess": "weniger anzeigen",
+        "selectRegionHint": "Wählen Sie mindestens ein Gebiet aus!",
+        "selectStatisticHint": "Wählen Sie mindestens eine Statistik aus, um die Daten anzuzeigen."
+
       },
       "infoText": "Hinweis: Bei vielen Gebieten wird zunächst nur ein Teil im Diagramm gezeigt. Über das untere Feld lassen sich weitere Gebiete hinzufügen.",
       "infoTextNoData": "Es wurden noch keine oder nicht alle notwendigen Filter hinzugefügt. Um statistische Daten in Tabellen und Diagrammen anzeigen zu lassen, müssen die Daten erst gefiltert werden.",
@@ -1469,7 +1473,9 @@
         "andAbove": "und darüber",
         "invalidCustomStepsAlert": "Achtung: Die gewählten Bereichsgrenzen bilden keine aufsteigende Zahlenreihe!",
         "noValue": "Gebiete mit fehlendem Wert sind weiß eingefärbt",
-        "previewLegend": "Vorschau Klasseneinteilung"
+        "previewLegend": "Vorschau Klasseneinteilung",
+        "editLegend": "Legende bearbeiten",
+        "allowPositiveNegativeClasses": "Klassen mit positiven und negativen Werten zulassen"
       },
       "regionBySpecific": "Gebiet/{{specific}}",
       "totalHint": "Achtung: Die Summenfunktion unterscheidet nicht zwischen absoluten Zahlen, Prozenten, Mittelwerten oder relativen Größen (z.B. Einwohner pro Quadratmeter). Die Summen sind daher nicht immer interpretierbar. Bitte im Kontext der ausgewählten Statistik beachten. Fehlende Werte werden bei der Berechnung nicht berücksichtigt.",

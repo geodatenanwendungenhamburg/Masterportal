@@ -35,7 +35,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardLegend.vu
                 }
             });
 
-            expect(wrapper.find("h5").text()).to.be.include("common:modules.statisticDashboard.legend.editClassification");
+            expect(wrapper.get(".legend-subheadline").text()).to.include("common:modules.statisticDashboard.legend.editLegend");
         });
         it("should render classification input", () => {
             const wrapper = shallowMount(StatisticDashboardLegend, {
