@@ -27,7 +27,7 @@ Our full developer documentation lives in [`docs/Dev/`](./docs/Dev/About.md) and
 
 ## Asking Questions
 
-If you have questions about using or developing with the Masterportal, visit the [Community board (User forum)](https://discourse.opencode.de/t/ueber-die-kategorie-masterportal-projekt-413/1691).
+If you have questions about using or developing with the Masterportal, visit the [Community board (User forum)](https://discourse.opencode.de/tag/masterportal).
 
 ## Getting Familiar with the Code in the Repository
 

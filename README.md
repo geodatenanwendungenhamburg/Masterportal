@@ -69,7 +69,7 @@ New LTS minor versions (based on the current version 3 development branch) are r
 * [Quick start for users](./docs/Setup/setup.md)
 * [User documentation](./docs/User/About.md)
 * [User documentation online](https://www.masterportal.org/dokumentation)
-* [Community board (User forum)](https://discourse.opencode.de/t/ueber-die-kategorie-masterportal-projekt-413/1691)
+* [Community board (User forum)](https://discourse.opencode.de/tag/masterportal)
 * [Former Community board (User forum is closed - read only!)](https://trello.com/c/qajdXkMa/110-willkommen)
 
 ## Developer section
@@ -80,7 +80,7 @@ The Bitbucket issue tracker is being removed on August 20, 2026. All issues have
 **Please do not report security vulnerabilities via the public issue tracker.** Instead, report them privately by email as described in our [Security Policy](./SECURITY.md).
 
 * [Issue tracker](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/work_items)
-* [Community board (User forum)](https://discourse.opencode.de/t/ueber-die-kategorie-masterportal-projekt-413/1691)
+* [Community board (User forum)](https://discourse.opencode.de/tag/masterportal)
 * [Former Community board (User forum is closed - read only!)](https://trello.com/c/qajdXkMa/110-willkommen)
 ### Contributing
 * Contributors to the Masterportal are expected to act respectfully toward others in accordance with the [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) for open source projects.
