@@ -29,6 +29,15 @@ const mutations = {
         state.customAttributeStyles[payload.filename] = payload.customAttributeStyles;
     },
     /**
+     * Removes the custom attribute styles of an added file.
+     * @param {Object} state Context object.
+     * @param {string} filename The filename of the uploaded file.
+     * @returns {void}
+     */
+    removeCustomAttributeStyles: (state, filename) => {
+        delete state.customAttributeStyles[filename];
+    },
+    /**
      * Increments the Feature ID for a GeoJson feature.
      * @param {Object} state Context object.
      * @returns {void}

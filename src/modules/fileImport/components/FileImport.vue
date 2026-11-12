@@ -104,7 +104,7 @@ export default {
         ]),
         ...mapActions("Maps", ["zoomToExtent"]),
         ...mapActions("Alerting", ["addSingleAlert"]),
-        ...mapMutations("Modules/FileImport", ["setFeatureExtents", "setCustomAttributeStyles"]),
+        ...mapMutations("Modules/FileImport", ["setFeatureExtents", "setCustomAttributeStyles", "removeCustomAttributeStyles"]),
 
         /**
          * Sets the focus to the first control
@@ -134,6 +134,7 @@ export default {
         },
         checkFileAndSplitFileName (file) {
             if (this.checkValid(file)) {
+                this.removeCustomAttributeStyles(file.name);
                 this.uploadedFiles.push(file);
                 this.fileUploaded = true;
 

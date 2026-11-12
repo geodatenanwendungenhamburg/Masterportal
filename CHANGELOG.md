@@ -75,6 +75,7 @@
 
 ### Fixed
 - Menu: Modules are not shown in menu unless their supported modes match the current map mode.
+- FileImport: Fixed a bug where custom attribute colors from a previous import were reused when the same file was uploaded again.
 
 ---
 

@@ -7,10 +7,12 @@ import sinon from "sinon";
 
 describe("src/modules/fileImport/components/FileImport.vue", () => {
     let store,
-        wrapper;
+        wrapper,
+        removeCustomAttributeStyles;
 
     beforeEach(() => {
         mapCollection.clear();
+        removeCustomAttributeStyles = sinon.stub();
 
         store = createStore({
             modules: {
@@ -32,11 +34,15 @@ describe("src/modules/fileImport/components/FileImport.vue", () => {
                                 featureExtents: () => ({
                                     "file1": [0, 1, 2, 3],
                                     "file3": [0, 1, 2, 3]
-                                })
+                                }),
+                                customStylingOption: () => false,
+                                enableZoomToExtend: () => false,
+                                useDifferentLayers: () => false
                             },
                             mutations: {
                                 setImportedFileNames: sinon.stub(),
-                                setFeatureExtents: sinon.stub()
+                                setFeatureExtents: sinon.stub(),
+                                removeCustomAttributeStyles
                             }
                         }
                     }
@@ -110,5 +116,20 @@ describe("src/modules/fileImport/components/FileImport.vue", () => {
         wrapper.vm.modifyImportedFileExtent(featureExtents, fileNames);
 
         expect(wrapper.vm.featureExtents).to.deep.equal({"file1": [0, 1, 2, 3], "file3": [0, 1, 2, 3]});
+    });
+    it("clears saved custom styles when a valid file is selected", () => {
+        const file = new File(["{}"], "data.geojson", {type: "application/geo+json"});
+
+        wrapper = shallowMount(FileImportComponent, {
+            global: {
+                plugins: [store]
+            }
+        });
+
+        wrapper.vm.checkFileAndSplitFileName(file);
+
+        expect(removeCustomAttributeStyles.calledOnce).to.be.true;
+        expect(removeCustomAttributeStyles.firstCall.args[1]).to.equal("data.geojson");
+        expect(wrapper.vm.uploadedFiles).to.include(file);
     });
 });
