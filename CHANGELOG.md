@@ -73,8 +73,12 @@
 
 ## 2026-11-16 v3.28.2
 
+## 2026-11-06 v3.28.2
+
 ### Fixed
 - Menu: Modules are not shown in menu unless their supported modes match the current map mode.
+
+---
 
 ## 2026-11-06 v3.28.1
 
