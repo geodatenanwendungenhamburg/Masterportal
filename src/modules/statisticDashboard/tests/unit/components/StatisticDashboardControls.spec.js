@@ -184,9 +184,16 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             expect(createWrapper().findComponent(ButtonGroup).exists()).to.be.true;
         });
 
-        it("should not find the button group for the table view", () => {
+        it("should find the button group for a statistic with specifics shown as table", () => {
             showSpecificsChart();
             store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+
+            expect(createWrapper().findComponent(ButtonGroup).exists()).to.be.true;
+        });
+
+        it("should not find the button group for the map view", () => {
+            showSpecificsChart();
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
 
             expect(createWrapper().findComponent(ButtonGroup).exists()).to.be.false;
         });
@@ -331,6 +338,38 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             wrapper.vm.setChosenStatisticName("name");
             store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
             expect(wrapper.vm.showStatisticnameInChart).to.be.false;
+        });
+        it("should set showStatisticInChartOrTable to be true for the chart view", () => {
+            const wrapper = createWrapper();
+
+            wrapper.vm.setChosenStatisticName("name");
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "chart");
+            setSelectedStatistics();
+            expect(wrapper.vm.showStatisticInChartOrTable).to.be.true;
+        });
+        it("should set showStatisticInChartOrTable to be true for the table view", () => {
+            const wrapper = createWrapper();
+
+            wrapper.vm.setChosenStatisticName("name");
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+            setSelectedStatistics();
+            expect(wrapper.vm.showStatisticInChartOrTable).to.be.true;
+        });
+        it("should set showStatisticInChartOrTable to be false for the map view", () => {
+            const wrapper = createWrapper();
+
+            wrapper.vm.setChosenStatisticName("name");
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
+            setSelectedStatistics();
+            expect(wrapper.vm.showStatisticInChartOrTable).to.be.false;
+        });
+        it("should set showStatisticInChartOrTable to be false for an empty statistic name", () => {
+            const wrapper = createWrapper();
+
+            wrapper.vm.setChosenStatisticName("");
+            store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+            setSelectedStatistics();
+            expect(wrapper.vm.showStatisticInChartOrTable).to.be.false;
         });
         it("should set showStatisticnameInChart to be true", () => {
             const wrapper = createWrapper();
@@ -539,9 +578,15 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
 
                 expect(createWrapper().vm.showSpecificOptions).to.be.false;
             });
-            it("should be false if the statistic is not shown as chart", () => {
+            it("should be true if the statistic is shown as table", () => {
                 showSpecificsChart();
                 store.commit("Modules/StatisticDashboard/setChartTableToggle", "table");
+
+                expect(createWrapper().vm.showSpecificOptions).to.be.true;
+            });
+            it("should be false if the statistic is shown in the map view", () => {
+                showSpecificsChart();
+                store.commit("Modules/StatisticDashboard/setChartTableToggle", "map");
 
                 expect(createWrapper().vm.showSpecificOptions).to.be.false;
             });

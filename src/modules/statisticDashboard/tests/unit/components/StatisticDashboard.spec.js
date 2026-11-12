@@ -708,6 +708,91 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(wrapper.vm.isSpecificsRegionGrid).to.be.false;
             });
         });
+        describe("activeTableData", () => {
+            const context = {
+                specificsTableData: [{headers: [], items: ["specifics"]}],
+                chosenTableData: [{headers: [], items: ["chosen"]}]
+            };
+
+            it("should return the specifics table data if the specifics table is shown", () => {
+                const result = StatisticDashboard.computed.activeTableData.call({...context, isSpecificsTable: true});
+
+                expect(result).to.deep.equal(context.specificsTableData);
+            });
+            it("should return the chosen table data if the specifics table is not shown", () => {
+                const result = StatisticDashboard.computed.activeTableData.call({...context, isSpecificsTable: false});
+
+                expect(result).to.deep.equal(context.chosenTableData);
+            });
+        });
+        describe("tableKeyPrefix", () => {
+            it("should contain the specific option and the value display for the specifics table", () => {
+                const result = StatisticDashboard.computed.tableKeyPrefix.call({
+                    isSpecificsTable: true,
+                    specificOption: "gender",
+                    valueDisplay: "relative"
+                });
+
+                expect(result).to.equal("specifics-gender-relative");
+            });
+            it("should return the static prefix for the regular table", () => {
+                const result = StatisticDashboard.computed.tableKeyPrefix.call({
+                    isSpecificsTable: false,
+                    specificOption: "gender",
+                    valueDisplay: "relative"
+                });
+
+                expect(result).to.equal("statistic");
+            });
+        });
+        describe("tableBindings", () => {
+            const context = {
+                chosenStatisticName: "Population",
+                tableData: [{}],
+                referenceSubTitle: "",
+                exportTableData: [["foo"]],
+                fixedColumn: "fixedColumn",
+                fixedRow: "fixedRow",
+                testFixedData: "fixedData",
+                selectMode: "column",
+                addTotalCount: true,
+                valueDisplay: "absolute",
+                getTotalProp: enabled => ({enabled})
+            };
+
+            it("should return the props of the specifics table without export and fixed data", () => {
+                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true});
+
+                expect(result).to.deep.equal({
+                    title: "Population",
+                    totalProp: {enabled: true},
+                    selectMode: false
+                });
+            });
+            it("should disable the total row of the specifics table for relative values", () => {
+                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true, valueDisplay: "relative"});
+
+                expect(result.totalProp).to.deep.equal({enabled: false});
+            });
+            it("should return the props of the regular table", () => {
+                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: false});
+
+                expect(result).to.deep.equal({
+                    title: "Population",
+                    exportData: [["foo"]],
+                    fixedColumnWithOrder: "fixedColumn",
+                    fixedRow: "fixedRow",
+                    fixedBottomData: "fixedData",
+                    totalProp: {enabled: true},
+                    selectMode: "column"
+                });
+            });
+            it("should return an empty title for the regular table if a reference subtitle is set", () => {
+                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: false, referenceSubTitle: "reference"});
+
+                expect(result.title).to.equal("");
+            });
+        });
     });
     describe("watchers", () => {
         it("should reset the specific option to total if chosenStatisticName is changed", async () => {
@@ -1727,6 +1812,99 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     result = wrapper.vm.getTableData(preparedData, "Bevölkerung weiblich");
 
                 expect(result).to.deep.equal(expectedValue);
+            });
+        });
+        describe("getSpecificsTableData", () => {
+            const preparedData = {
+                "Female": {
+                    Hamburg: {"2018": "12", "2019": "13"},
+                    Stormarn: {"2018": "22", "2019": "23"}
+                },
+                "Male": {
+                    Hamburg: {"2018": "10", "2019": "11"},
+                    Stormarn: {"2018": "20", "2019": undefined}
+                }
+            };
+
+            /**
+             * Gets the translated label of the area column.
+             * @returns {String} The label.
+             */
+            function area () {
+                return i18next.t("common:modules.statisticDashboard.label.area");
+            }
+            /**
+             * Gets the translated label of the year column.
+             * @returns {String} The label.
+             */
+            function year () {
+                return i18next.t("common:modules.statisticDashboard.label.year");
+            }
+
+            it("should return an empty array for invalid input", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.getSpecificsTableData(undefined, ["Female"])).to.deep.equal([]);
+                expect(wrapper.vm.getSpecificsTableData(preparedData, undefined)).to.deep.equal([]);
+            });
+            it("should return an empty array if none of the specifics has data", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.getSpecificsTableData(preparedData, ["Unknown"])).to.deep.equal([]);
+            });
+            it("should return rows per region and year with the specifics as columns", () => {
+                wrapper = createWrapper();
+                const data = {
+                    Female: {Hamburg: {"2018": "12"}, Stormarn: {"2018": "22"}},
+                    Male: {Hamburg: {"2018": "10"}, Stormarn: {"2018": "20"}}
+                };
+
+                expect(wrapper.vm.getSpecificsTableData(data, ["Female", "Male"])).to.deep.equal([{
+                    headers: [
+                        {name: area(), index: 0},
+                        {name: "Female", index: 1},
+                        {name: "Male", index: 2}
+                    ],
+                    items: [
+                        {[area()]: "Hamburg (2018)", Female: "12", Male: "10"},
+                        {[area()]: "Stormarn (2018)", Female: "22", Male: "20"}
+                    ]
+                }]);
+            });
+            it("should return rows per year for a single region and multiple years", () => {
+                wrapper = createWrapper();
+                const data = {
+                    Female: {Hamburg: {"2018": "12", "2019": "13"}},
+                    Male: {Hamburg: {"2018": "10", "2019": "11"}}
+                };
+
+                expect(wrapper.vm.getSpecificsTableData(data, ["Female", "Male"])).to.deep.equal([{
+                    headers: [
+                        {name: year(), index: 0},
+                        {name: "Female", index: 1},
+                        {name: "Male", index: 2}
+                    ],
+                    items: [
+                        {[year()]: "2018 (Hamburg)", Female: "12", Male: "10"},
+                        {[year()]: "2019 (Hamburg)", Female: "13", Male: "11"}
+                    ]
+                }]);
+            });
+            it("should return a row per combination for multiple regions and years and mark missing values", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.getSpecificsTableData(preparedData, ["Female", "Male"])[0].items).to.deep.equal([
+                    {[area()]: "Hamburg (2018)", Female: "12", Male: "10"},
+                    {[area()]: "Hamburg (2019)", Female: "13", Male: "11"},
+                    {[area()]: "Stormarn (2018)", Female: "22", Male: "20"},
+                    {[area()]: "Stormarn (2019)", Female: "23", Male: "-"}
+                ]);
+            });
+            it("should keep the order of the given specifics", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.getSpecificsTableData(preparedData, ["Male", "Female"])[0].headers.map(header => header.name))
+                    .to.deep.equal([area(), "Male", "Female"]);
             });
         });
         describe("handleChartData", () => {

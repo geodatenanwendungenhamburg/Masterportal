@@ -110,7 +110,9 @@ export default {
          * @returns {Boolean} true if there is more than the total option to choose from, false otherwise.
          */
         showSpecificOptions () {
-            return this.isStatisticBrokenDown && this.showStatisticnameInChart && this.specificOptions.length > 1;
+            return this.isStatisticBrokenDown
+                && this.showStatisticInChartOrTable
+                && this.specificOptions.length > 1;
         },
 
         localManualValueRange: {
@@ -168,11 +170,25 @@ export default {
         },
 
         /**
+         * Checks if a single chosen statistic is shown in the chart or the table view.
+         * @returns {Boolean} true if the statistic is shown in the chart or table view, false otherwise.
+         */
+        showStatisticInChartOrTable () {
+            return this.isStatisticsSelected
+                && typeof this.chosenStatisticName === "string"
+                && this.chosenStatisticName !== ""
+                && ["chart", "table"].includes(this.chartTableToggle);
+        },
+
+        /**
          * Checks if the chart of a single chosen statistic is shown.
          * @returns {Boolean} true if the statistic name is shown in the chart view, false otherwise.
          */
         showStatisticnameInChart () {
-            return this.isStatisticsSelected && typeof this.chosenStatisticName === "string" && this.chosenStatisticName !== "" && this.chartTableToggle === "chart";
+            return this.isStatisticsSelected
+                && typeof this.chosenStatisticName === "string"
+                && this.chosenStatisticName !== ""
+                && this.chartTableToggle === "chart";
         },
 
         /**

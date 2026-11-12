@@ -268,6 +268,64 @@ export default {
         },
 
         /**
+         * Gets the table data of the specific statistics for the chosen specific option.
+         * @returns {Object[]} The table data, empty for the total option or if there are no specific statistics.
+         */
+        specificsTableData () {
+            if (this.specificOption === "total") {
+                return [];
+            }
+            return this.getSpecificsTableData(this.statisticsData, this.specificsChartNames);
+        },
+
+        /**
+         * Checks if the table of the specific statistics is shown instead of the regular table.
+         * @returns {Boolean} true if the specifics table is shown.
+         */
+        isSpecificsTable () {
+            return this.specificsTableData.length > 0;
+        },
+
+        /**
+         * Gets the table data to display, either the specifics table data or the chosen table data.
+         * @returns {Object[]} The table data.
+         */
+        activeTableData () {
+            return this.isSpecificsTable ? this.specificsTableData : this.chosenTableData;
+        },
+
+        /**
+         * Gets the key prefix of the table, forcing a rerender when the specific option or the value display changes.
+         * @returns {String} The key prefix.
+         */
+        tableKeyPrefix () {
+            return this.isSpecificsTable ? `specifics-${this.specificOption}-${this.valueDisplay}` : "statistic";
+        },
+
+        /**
+         * Gets the table props which differ between the specifics table and the regular table.
+         * @returns {Object} The props for the table component.
+         */
+        tableBindings () {
+            if (this.isSpecificsTable) {
+                return {
+                    title: this.chosenStatisticName,
+                    totalProp: this.getTotalProp(this.addTotalCount && this.valueDisplay !== "relative"),
+                    selectMode: false
+                };
+            }
+            return {
+                title: this.tableData.length <= 1 && this.referenceSubTitle === "" ? this.chosenStatisticName : "",
+                exportData: this.exportTableData,
+                fixedColumnWithOrder: this.fixedColumn,
+                fixedRow: this.fixedRow,
+                fixedBottomData: this.testFixedData,
+                totalProp: this.getTotalProp(this.addTotalCount),
+                selectMode: this.selectMode
+            };
+        },
+
+        /**
          * Checks if the chart is rendered as line chart, which is the case for at least two selected dates.
          * @returns {Boolean} true for a line chart, false for a bar chart.
          */
@@ -1805,6 +1863,46 @@ export default {
         },
 
         /**
+         * Gets the table data for the specific statistics of the chosen statistic.
+         * Each row is a combination of region and year, each column is a specific statistic.
+         * For a single region and multiple years the rows are labeled "year (region)", otherwise "region (year)".
+         * @param {Object} statisticsData The prepared statistics data.
+         * @param {String[]} specificsNames The names of the specific statistics shown as columns.
+         * @returns {Object[]} The table data with headers and items, or an empty array.
+         */
+        getSpecificsTableData (statisticsData, specificsNames) {
+            if (!isObject(statisticsData) || !Array.isArray(specificsNames)) {
+                return [];
+            }
+            const names = specificsNames.filter(name => isObject(statisticsData[name]));
+
+            if (!names.length) {
+                return [];
+            }
+            const regions = Object.keys(statisticsData[names[0]]),
+                  years = Object.keys(statisticsData[names[0]][regions[0]] ?? {}),
+                  yearsFirst = regions.length === 1 && years.length > 1,
+                  firstColumn = yearsFirst ? i18next.t("common:modules.statisticDashboard.label.year") : i18next.t("common:modules.statisticDashboard.label.area"),
+                  headers = [firstColumn, ...names].map((name, index) => ({name, index})),
+                  items = [];
+
+            regions.forEach(region => {
+                years.forEach(year => {
+                    const item = {[firstColumn]: yearsFirst ? `${year} (${region})` : `${region} (${year})`};
+
+                    names.forEach(name => {
+                        const value = statisticsData[name][region]?.[year];
+
+                        item[name] = isNumber(value) ? value : "-";
+                    });
+                    items.push(item);
+                });
+            });
+
+            return [{headers, items}];
+        },
+
+        /**
          * Prepares the statistical data from the features.
          * @param {ol/Feature[]} features - The features.
          * @param {String[]} statistics - The key to the statistic whose value is being looked for.
@@ -2459,7 +2557,7 @@ export default {
             />
             <div v-show="showTable">
                 <div
-                    v-if="tableData.length === 1 && referenceSubTitle !== ''"
+                    v-if="!isSpecificsTable && tableData.length === 1 && referenceSubTitle !== ''"
                     class="statistic-name col col-auto mb-3 text-center"
                 >
                     <span>{{ chosenStatisticName }}</span>
@@ -2470,18 +2568,12 @@ export default {
                     </span>
                 </div>
                 <TableComponent
-                    v-for="(data, index) in chosenTableData"
-                    :key="index"
-                    :title="tableData.length <= 1 && referenceSubTitle === '' ? chosenStatisticName : ''"
-                    :export-data="exportTableData"
+                    v-for="(data, index) in activeTableData"
+                    :key="`${tableKeyPrefix}-${index}`"
+                    v-bind="tableBindings"
                     :export-file-name="downloadFilename"
                     :downloadable="true"
                     :data="data"
-                    :fixed-column-with-order="fixedColumn"
-                    :fixed-row="fixedRow"
-                    :fixed-bottom-data="testFixedData"
-                    :total-prop="getTotalProp(addTotalCount, chosenStatisticName)"
-                    :select-mode="selectMode"
                     :show-header="showHeader"
                     :dynamic-column-table="true"
                     :font-size="'small'"
