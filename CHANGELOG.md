@@ -67,6 +67,7 @@
 - Added allowScripts configuration to explicitly control dependency install scripts and resolve npm warnings when using Node.js 24.
 - Dropped support for Node.js 22. The minimum required Node.js version is now **24.22.1**.
 - Dropped support for npm 10. The minimum required npm version is now **11.19.1**.
+- app-store: extended service.json call with optional "layerIds"-queryParameter.
 
 ### Deprecated
 

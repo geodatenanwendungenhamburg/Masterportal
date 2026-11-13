@@ -1,14 +1,19 @@
 import axios from "axios";
+import globalUrlParams from "@core/urlParams/js/globalUrlParams.js";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
 import styleList from "@masterportal/masterportalapi/src/vectorStyle/styleList.js";
-import removeHtmlTags from "@shared/js/utils/removeHtmlTags.js";
-
-import getActionsLayerConfig from "./actionsLayerConfig.js";
-import {fetchFirstModuleConfig} from "@shared/js/utils/fetchFirstModuleConfig.js";
-import {portalConfigKey, treeTopicConfigKey, mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
-import {updateProxyUrl} from "./js/getProxyUrl.js";
 import {upperFirst} from "@shared/js/utils/changeCase.js";
-import globalUrlParams from "@core/urlParams/js/globalUrlParams.js";
+import {
+    mainMenu,
+    portalConfigKey,
+    secondaryMenu,
+    treeTopicConfigKey
+} from "@shared/js/utils/constants.js";
+import {fetchFirstModuleConfig} from "@shared/js/utils/fetchFirstModuleConfig.js";
+import {getLayerIdsFromUrlParams} from "@shared/js/utils/getLayerIdsFromUrlParams.js";
+import removeHtmlTags from "@shared/js/utils/removeHtmlTags.js";
+import getActionsLayerConfig from "./actionsLayerConfig.js";
+import {updateProxyUrl} from "./js/getProxyUrl.js";
 
 /**
  * The root actions.
@@ -120,14 +125,20 @@ export default {
      * @param {Object} context.state the state
      * @param {Object} context.commit the commit
      * @param {Object} context.dispatch the dispatch
+     * @param {Object} context.getters the getters
      * @returns {void}
      */
-    loadServicesJson ({state, commit, dispatch}) {
-        rawLayerList.initializeLayerList(state.configJs?.layerConf, (_, error) => {
+    loadServicesJson ({state, commit, dispatch, getters}) {
+        const layerConf = state.configJs?.layerConf,
+            hasDynamicServicesJson = state.configJs?.hasDynamicServicesJson,
+            layerIds = hasDynamicServicesJson ? getLayerIdsFromUrlParams(getters).join() : "",
+            targetPath = `${layerConf}${layerIds ? `?layerIds=[${layerIds}]` : ""}`;
+
+        rawLayerList.initializeLayerList(targetPath, (_, error) => {
             if (error) {
                 dispatch("Alerting/addSingleAlert", {
                     category: "error",
-                    content: i18next.t("common:app-store.loadServicesJsonFailed", {layerConf: state.configJs?.layerConf})
+                    content: i18next.t("common:app-store.loadServicesJsonFailed", {layerConf})
                 }, {root: true});
             }
             else {
