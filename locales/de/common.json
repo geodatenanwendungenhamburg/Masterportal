@@ -1473,14 +1473,15 @@
       "regionBySpecific": "Gebiet/{{specific}}",
       "totalHint": "Achtung: Die Summenfunktion unterscheidet nicht zwischen absoluten Zahlen, Prozenten, Mittelwerten oder relativen Größen (z.B. Einwohner pro Quadratmeter). Die Summen sind daher nicht immer interpretierbar. Bitte im Kontext der ausgewählten Statistik beachten. Fehlende Werte werden bei der Berechnung nicht berücksichtigt.",
       "filterHint": "Alle Felder müssen vollständig ausgefüllt sein, um die Filterergebnisse anzuzeigen.",
-      "backToOverview": "Diagrammübersicht",
       "backToAllRegions": "Diagrammübersicht aller Gebiete",
+      "backToOverview": "alle Statistiken anzeigen",
       "downloadDiagram": "Diagramm herunterladen",
       "minimum": "minimum",
       "maximum": "maximum",
       "backToStatisticDashboard": "Zurück zur Übersicht",
       "carouselStatistics": "Statistik {{index}} von {{total}}",
-      "carouselSpecifics": "Merkmal: "
+      "carouselSpecifics": "Merkmal: ",
+      "allStatistics": "alle Statistiken"
     },
     "shadow": {
       "name": "Schatten",

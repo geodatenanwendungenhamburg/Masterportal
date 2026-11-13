@@ -1469,15 +1469,16 @@
       },
       "regionBySpecific": "Region/{{specific}}",
       "totalHint": "Attention: The sum function does not distinguish between absolute numbers, percentages, mean values or relative values (e.g. inhabitants per square meter). The totals are therefore not always interpretable. Please note in the context of the selected statistics. Missing values are not included in the calculation.",
-      "backToOverview": "Overview of Diagrams",
-      "backToAllRegions": "Diagram Overview of All Regions",
+      "backToOverview": "Show all statistics",
       "downloadDiagram": "Download Diagram",
       "minimum": "minimum",
       "maximum": "maximum",
       "filterHint": "All fields must be completed in order to display the filter results.",
+      "backToAllRegions": "Diagram Overview of All Regions",
       "backToStatisticDashboard": "Back to Overview",
       "carouselStatistics": "Statistic {{index}} of {{total}}",
-      "carouselSpecifics": "Specifics: "
+      "carouselSpecifics": "Specifics: ",
+      "allStatistics": "All statistics"
     },
     "shadow": {
       "name": "Shadows",

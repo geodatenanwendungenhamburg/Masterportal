@@ -12,7 +12,7 @@ export default {
         titles: {
             type: Array,
             required: false,
-            default: undefined
+            default: () => []
         },
         chartsCount: {
             type: Number,
@@ -28,6 +28,23 @@ export default {
     emits: ["showChartsInGrid", "selectRegionChart"],
     computed: {
         ...mapWritableState(useStatisticDashboardStore, ["chosenStatisticName"])
+    },
+    watch: {
+        /**
+         * Watches for changes of chosenStatisticName to set the right chart.
+         * @param {String} val - The chosen statisticName.
+         * @returns {void}
+         */
+        chosenStatisticName: {
+            handler (val) {
+                const index = this.titles.findIndex(title => title === val);
+
+                if (index !== -1) {
+                    this.selectChart(index);
+                }
+            },
+            immediate: true
+        }
     },
     methods: {
         /**

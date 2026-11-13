@@ -63,34 +63,35 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         sinon.restore();
     });
 
+    /**
+     * Mounts the component with the test store.
+     * @param {Object} [props] The props of the component.
+     * @returns {Object} The wrapper.
+     */
+    function createWrapper (props = {}) {
+        return shallowMount(StatisticDashboardCarousel, {
+            props,
+            global: {
+                plugins: [pinia]
+            }
+        });
+    }
 
     describe("Component DOM", () => {
         it("should exist", () => {
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [pinia]
-                }
-            });
+            const wrapper = createWrapper({showAll: true});
 
             expect(wrapper.exists()).to.be.true;
         });
 
         it("should find IconButton components", () => {
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [pinia]
-                }
-            });
+            const wrapper = createWrapper({showAll: true});
 
             expect(wrapper.findComponent({name: "IconButton"}).exists()).to.be.true;
         });
 
         it("should find a static-name container", () => {
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [pinia]
-                }
-            });
+            const wrapper = createWrapper({showAll: true});
 
             wrapper.vm.chosenStatisticName = "name";
 
@@ -98,11 +99,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         });
 
         it("should open the metadata by clicking the info IconButton", () => {
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                    global: {
-                        plugins: [pinia]
-                    }
-                }),
+            const wrapper = createWrapper({showAll: true}),
                 infoButton = wrapper.findAllComponents({name: "IconButton"}).find(button => button.props("icon") === "bi bi-info-circle");
 
             sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: [{show_doc_url: "https://meta.de/?id=", md_id: "123"}]});
@@ -113,19 +110,17 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         });
 
         it("should find a statistic-list element", () => {
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [pinia]
-                }
-            });
+            const wrapper = createWrapper({showAll: true});
 
             expect(wrapper.find("#statistic-list").exists()).to.be.true;
+            expect(wrapper.find("#statistic-list").findAll("option")).to.have.lengthOf(3);
         });
 
         it("should not find a statistic-list element", async () => {
             statisticDashboardStore.selectedStatisticsKeys = ["arbeitnehmer_inland_tausend"];
 
             const wrapper = shallowMount(StatisticDashboardCarousel, {
+                props: {showAll: true},
                 global: {
                     plugins: [pinia]
                 }
@@ -135,21 +130,13 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         });
 
         it("should not find a subtitle element", () => {
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [pinia]
-                }
-            });
+            const wrapper = createWrapper({showAll: true});
 
             expect(wrapper.find(".subtitle").exists()).to.be.false;
         });
 
         it("should find a subtitle element", async () => {
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [pinia]
-                }
-            });
+            const wrapper = createWrapper({showAll: true});
 
             await wrapper.setData({indexSelectedStatistics: 1});
 
@@ -159,31 +146,19 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
 
     describe("Computed Properties", () => {
         it("should set referenceSubTitle to true", () => {
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [pinia]
-                }
-            });
+            const wrapper = createWrapper({showAll: true});
 
             expect(wrapper.vm.referenceSubTitle).to.be.true;
         });
 
         it("should set totalStatistics to 2", () => {
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [pinia]
-                }
-            });
+            const wrapper = createWrapper({showAll: true});
 
             expect(wrapper.vm.totalStatistics).to.equal(2);
         });
 
         it("should return the active specifics tags of the current statistic", async () => {
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [pinia]
-                }
-            });
+            const wrapper = createWrapper({showAll: true});
 
             await wrapper.setData({indexSelectedStatistics: 1});
 
@@ -192,11 +167,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
 
         it("should return an empty array if the current statistic has specifics but no active tag", async () => {
             statisticDashboardStore.selectedSpecificsTags = {"arbeitnehmer_inland_tausend": ["key1"]};
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [pinia]
-                }
-            });
+            const wrapper = createWrapper({showAll: true});
 
             await wrapper.setData({indexSelectedStatistics: 1});
 
@@ -207,11 +178,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         it("should return the metadata link if show_doc_url and md_id are set", () => {
             sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: [{show_doc_url: "https://meta.de/?id=", md_id: "123"}]});
 
-            const wrapper = shallowMount(StatisticDashboardCarousel, {
-                global: {
-                    plugins: [pinia]
-                }
-            });
+            const wrapper = createWrapper({showAll: true});
 
             expect(wrapper.vm.metadataLink).to.equal("https://meta.de/?id=123");
         });
@@ -227,11 +194,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             it(`should return an empty metadata link for dataset ${JSON.stringify(dataset)}`, () => {
                 sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: [dataset]});
 
-                const wrapper = shallowMount(StatisticDashboardCarousel, {
-                    global: {
-                        plugins: [pinia]
-                    }
-                });
+                const wrapper = createWrapper({showAll: true});
 
                 expect(wrapper.vm.metadataLink).to.equal("");
             });
@@ -241,11 +204,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
     describe("Methods", () => {
         describe("prevStatistic", () => {
             it("should set the chosenStatisticName to the previous name", async () => {
-                const wrapper = shallowMount(StatisticDashboardCarousel, {
-                        global: {
-                            plugins: [pinia]
-                        }
-                    }),
+                const wrapper = createWrapper({showAll: true}),
                     statistics = {
                         "arbeitnehmer_inland_tausend": {
                             "key": "arbeitnehmer_inland_tausend",
@@ -269,11 +228,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
         });
         describe("nextStatistic", () => {
             it("should set the chosenStatisticName to the next name", async () => {
-                const wrapper = shallowMount(StatisticDashboardCarousel, {
-                        global: {
-                            plugins: [pinia]
-                        }
-                    }),
+                const wrapper = createWrapper({showAll: true}),
                     statistics = {
                         "arbeitnehmer_inland_tausend": {
                             "key": "arbeitnehmer_inland_tausend",
@@ -300,11 +255,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             it("should return the layer containing the chosen statistic", () => {
                 const layer1 = {id: "layer1", gfiAttributes: {foo: "Foo"}},
                     layer2 = {id: "layer2", gfiAttributes: {arbeitslose_jahresdurchschnitt: "Arbeitslose"}},
-                    wrapper = shallowMount(StatisticDashboardCarousel, {
-                        global: {
-                            plugins: [pinia]
-                        }
-                    });
+                    wrapper = createWrapper({showAll: true});
 
                 sinon.stub(rawLayerList, "getLayerWhere").callsFake(({id}) => ({layer1, layer2})[id]);
                 wrapper.vm.chosenStatisticName = "Arbeitslose";
@@ -314,11 +265,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
 
             it("should return the first layer if no layer contains the chosen statistic", () => {
                 const layer1 = {id: "layer1"},
-                    wrapper = shallowMount(StatisticDashboardCarousel, {
-                        global: {
-                            plugins: [pinia]
-                        }
-                    });
+                    wrapper = createWrapper({showAll: true});
 
                 sinon.stub(rawLayerList, "getLayerWhere").callsFake(({id}) => id === "layer1" ? layer1 : undefined);
                 wrapper.vm.chosenStatisticName = "Arbeitslose";
@@ -327,11 +274,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             });
 
             it("should return undefined if no layer was found", () => {
-                const wrapper = shallowMount(StatisticDashboardCarousel, {
-                    global: {
-                        plugins: [pinia]
-                    }
-                });
+                const wrapper = createWrapper({showAll: true});
 
                 sinon.stub(rawLayerList, "getLayerWhere").returns(undefined);
 
@@ -341,11 +284,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
 
         describe("openMetadata", () => {
             it("should open the metadata link of the chosen statistic", () => {
-                const wrapper = shallowMount(StatisticDashboardCarousel, {
-                    global: {
-                        plugins: [pinia]
-                    }
-                });
+                const wrapper = createWrapper({showAll: true});
 
                 sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: [{show_doc_url: "https://meta.de/?id=", md_id: "123"}]});
                 wrapper.vm.chosenStatisticName = "Arbeitslose";
@@ -355,11 +294,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardCarousel.
             });
 
             it("should not open anything if no metadata was found", () => {
-                const wrapper = shallowMount(StatisticDashboardCarousel, {
-                    global: {
-                        plugins: [pinia]
-                    }
-                });
+                const wrapper = createWrapper({showAll: true});
 
                 sinon.stub(rawLayerList, "getLayerWhere").returns({datasets: []});
                 wrapper.vm.openMetadata();

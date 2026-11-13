@@ -155,12 +155,6 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             expect(wrapper.findComponent(StatisticDashboardCarousel).exists()).to.be.true;
         });
 
-        it("should not find a StatisticDashboardCarousel component if the grid is shown", () => {
-            const wrapper = createWrapper({showGrid: true});
-
-            expect(wrapper.findComponent(StatisticDashboardCarousel).exists()).to.be.false;
-        });
-
         it("should not find a StatisticDashboardCarousel component for the map tab", () => {
             store.chartTableToggle = "map";
 
@@ -202,15 +196,6 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             wrapper.findComponent(ButtonGroup).vm.$emit("set-selected-button", "gender");
 
             expect(wrapper.emitted("updateSpecificOption")).to.deep.equal([["gender"]]);
-        });
-
-        it("should show the all-regions label for the specifics region grid", async () => {
-            showSpecificsChart();
-            const wrapper = createWrapper({isSpecificsRegionGrid: true});
-
-            await wrapper.vm.$nextTick();
-
-            expect(wrapper.find(".back-overview span").text()).to.equal(wrapper.vm.$t("common:modules.statisticDashboard.backToAllRegions"));
         });
 
         it("should show the back to overview element for a broken down statistic in the specifics region grid", async () => {

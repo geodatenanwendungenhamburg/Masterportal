@@ -271,7 +271,12 @@ export default {
                 @click="$emit('showChartTable', tab.view)"
             />
         </ul>
-        <StatisticDashboardCarousel v-if="!showGrid && chartTableToggle !== 'map'" />
+        <StatisticDashboardCarousel
+            v-if="chartTableToggle !== 'map'"
+            :select-all="showGrid && chosenStatisticName === 'all'"
+            :show-all="chartTableToggle === 'chart'"
+            @backToOverview="$emit('showChartsInGrid', true)"
+        />
         <div
             v-if="showSpecificOptions"
             class="row justify-content-center mb-4"

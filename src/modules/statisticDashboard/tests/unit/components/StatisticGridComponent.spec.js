@@ -75,7 +75,7 @@ describe("src/modules/statiscticDashboard/components/StatisticGridComponent.vue"
                 await wrapper.findAll(".flex-item")[1].trigger(event);
 
                 expect(useStatisticDashboardStore().chosenStatisticName).to.equal("Employment");
-                expect(wrapper.emitted("showChartsInGrid")).to.deep.equal([[false]]);
+                expect(wrapper.emitted("showChartsInGrid")).to.deep.equal([[false], [false]]);
                 expect(wrapper.emitted("selectRegionChart")).to.be.undefined;
             });
 

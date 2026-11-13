@@ -11,6 +11,18 @@ export default {
     components: {
         IconButton
     },
+    props: {
+        selectAll: {
+            type: Boolean,
+            required: false,
+            default: false
+        },
+        showAll: {
+            type: Boolean,
+            required: true
+        }
+    },
+    emits: ["backToOverview"],
     data () {
         return {
             indexSelectedStatistics: 0
@@ -126,6 +138,12 @@ export default {
                 return;
             }
 
+            if (this.showAll && index === 0) {
+                this.chosenStatisticName = "all";
+                this.$emit("backToOverview");
+                return;
+            }
+
             this.indexSelectedStatistics = index - 1 >= 0 ? index - 1 : Object.keys(selectedStatistics).length + index - 1;
             this.chosenStatisticName = selectedStatistics[Object.keys(selectedStatistics)[this.indexSelectedStatistics]]?.name;
         },
@@ -140,6 +158,12 @@ export default {
                 return;
             }
 
+            if (this.showAll && index === Object.keys(selectedStatistics).length - 1) {
+                this.chosenStatisticName = "all";
+                this.$emit("backToOverview");
+                return;
+            }
+
             this.indexSelectedStatistics = index + 1 < Object.keys(selectedStatistics).length ? index + 1 : 0;
             this.chosenStatisticName = selectedStatistics[Object.keys(selectedStatistics)[this.indexSelectedStatistics]]?.name;
         },
@@ -151,6 +175,10 @@ export default {
         setChosenStatisticFromSelect (evt) {
             if (evt?.target?.value) {
                 this.chosenStatisticName = evt.target.value;
+                if (evt.target.value === "all") {
+                    this.$emit("backToOverview");
+                    return;
+                }
                 this.indexSelectedStatistics = evt.target.selectedIndex;
             }
         }
@@ -169,9 +197,11 @@ export default {
                 :interaction="() => prevStatistic(indexSelectedStatistics, selectedStatistics)"
             />
             <div class="col col-auto">
-                <span>
-                    {{ $t('common:modules.statisticDashboard.carouselStatistics', { index: indexSelectedStatistics + 1, total: totalStatistics }) }}
-                </span>
+                <div style="min-height: 21px">
+                    <span v-if="!selectAll">
+                        {{ $t('common:modules.statisticDashboard.carouselStatistics', { index: indexSelectedStatistics + 1, total: totalStatistics }) }}
+                    </span>
+                </div>
                 <span
                     class="d-flex align-items-center justify-content-center name"
                 >
@@ -189,6 +219,13 @@ export default {
                         class="form-select"
                         @change="setChosenStatisticFromSelect($event)"
                     >
+                        <option
+                            v-if="showAll"
+                            value="all"
+                            :selected="selectAll"
+                        >
+                            {{ $t('common:modules.statisticDashboard.allStatistics') }}
+                        </option>
                         <option
                             v-for="index in totalStatistics"
                             :key="index - 1"

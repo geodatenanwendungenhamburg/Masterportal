@@ -2182,6 +2182,10 @@ export default {
          */
         toggleChartTable (view) {
             this.chartTableToggle = view;
+            if (this.chosenStatisticName === "all" && view === "table") {
+                this.chosenStatisticName = "";
+            }
+            this.chartTableToggle = view;
         },
 
         /**
@@ -2399,6 +2403,8 @@ export default {
                 this.showGrid = false;
                 return;
             }
+
+            this.chosenStatisticName = "all";
 
             if (this.selectedSpecificRegion) {
                 this.currentChart[this.selectedSpecificRegion]?.chart?.destroy();
