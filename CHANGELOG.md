@@ -17,6 +17,7 @@
     - The info icon in the statistic carousel opens the metadata of the chosen statistic's layer.
     - The charts now allow for manually scaling the value axis.
     - The colors of the bars in difference mode are configured with the new parameter `colorScheme.differenceCharts`. Portals using the difference mode have to set this parameter.
+- KI-Improvements: Added `.copilotignore` and `.vscode/copilot-excludes.jsonc` for improved AI ignore handling.
     - If multiple years and areas are selected, the table shows statistics based on configured attributes (e.g. gender) grouped by area with one row per attribute value and a total per attribute value.
 - TableComponent: Added the optional property `groupBy` to group the rows by an item property. Each group gets a header row, the first column is used as row header, sorting is done by group and the total is calculated per value of the first column.
 
@@ -29,6 +30,7 @@
     - The time periods of the year dropdown (e.g. "Last 5 years", "All years") are now entries above the list: selecting one checks all of its years, and selecting these years manually checks it as well.
     - If attributes (e.g. gender, age) are selected for a statistic, the chart of the first attribute is shown instead of the total chart.
 - Refactoring: Replaced hardcoded `mainMenu` and `secondaryMenu` values with shared constants in menu-related files.
+- Gitignore: Cleaned up outdated entries in `.gitignore`.
 - The following packages have been updated:
     - dependencies:
         - i18next: "^26.1.0" to "^27.1.0"

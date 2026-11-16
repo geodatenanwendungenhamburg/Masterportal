@@ -82,6 +82,22 @@ The Bitbucket issue tracker is being removed on August 20, 2026. All issues have
 * [Issue tracker](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/work_items)
 * [Community board (User forum)](https://discourse.opencode.de/tag/masterportal)
 * [Former Community board (User forum is closed - read only!)](https://trello.com/c/qajdXkMa/110-willkommen)
+### Setup
+
+After cloning the repository, run the following command to prevent accidental commits to the `.copilotignore` file:
+
+```bash
+git update-index --assume-unchanged .copilotignore
+```
+
+This allows you to locally customize the AI context configuration without affecting the shared repository. The `.copilotignore` file is intended to be customized by each developer based on their needs.
+
+If you need to undo this (for example, if you want to commit changes to `.copilotignore`), run:
+
+```bash
+git update-index --no-assume-unchanged .copilotignore
+```
+
 ### Contributing
 * Contributors to the Masterportal are expected to act respectfully toward others in accordance with the [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) for open source projects.
 * Follow our [Developer documentation](./docs/Dev/About.md)

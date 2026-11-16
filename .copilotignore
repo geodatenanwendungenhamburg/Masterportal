@@ -1,0 +1,73 @@
+# GitHub Copilot Ignore File
+# Patterns listed here are excluded from Copilot's context analysis
+#
+# NOTE: Everything except portalconfigs/ has been removed.
+# Each developer is free to uncomment the patterns they need,
+# so that AI won't automatically use everything in the future.
+#
+# SETUP: After cloning, run:
+#   git update-index --assume-unchanged .copilotignore
+#
+# UNDO: To revert and track .copilotignore changes again:
+#   git update-index --no-assume-unchanged .copilotignore
+#
+# This prevents your local changes from being pushed while keeping the file tracked.
+# No branch-switching issues, and changes persist locally.
+
+## Excluded content in Github for Organizations
+
+# Portal instance & config (not core code)
+portalconfigs/
+
+# Build outputs & generated files
+#dist/
+#jsdoc/
+#site/
+
+# Git directory
+#.git/
+#.github/
+
+# Ignore Python virtual environment
+#.venv/*
+
+## Excluded only in Project itself
+
+# Dependencies
+#node_modules/
+#addons/node_modules/
+#addons/**/node_modules/
+
+# Sensitive environment & configuration files
+#.env
+#.history/
+#devtools/proxyconf.json
+#devtools/proxyconf_example.json
+#devtools/securedServices.js
+#devtools/certificate/
+#devtools/security/
+#devtools/tests/
+#devtools/tasks/
+
+# IDE & editor caches (duplicates of source)
+#.idea/
+#*.swp
+#.swo
+#*~
+#.DS_Store
+#Thumbs.db
+#*.sass-cache
+#.vscode/
+
+# Test coverage reports
+#coverage/
+
+# vitest.config html-reporter
+#html
+
+# Generated/minified files
+#**/*.min.js
+
+# CI/CD configuration
+#.gitlab/
+#.husky/

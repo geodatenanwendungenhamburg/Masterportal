@@ -518,7 +518,6 @@ export default [
             "**/dist/",
             "**/portalconfigs/",
             "jsdoc/**",
-            "**/docHtml/",
             "**/.git/",
             "**/html/",
             "portal/*",
