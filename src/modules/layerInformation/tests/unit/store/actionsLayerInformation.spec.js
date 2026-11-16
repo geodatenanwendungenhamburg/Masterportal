@@ -409,6 +409,21 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
             expect(axios.get.calledWith(metaInfoUndefined.cswUrl)).to.be.true;
             expect(getCustomMetaData.calledOnce).to.be.true;
         });
+
+        it("clears custom text when loading metadata without custom fields", async () => {
+            const metaInfo = {
+                metaId: "metadata-id",
+                cswUrl: "https://metaver.de/csw"
+            };
+
+            layerInformationStore.customText = {title: "Previous custom value"};
+            sinon.stub(getCswRecordById, "getRecordById").resolves(undefined);
+
+            await actions.getAbstractInfo.call(layerInformationStore, metaInfo);
+
+            expect(layerInformationStore.customText).to.equal(null);
+            expect(getCswRecordById.getRecordById.calledWith(metaInfo.cswUrl, metaInfo.metaId)).to.be.true;
+        });
     });
     describe("additionalSingleLayerInfo", () => {
         it("should initialize the other abstract layer infos", async () => {

@@ -163,6 +163,7 @@ export default {
         let metadata;
 
         this.downloadLinks = null;
+        this.customText = null;
 
         if (metaInfo.cswUrl && typeof metaInfo.metaId !== "undefined" && metaInfo.metaId !== null) {
             try {
@@ -176,8 +177,6 @@ export default {
         else if (Config.cswId !== null && typeof Config.cswId !== "undefined") {
             const service = store.getters.restServiceById(Config.cswId);
             let metaURL = "";
-
-            this.customText = null;
 
             if (service === undefined) {
                 console.warn("Rest Service with the ID " + Config.cswId + " is not configured in rest-services.json!");
