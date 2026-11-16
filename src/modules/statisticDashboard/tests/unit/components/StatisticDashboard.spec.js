@@ -3018,6 +3018,36 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(update.calledOnce).to.be.true;
             });
+            it("should update all region charts in the specifics grid", () => {
+                wrapper = createWrapper({isSpecificsRegionGrid: () => true});
+                const regionUpdate = sinon.spy(),
+                    otherUpdate = sinon.spy();
+
+                wrapper.vm.showGrid = true;
+                wrapper.vm.currentChart = {
+                    "specifics-region-Hamburg": {chart: {update: regionUpdate}},
+                    "specifics-region-Bremen": {chart: {update: regionUpdate}},
+                    topic: {chart: {update: otherUpdate}}
+                };
+
+                wrapper.vm.updateValueRangeChart();
+
+                expect(regionUpdate.calledTwice).to.be.true;
+                expect(otherUpdate.notCalled).to.be.true;
+            });
+            it("should not update the region charts outside of the specifics grid", () => {
+                wrapper = createWrapper({isSpecificsRegionGrid: () => false});
+                const regionUpdate = sinon.spy();
+
+                wrapper.vm.showGrid = true;
+                wrapper.vm.currentChart = {
+                    "specifics-region-Hamburg": {chart: {update: regionUpdate}}
+                };
+
+                wrapper.vm.updateValueRangeChart();
+
+                expect(regionUpdate.notCalled).to.be.true;
+            });
         });
         describe("formatFilterExpression", () => {
             it("should return the input if first param is undefined", () => {

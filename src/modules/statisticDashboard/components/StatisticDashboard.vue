@@ -1881,9 +1881,9 @@ export default {
                     this.currentChart[chartKey]?.chart?.destroy();
                     chartContainer.replaceChildren(canvas);
 
-                    this.currentChart[chartKey] = {
-                        chart: ChartProcessor.createLineChart(region, regionData, canvas, this.colorScheme.lineCharts, true, [], {}, yAxisBounds, true)
-                    };
+                    this.currentChart[chartKey] = markRaw({
+                        chart: ChartProcessor.createLineChart(region, regionData, canvas, this.colorScheme.lineCharts, true, [this.createValueRangePlugin()], {}, yAxisBounds, true)
+                    });
                 });
             });
         },
@@ -2663,10 +2663,17 @@ export default {
         },
 
         /**
-         * Updates the chart using the value range plugin to apply the current value range.
+         * Updates the charts using the value range plugin to apply the current value range.
+         * In the specifics grid all region charts are updated, otherwise only the displayed main chart.
          * @returns {void}
          */
         updateValueRangeChart () {
+            if (this.showGrid && this.isSpecificsRegionGrid) {
+                Object.entries(this.currentChart)
+                    .filter(([key]) => key.startsWith("specifics-region-"))
+                    .forEach(([, entry]) => entry.chart?.update());
+                return;
+            }
             const canvas = this.$refs.chartContainer?.firstElementChild,
                   chart = canvas && Object.values(this.currentChart).find(entry => entry.chart?.canvas === canvas
                       && entry.chart?.config.plugins?.some(plugin => plugin.id === "statistic-dashboard-value-range"))?.chart;
@@ -2695,7 +2702,12 @@ export default {
          */
         updateSpecificOption (sign) {
             this.specificOption = sign;
-            this.redrawChart();
+            if (sign === "total" && this.showGrid) {
+                this.showGrid = false;
+            }
+            else {
+                this.redrawChart();
+            }
         },
         /**
          * Opens the detailed specifics chart for the selected region.
@@ -2786,11 +2798,10 @@ export default {
                 v-model:value-range-minimum="valueRangeMinimum"
                 v-model:value-range-maximum="valueRangeMaximum"
                 :is-value-range-valid="isValueRangeValid"
-                :show-chart="showChart"
                 class="mb-3"
-                :show-grid="showGrid"
                 :specific-option="specificOption"
                 :is-specifics-region-grid="isSpecificsRegionGrid"
+                :show-grid="showGrid"
                 @show-chart-table="toggleChartTable"
                 @set-table-subtitle="setTableSubtitle"
                 @show-charts-in-grid="handleGrid"

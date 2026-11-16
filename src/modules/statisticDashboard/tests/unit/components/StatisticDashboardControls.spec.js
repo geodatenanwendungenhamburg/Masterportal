@@ -94,7 +94,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         ].forEach(({manualValueRange, isValueRangeValid, visible}) => {
             it(`should ${visible ? "show" : "hide"} the range error for manual mode ${manualValueRange} and validity ${isValueRangeValid}`, () => {
                 showSpecificsChart();
-                const wrapper = createWrapper({showChart: true, manualValueRange, isValueRangeValid}),
+                const wrapper = createWrapper({manualValueRange, isValueRangeValid}),
                     error = wrapper.find("#statistic-dashboard-value-range-error");
 
                 expect(error.exists()).to.equal(visible);
@@ -106,7 +106,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         });
         it("should remove the range error when the bounds become valid", async () => {
             showSpecificsChart();
-            const wrapper = createWrapper({showChart: true, manualValueRange: true, isValueRangeValid: false});
+            const wrapper = createWrapper({manualValueRange: true, isValueRangeValid: false});
 
             await wrapper.setProps({isValueRangeValid: true});
 
@@ -150,7 +150,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         });
 
         it("should find a StatisticDashboardCarousel component", () => {
-            const wrapper = createWrapper({showGrid: false});
+            const wrapper = createWrapper();
 
             expect(wrapper.findComponent(StatisticDashboardCarousel).exists()).to.be.true;
         });
@@ -476,16 +476,12 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         it("should be shown if the chart is shown", () => {
             showSpecificsChart();
 
-            expect(createWrapper({showChart: true}).find("#chart-settings-button").exists()).to.be.true;
+            expect(createWrapper().find("#chart-settings-button").exists()).to.be.true;
         });
-        it("should not be shown if the charts are shown in the grid", () => {
-            showSpecificsChart();
 
-            expect(createWrapper({showChart: true, showGrid: true}).find("#chart-settings-button").exists()).to.be.false;
-        });
         it("should disable the relative option if there is no relative data", () => {
             showSpecificsChart();
-            const wrapper = createWrapper({showChart: true, specificOption: "gender"});
+            const wrapper = createWrapper({specificOption: "gender"});
 
             expect(wrapper.find("#chart-value-display-relative").element.disabled).to.be.true;
             expect(wrapper.find("#chart-value-display-absolute").element.disabled).to.be.false;
@@ -496,14 +492,14 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
             store.chosenStatisticName = "Population";
             store.chartTableToggle = "chart";
 
-            expect(createWrapper({showChart: true, specificOption: "gender"}).find("#chart-value-display-relative").element.disabled).to.be.false;
+            expect(createWrapper({specificOption: "gender"}).find("#chart-value-display-relative").element.disabled).to.be.false;
         });
         it("should set the value display if an enabled option is selected", async () => {
             setSelectedStatistics(relativeStatistics);
             store.selectedSpecificsTags = {popTotal: ["gender"]};
             store.chosenStatisticName = "Population";
             store.chartTableToggle = "chart";
-            const wrapper = createWrapper({showChart: true, specificOption: "gender"});
+            const wrapper = createWrapper({specificOption: "gender"});
 
             await wrapper.find("#chart-value-display-relative").trigger("change");
 
@@ -511,7 +507,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
         });
         it("should not set the value display if the disabled relative option is triggered", async () => {
             showSpecificsChart();
-            const wrapper = createWrapper({showChart: true, specificOption: "gender"});
+            const wrapper = createWrapper({specificOption: "gender"});
 
             await wrapper.find("#chart-value-display-relative").trigger("change");
 
@@ -659,7 +655,7 @@ describe("src/modules/statiscticDashboard/components/StatisticDashboardControls.
     describe("User Interaction", () => {
         it("should request numeric input emission and forward raw bounds including empty values", async () => {
             showSpecificsChart();
-            const wrapper = createWrapper({showChart: true, manualValueRange: true}),
+            const wrapper = createWrapper({manualValueRange: true}),
                 inputs = wrapper.findAllComponents(InputText);
 
             expect(inputs).to.have.lengthOf(2);
