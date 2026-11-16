@@ -161,9 +161,6 @@ function buildTextStyle (drawState) {
         fontString = `${fontSize}px ${font}`;
 
     return new Style({
-        image: new CircleStyle({
-            radius: 0
-        }),
         text: new Text({
             text: drawState.text,
             font: fontString,
@@ -171,7 +168,9 @@ function buildTextStyle (drawState) {
                 color: drawState.color || [0, 0, 0, 1]
             }),
             textAlign: drawState.textAlign || "left",
-            textBaseline: drawState.textBaseline || "bottom"
+            textBaseline: drawState.textBaseline || "bottom",
+            offsetX: drawState.offsetX ?? 0,
+            offsetY: drawState.offsetY ?? 0
         }),
         zIndex: drawState.zIndex ?? 0
     });

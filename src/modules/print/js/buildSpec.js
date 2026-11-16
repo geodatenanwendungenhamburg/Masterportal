@@ -218,7 +218,7 @@ const BuildSpecModel = {
                 }
                 return 0;
             }),
-            visibleFeatures = features.filter(feature => feature.get("isVisible") ?? feature.get("masterportal_attributes").isVisible);
+            visibleFeatures = features.filter(feature => feature.get("isVisible") ?? feature.get("masterportal_attributes")?.isVisible ?? true);
 
         if (visibleFeatures.length > 0) {
             return this.buildVector(layer, visibleFeatures, extent);
@@ -670,6 +670,9 @@ const BuildSpecModel = {
                         else if (style.type && style.type === "imageStyle") {
                             clonedFeature.setId(`${feature.ol_uid}__${index}`);
                             clonedFeature.set(attribute, `${style.type}_${index}`);
+                        }
+                        else if (attribute === "styleId" && layer.get("id") === "importDrawLayer" && singleFeature.get(attribute) === undefined) {
+                            clonedFeature.set(attribute, `${feature.ol_uid}_${index}`);
                         }
                         else {
                             clonedFeature.set(attribute, attribute === "default" && !singleFeature.get(attribute) ? "style" : `${singleFeature.get(attribute)}_${index}`);
@@ -1124,7 +1127,6 @@ const BuildSpecModel = {
 
         if (fillStyle !== null) {
             this.buildFillStyle(fillStyle, obj);
-            this.buildStrokeStyle(fillStyle, obj);
         }
         if (strokeStyle !== null) {
             this.buildStrokeStyle(strokeStyle, obj);
@@ -1169,6 +1171,9 @@ const BuildSpecModel = {
         if (Array.isArray(strokeColor) && strokeColor.length === 4) {
             obj.strokeOpacity = strokeColor[3];
         }
+        else {
+            obj.strokeOpacity = 1;
+        }
         if (typeof style.getWidth === "function" && style.getWidth() !== undefined) {
             obj.strokeWidth = style.getWidth();
         }
@@ -1200,7 +1205,7 @@ const BuildSpecModel = {
             graphicWidth: size && typeof size[0] === "number" && size[0] > 0 ? size[0] * style.getScale() : 60,
             graphicHeight: size && typeof size[1] === "number" && size[1] > 0 ? size[1] * style.getScale() : 60,
             externalGraphic: this.buildGraphicPath(style.getSrc()),
-            graphicOpacity: layer.getOpacity()
+            graphicOpacity: style?.getOpacity() ?? layer.getOpacity() ?? 1
         };
     },
     /**
@@ -1269,8 +1274,8 @@ const BuildSpecModel = {
             fontOpacity: fontColor[0] !== "#" ? fontColor[3] : 1,
             labelOutlineColor: stroke ? convertColor(stroke.getColor(), "hex") : undefined,
             labelOutlineWidth: stroke ? stroke.getWidth() : undefined,
-            labelXOffset: style.getOffsetX(),
-            labelYOffset: -style.getOffsetY(),
+            labelXOffset: style.getOffsetX() ?? 0,
+            labelYOffset: -(style.getOffsetY() ?? 0),
             fontSize: fontSize,
             fontFamily: fontFamily,
             labelAlign: this.getLabelAlign(style)

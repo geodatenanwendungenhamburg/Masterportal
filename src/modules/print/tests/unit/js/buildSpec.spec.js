@@ -1771,7 +1771,9 @@ describe("src/modules/print/js/buildSpec", function () {
         it("should return  an style object", function () {
             style = {
                 getSize: () => sinon.stub(),
-                getSrc: () => sinon.stub()
+                getSrc: () => sinon.stub(),
+                getScale: () => 1,
+                getOpacity: () => 1
             };
             sinon.stub(buildSpec, "buildGraphicPath");
             expect(buildSpec.buildPointStyleIcon(style, vectorLayer)).to.be.an("object");
@@ -1781,7 +1783,9 @@ describe("src/modules/print/js/buildSpec", function () {
         it("do not fail if size is null", function () {
             style = {
                 getSize: () => null,
-                getSrc: () => sinon.stub()
+                getSrc: () => sinon.stub(),
+                getScale: () => 1,
+                getOpacity: () => 1
             };
             sinon.stub(buildSpec, "buildGraphicPath");
             expect(buildSpec.buildPointStyleIcon(style, vectorLayer)).to.be.an("object");

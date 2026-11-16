@@ -72,7 +72,7 @@
     - LayerPills: Pressing any key on a layer pill, e.g. Tab, no longer opens the layer information, and Enter opens it only once.
     - PortalFooter: The imprint link is now a native button, so it opens with Enter or Space and no longer when moving the focus with Tab.
     - LayerSlider: The play, pause, stop, backward and forward buttons and the progress bar of the player mode have a name for screen readers, the progress bar announces the position of the current layer, and an empty label was removed.
-- StatisticDashboard: 
+- StatisticDashboard:
     - The map no longer throws an error if the chosen statistic has no loaded data yet.
     - Hovering over a bar in the chart grid no longer throws an error if another chart has fewer bars.
     - All the colors in Choropleth map can be printed.
@@ -80,6 +80,8 @@
     - Selecting many single areas on OAF layers no longer fails: The areas are now loaded with several requests if the URL would be too long.
 - FileImport: Fixed a bug where custom attribute colors from a previous import were reused when the same file was uploaded again.
 - LayerInformation: Clear custom metadata when opening a layer without custom fields, preventing values from the previously selected layer from remaining visible.
+- Draw: Fixed missing opacity error for drawn geometries when printing.
+
 ---
 
 ## 2026-11-16 v3.28.2
