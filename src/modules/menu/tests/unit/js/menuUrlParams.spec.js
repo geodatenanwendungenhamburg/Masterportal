@@ -4,16 +4,18 @@ import {expect} from "chai";
 import sinon from "sinon";
 import {useLayerInformationStore} from "@modules/layerInformation/store/layerInformationStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
-import {initTestPinia} from "@devtools/tests/initTestPinia.js";
+import {setActivePinia, createPinia} from "pinia";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
-describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
+describe("src/modules/menu/js/menuUrlParams.js", () => {
     const dispatchCalls = {};
     const originStoreGetter = store.getters,
         originStoreDispatch = store.dispatch;
     let menuStore;
 
     beforeEach(() => {
-        ({menuStore} = initTestPinia());
+        setActivePinia(createPinia());
+        menuStore = useMenuStore();
         store.dispatch = (arg1, arg2) => {
             dispatchCalls[arg1] = arg2 !== undefined ? arg2 : "called";
         };

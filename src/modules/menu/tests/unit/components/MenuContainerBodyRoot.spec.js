@@ -8,7 +8,7 @@ import SearchBar from "@modules/searchBar/components/SearchBar.vue";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
 import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
-describe.skip("src/modules/menu/MenuContainerBodyRoot.vue", () => {
+describe("src/modules/menu/MenuContainerBodyRoot.vue", () => {
     let pinia,
         menuStore,
         wrapper;
