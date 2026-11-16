@@ -71,14 +71,14 @@
     - All the colors in Choropleth map can be printed.
     - Selecting all areas no longer lists every region in the request filter, which failed with a too long URL on OAF layers.
     - Selecting many single areas on OAF layers no longer fails: The areas are now loaded with several requests if the URL would be too long.
+- FileImport: Fixed a bug where custom attribute colors from a previous import were reused when the same file was uploaded again.
+- LayerInformation: Clear custom metadata when opening a layer without custom fields, preventing values from the previously selected layer from remaining visible.
 ---
 
 ## 2026-11-16 v3.28.2
 
 ### Fixed
 - Menu: Modules are not shown in menu unless their supported modes match the current map mode.
-- FileImport: Fixed a bug where custom attribute colors from a previous import were reused when the same file was uploaded again.
-- LayerInformation: Clear custom metadata when opening a layer without custom fields, preventing values from the previously selected layer from remaining visible.
 
 ---
 

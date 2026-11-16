@@ -28,7 +28,10 @@ describe("src/modules/layerInformation/store/actionsLayerInformation.js", () => 
         pinia = createPinia();
         setActivePinia(pinia);
 
-        layerInformationStore = useLayerInformationStore();
+        layerInformationStore = {
+            ...useLayerInformationStore().$state,
+            ...actions
+        };
 
         rootGetters = {
             configJs: {},
