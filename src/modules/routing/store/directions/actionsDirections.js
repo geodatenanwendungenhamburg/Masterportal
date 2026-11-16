@@ -79,6 +79,9 @@ export default {
             if (gettersDirections.isShadedRoutingActive()) {
                 lineStringFeature.set("csv", result.extras.csv.values);
             }
+            else {
+                lineStringFeature.unset("csv");
+            }
 
             if (resultAlt) {
                 lineStringFeatureAlt.set("avoidFeaturesOptions", JSON.parse(JSON.stringify(routingAvoidFeaturesOptions)));

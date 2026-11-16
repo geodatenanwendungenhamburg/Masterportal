@@ -78,7 +78,7 @@ export default {
          */
         getDownloadFeatures () {
             if (this.activeRoutingToolOption === "DIRECTIONS") {
-                return [this.directionsRouteSource.getFeatures().find(feature => !feature.get("isHighlight"))];
+                return [this.directionsRouteSource.getFeatures().find(feature => !feature.get("isHighlight") && !feature.get("alternative"))];
             }
             else if (this.activeRoutingToolOption === "TSR") {
                 return [this.tsrRouteSource.getFeatures().find(feature => !feature.get("isHighlight"))];
