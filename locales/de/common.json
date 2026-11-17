@@ -1475,7 +1475,8 @@
         "noValue": "Gebiete mit fehlendem Wert sind weiß eingefärbt",
         "previewLegend": "Vorschau Klasseneinteilung",
         "editLegend": "Legende bearbeiten",
-        "allowPositiveNegativeClasses": "Klassen mit positiven und negativen Werten zulassen"
+        "allowPositiveNegativeClasses": "Klassen mit positiven und negativen Werten zulassen",
+        "noLegend": "Es wurde keine Statistik ausgewählt."
       },
       "regionBySpecific": "Gebiet/{{specific}}",
       "totalHint": "Achtung: Die Summenfunktion unterscheidet nicht zwischen absoluten Zahlen, Prozenten, Mittelwerten oder relativen Größen (z.B. Einwohner pro Quadratmeter). Die Summen sind daher nicht immer interpretierbar. Bitte im Kontext der ausgewählten Statistik beachten. Fehlende Werte werden bei der Berechnung nicht berücksichtigt.",

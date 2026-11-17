@@ -5,6 +5,7 @@
  * @import {Plugin} from "chart.js"
  */
 
+import AlertMessage from "../../../../addons/cosi/shared/modules/alerts/components/AlertMessage.vue";
 import {and as andFilter, equalTo as equalToFilter, or as orFilter} from "ol/format/filter.js";
 import {CanceledError} from "axios";
 import ChartProcessor from "../js/chartProcessor.js";
@@ -60,6 +61,7 @@ const maxOafFilterLength = 2000;
 export default {
     name: "StatisticDashboard",
     components: {
+        AlertMessage,
         DropdownAutocomplete,
         GridComponent,
         IconButton,
@@ -2590,12 +2592,13 @@ export default {
                 return;
             }
 
-            this.chosenStatisticName = "all";
-
             if (this.selectedSpecificRegion) {
                 this.currentChart[this.selectedSpecificRegion]?.chart?.destroy();
                 delete this.currentChart[this.selectedSpecificRegion];
                 this.selectedSpecificRegion = null;
+            }
+            else {
+                this.chosenStatisticName = "all";
             }
 
             this.showGrid = true;
@@ -2955,31 +2958,45 @@ export default {
                 <h5 class="mb-2">
                     {{ $t('common:modules.statisticDashboard.legend.legend') }}
                 </h5>
-                <div class="mb-2">
-                    {{ chosenStatisticName }} - {{ selectedColumn }}
-                </div>
-                <div class="row mb-2 ms-2">
-                    <div
-                        v-for="legendObj in legendValue"
-                        :key="legendObj.name"
-                        class="row layer"
-                    >
-                        <div class="col">
-                            <img
-                                :alt="legendObj.name"
-                                :src="legendObj.graphic"
-                                class="legend-img col-3 col-xs px-0 py-0 left"
-                            >
-                            <span
-                                class="col col-xs legend-names px-0 ms-1"
-                            >
-                                {{ legendObj.name }}
-                            </span>
+                <div v-if="chosenStatisticName !== 'all'">
+                    <div class="mb-2">
+                        {{ chosenStatisticName }} - {{ selectedColumn }}
+                    </div>
+                    <div class="row mb-2 ms-2">
+                        <div
+                            v-for="legendObj in legendValue"
+                            :key="legendObj.name"
+                            class="row layer"
+                        >
+                            <div class="col">
+                                <img
+                                    :alt="legendObj.name"
+                                    :src="legendObj.graphic"
+                                    class="legend-img col-3 col-xs px-0 py-0 left"
+                                >
+                                <span
+                                    class="col col-xs legend-names px-0 ms-1"
+                                >
+                                    {{ legendObj.name }}
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
+                <div
+                    v-else
+                    class="mt-2"
+                >
+                    <AlertMessage
+                        :text="$t('common:modules.statisticDashboard.legend.noLegend')"
+                        type="info"
+                    />
+                </div>
                 <hr class="mt-5 mb-3 mx-2">
-                <LegendComponent class="mt-3" />
+                <LegendComponent
+                    v-if="chosenStatisticName !== 'all'"
+                    class="mt-3"
+                />
             </template>
         </template>
         <div

@@ -485,6 +485,26 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
             expect(wrapper.findComponent({name: "DropdownAutocomplete"}).exists()).to.be.true;
         });
+
+        it("should not render AlertMessage component", () => {
+            wrapper = createWrapper();
+
+            expect(wrapper.findComponent({name: "AlertMessage"}).exists()).to.be.false;
+        });
+
+        it("should render AlertMessage component", async () => {
+            wrapper = createWrapper();
+
+            dashboardStore.selectedDates = [{value: "too"}];
+            dashboardStore.selectedRegions = [{value: "too"}];
+            dashboardStore.selectedStatisticsKeys = ["key1"];
+            dashboardStore.isFeatureLoaded = true;
+            dashboardStore.chartTableToggle = "map";
+            dashboardStore.chosenStatisticName = "all";
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.findComponent({name: "AlertMessage"}).exists()).to.be.true;
+        });
     });
 
     describe("computed properties", () => {

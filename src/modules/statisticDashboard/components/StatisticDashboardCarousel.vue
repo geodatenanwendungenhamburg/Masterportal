@@ -95,6 +95,10 @@ export default {
          */
         chosenStatisticName: {
             handler (val) {
+                if (val === "all" && !this.selectAll) {
+                    this.chosenStatisticName = this.selectedStatistics[Object.keys(this.selectedStatistics)[0]]?.name;
+                    return;
+                }
                 this.indexSelectedStatistics = Object.keys(this.selectedStatistics).findIndex(index => this.selectedStatistics[index].name === val);
             },
             immediate: true
