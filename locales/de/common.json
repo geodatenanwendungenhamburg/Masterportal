@@ -1528,7 +1528,14 @@
       "backToStatisticDashboard": "Zurück zur Übersicht",
       "carouselStatistics": "Statistik {{index}} von {{total}}",
       "carouselSpecifics": "Merkmal: ",
-      "allStatistics": "alle Statistiken"
+      "allStatistics": "alle Statistiken",
+      "statisticDescription": {
+        "button": "Informationen zur Statistik",
+        "close": "Schließen",
+        "showMetadata": "Metadaten anzeigen",
+        "showMore": "mehr anzeigen",
+        "showLess": "weniger anzeigen"
+      }
     },
     "shadow": {
       "name": "Schatten",

@@ -177,7 +177,8 @@ export default {
             "selectedReferenceValueTag",
             "isFeatureLoaded",
             "downloadFilename",
-            "valueDisplay"
+            "valueDisplay",
+            "statisticDescriptions"
         ]),
         ...mapGetters("Maps", ["projection"]),
 
@@ -2432,6 +2433,21 @@ export default {
         },
 
         /**
+         * Loads the descriptions of the statistics of the given level from the schema of its collections.
+         * The result is only stored if the level is still selected when the request is finished.
+         * @param {StatisticDashboardLevel} level - The level to load the descriptions for.
+         * @returns {Promise<void>}
+         */
+        async loadStatisticDescriptions (level) {
+            this.statisticDescriptions = {};
+            const descriptions = await FetchDataHandler.getStatisticDescriptions(level?.layerId);
+
+            if (this.selectedLevelName === level?.levelName) {
+                this.statisticDescriptions = descriptions;
+            }
+        },
+
+        /**
          * Initializes the data from selected level.
          * @param {StatisticDashboardLevel} selectedLevel - The selected level object
          * @returns {void}
@@ -2443,6 +2459,7 @@ export default {
 
             this.levelTitle = selectedLevel.levelTitle
                 ?? this.getRawLayerByLayerId(selectedLevel.layerId?.[0])?.datasets?.[0]?.md_name;
+            this.loadStatisticDescriptions(selectedLevel);
 
             const uniqueValues = await this.getUniqueValuesForLevel(selectedLevel),
                   selectedLevelDateAttribute = this.getSelectedLevelDateAttribute(selectedLevel);

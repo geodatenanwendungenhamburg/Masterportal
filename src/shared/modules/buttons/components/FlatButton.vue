@@ -85,7 +85,7 @@ export default {
         <i
             v-if="icon !== null && !spinnerTrigger "
             :class="icon"
-            role="img"
+            aria-hidden="true"
         />
         <SpinnerItem
             v-if="spinnerTrigger"

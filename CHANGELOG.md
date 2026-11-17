@@ -16,6 +16,8 @@
 - ButtonGroup: Added an optional 'label' property to the component.
 - TableComponent: Added the optional property `clickableRows`, which shows a pointer cursor on the rows and emits `rowSelected` on clicking a row independent of the select mode. The table scrolls smoothly to the row selected by `selectedRowIds`. In grouped tables, the group header of a selected row is marked as well and clicking it selects the first row of the group.
 - Statistic Dashboard:
+    - The info button in the statistic carousel now opens a popover with the description of the statistic and a link to its metadata.
+    - The descriptions of the statistics are now loaded from the schema of the OAF collections of the selected level.
     - Statistics can now be displayed in table based on configured attributes (e.g., gender, age).
     - The table can be enlarged in a modal showing the statistic and the chosen specific as heading.
     - The table actions are displayed more compactly: the reset button is a round icon button.

@@ -1524,7 +1524,14 @@
       "backToStatisticDashboard": "Back to Overview",
       "carouselStatistics": "Statistic {{index}} of {{total}}",
       "carouselSpecifics": "Specifics: ",
-      "allStatistics": "All statistics"
+      "allStatistics": "All statistics",
+      "statisticDescription": {
+        "button": "Information about the statistic",
+        "close": "Close",
+        "showMetadata": "Show metadata",
+        "showMore": "show more",
+        "showLess": "show less"
+      }
     },
     "shadow": {
       "name": "Shadows",

@@ -1348,6 +1348,26 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 });
             });
         });
+        describe("loadStatisticDescriptions", () => {
+            it("should store the loaded descriptions if the level is still selected", async () => {
+                wrapper = createWrapper();
+                const stub = sinon.stub(fetchData, "getStatisticDescriptions").resolves({einwohner: "Anzahl der Einwohner"});
+
+                await wrapper.vm.loadStatisticDescriptions({levelName: "test", layerId: ["1"]});
+
+                expect(stub.calledOnceWith(["1"])).to.be.true;
+                expect(dashboardStore.statisticDescriptions).to.deep.equal({einwohner: "Anzahl der Einwohner"});
+            });
+            it("should reset the descriptions and not store the loaded ones if another level is selected", async () => {
+                dashboardStore.statisticDescriptions = {old: "Old description"};
+                wrapper = createWrapper();
+                sinon.stub(fetchData, "getStatisticDescriptions").resolves({einwohner: "Anzahl der Einwohner"});
+
+                await wrapper.vm.loadStatisticDescriptions({levelName: "other", layerId: ["1"]});
+
+                expect(dashboardStore.statisticDescriptions).to.deep.equal({});
+            });
+        });
         describe("getAllRegions", () => {
             it("should return an empty array if there are no regions found", () => {
                 wrapper = createWrapper();
