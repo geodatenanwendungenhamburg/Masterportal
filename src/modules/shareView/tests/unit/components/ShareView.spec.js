@@ -1,9 +1,10 @@
-import {createStore} from "vuex";
-import {shallowMount} from "@vue/test-utils";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import ShareViewComponent from "@modules/shareView/components/ShareView.vue";
 import ShareView from "@modules/shareView/store/indexShareView.js";
+import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import sinon from "sinon";
+import {createStore} from "vuex";
 
 
 describe("src/modules/shareView/components/ShareView.vue", () => {
@@ -27,6 +28,7 @@ describe("src/modules/shareView/components/ShareView.vue", () => {
         },
         addSingleAlertSpy = sinon.spy();
     let defaultState,
+        menuStore,
         store,
         wrapper;
 
@@ -36,6 +38,9 @@ describe("src/modules/shareView/components/ShareView.vue", () => {
 
     beforeEach(() => {
         mapCollection.clear();
+        ({menuStore} = initTestPinia());
+        menuStore.mainMenu.currentComponent = "root";
+        menuStore.secondaryMenu.currentComponent = "root";
 
         store = createStore({
             modules: {
@@ -197,19 +202,10 @@ describe("src/modules/shareView/components/ShareView.vue", () => {
                     {id: "layer2", visibility: false}
                 ],
                 mockMapUrlParams = "MAP=mapValue",
-                mockMenuUrlParams = {
-                    main: {
-                        currentComponent: "root"
-                    },
-                    secondary: {
-                        currentComponent: "root"
-                    }
-                },
                 mockAddonUrlParams = "ADDONPARAM=addonValue",
                 rootGetters = {
                     layerUrlParams: mockLayerUrlParams,
-                    "Maps/urlParams": mockMapUrlParams,
-                    "Menu/urlParams": mockMenuUrlParams
+                    "Maps/urlParams": mockMapUrlParams
                 },
                 state = {},
                 getters = {},
@@ -230,19 +226,10 @@ describe("src/modules/shareView/components/ShareView.vue", () => {
                     {id: "layer2", visibility: false}
                 ],
                 mockMapUrlParams = "MAP=mapValue",
-                mockMenuUrlParams = {
-                    main: {
-                        currentComponent: "root"
-                    },
-                    secondary: {
-                        currentComponent: "root"
-                    }
-                },
                 mockExistingParams = "MAP=oldMapValue&LAYERS=oldLayerValue&MENU=oldMenuValue&ADDONPARAM=addonValue",
                 rootGetters = {
                     layerUrlParams: mockLayerUrlParams,
-                    "Maps/urlParams": mockMapUrlParams,
-                    "Menu/urlParams": mockMenuUrlParams
+                    "Maps/urlParams": mockMapUrlParams
                 },
                 state = {},
                 getters = {},
