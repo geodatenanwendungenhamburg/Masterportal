@@ -7,7 +7,7 @@ categories:
   - geographic-information-systems
 description:
   de:
-    apiDocumentation: 'https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/README.md'
+    apiDocumentation: 'https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/tree/dev/README.md'
     documentation: 'https://www.masterportal.org/dokumentation'
     features:
       - OGC-konform (WMS, WMTS, WFS, WFS-T, OAF, SensorThings API, GeoJSON u. a.)
@@ -129,7 +129,7 @@ name: Masterportal
 platforms:
   - web
 releaseDate: '2026-11-16'
-roadmap: 'https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/'
+roadmap: 'https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/tree/dev/'
 softwareType: standalone/web
 softwareVersion: 3.28.2
-url: 'https://bitbucket.org/geowerkstatt-hamburg/masterportal.git'
+url: 'https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal.git'

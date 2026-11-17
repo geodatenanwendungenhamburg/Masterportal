@@ -1,6 +1,6 @@
 # config.json 3.0
 
-Die *config.json* enthält die gesamte Konfiguration der Portal-Oberfläche. In ihr wird geregelt welche Elemente sich wo in der Menüleiste befinden, worauf die Karte zentriert werden soll und welche Layer geladen werden sollen. Hier geht es zu einem **[Beispiel](https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/portal/basic/config.json)**.
+Die *config.json* enthält die gesamte Konfiguration der Portal-Oberfläche. In ihr wird geregelt welche Elemente sich wo in der Menüleiste befinden, worauf die Karte zentriert werden soll und welche Layer geladen werden sollen. Hier geht es zu einem **[Beispiel](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/blob/dev/portal/basic/config.json?ref_type=heads)**.
 Die config.json besteht aus der **[portalConfig](#portalconfig)** und der **[layerConfig](#layerconfig)**
 
 **Beispiel**
@@ -816,7 +816,7 @@ Mit verschiedenen Parametern wird die Startansicht der Karte konfiguriert und de
 
 |Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
 |----|-------------|---|-------|------------|------|
-|backgroundImage|nein|String|"https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/doc/config.json.md#portalconfigmapview"|Pfad zum alternativen Hintergrund angeben.|false|
+|backgroundImage|nein|String|"https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/blob/dev/doc/config.json.md#portalconfigmapview"|Pfad zum alternativen Hintergrund angeben.|false|
 |epsg|nein|String|"EPSG:25832"|Der EPSG-Code der Projektion der Karte. Der EPSG-Code muss als namedProjection definiert sein.|false|
 |extent|nein|**[Extent](#datatypesextent)**|[510000.0, 5850000.0, 625000.4, 6000000.0]|Der Map-Extent.|false|
 |mapInteractions|nein|**[mapInteractions](#portalconfigmapmapviewmapinteractions)**||Überschreibt die ol map Interaktionen. Bietet weitere Konfigurationsmöglichkeiten für Steuerungsverhalten und keyboardEventTarget.|false|
@@ -1492,7 +1492,7 @@ Suche bei **[Komoot Photon](https://photon.komoot.io/)**.
 |limit|nein|Number||Gibt die maximale Zahl der gewünschten, ungefilterten Ergebnisse an.|false|
 |lon|nein|Number||Längengrad für den Suchmittelpunkt.|false|
 |osm_tag|nein|string||Filterung für OSM Tags (siehe https://github.com/komoot/photon#filter-results-by-tags-and-values).|false|
-|serviceId|ja|String||Gibt die ID für die URL in der **[rest-services.json](https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/0d136a44a59dd3b64ec986c258763ac08603bf15/doc/rest-services.json.md)** vor.|false|
+|serviceId|ja|String||Gibt die ID für die URL in der **[rest-services.json](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/blob/dev/docs/User/Global-Config/rest-services.json.md?ref_type=heads)** vor.|false|
 |resultEvents|nein|**[resultEvents](#portalconfigmenusearchbarsearchinterfacesresultevents)**|{"onClick": ["setMarker", "zoomToResult"], "onHover": ["setMarker"], "buttons": ["startRouting"]}|Aktionen, die ausgeführt werden, wenn eine Interaktion, z. B. ein Hover oder ein Klick, mit einem Element der Ergebnisliste erfolgt. Folgende events sind möglich: "setMarker", "startRouting", "zoomToResult", "highlight3DTileByCoordinates".|false|
 |type|ja|String|"komootPhoton"|Type der Such-Schnittstelle. Definiert welche Such-Schnittstelle konfiguriert ist.|false|
 
@@ -2004,7 +2004,7 @@ Wenn die `cswUrl` konfiguriert ist, dann werden folgende Properties nicht angeze
 |showAdditionalMetaData|nein|Boolean|true|Metadatenlink zu erweiterten Metadaten anzeigen.|false|
 |title|nein|String|""|Titel der Metadaten. Wird nur angezeigt, wenn `cswUrl` nicht gesetzt ist.  Kann HTML Elemente enthalten.|false|
 |version|nein|Boolean/String|true|Versionsangabe des Masterportals. Mit `true` wird die Masterportalversion automatisch ermittelt. Mit `false` wird die Version ausgeblendet.|false|
-|versionLink|nein|String|"https://bitbucket.org/geowerkstatt-hamburg/masterportal/downloads/"|Link der bei Klick auf die version in einem neuen Tab aufgerufen wird.|false|
+|versionLink|nein|String|"https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/packages/"|Link der bei Klick auf die version in einem neuen Tab aufgerufen wird.|false|
 |ustId|nein|String|""|Umsatzsteueridentifikationsnummer gem. § 27 Umsatzsteuergesetz|false|
 |privacyStatementText|nein|String|"common:modules.about.privacyStatementText"|Text für den Datenschutzabschnitt.|false|
 |privacyStatementUrl|nein|String|""|URL zu der Datenschutzerklärungsseite.|false|
@@ -2956,7 +2956,7 @@ Beispiel für die Konfiguration eines Filters mit einem einzigen Layer. Der Laye
         "visible": true
     },
     "closeGfi": false,
-    "questionLink": "https://bitbucket.org/geowerkstatt-hamburg/addons/src/dev/cosi/manuals/005filter.md",
+    "questionLink": "https://example_help.md",
     "showCurrentlyActiveFilters": true,
     "layerGroups":
     [

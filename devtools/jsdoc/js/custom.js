@@ -14,8 +14,9 @@ const THEME = {
     LIGHT_ICON: "bulb_color.png"
 };
 
-const BITBUCKET_BASE = "https://bitbucket.org/geowerkstatt-hamburg/masterportal/";
-const BITBUCKET_SRC_PATH = "src/dev/src/";
+const OPENCODE_BASE = "https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/";
+//todo opencode: testen
+const OPENCODE_SRC_PATH = "src/dev/src/";
 
 function initTheme () {
     const isDark = localStorage.getItem(THEME.STORAGE_KEY) === THEME.DARK;
@@ -65,7 +66,7 @@ function insertLogoBeforeSearch (logo) {
     }
 }
 
-function convertLinksToBitbucketUrl (href) {
+function convertLinksToOpencodeUrl (href) {
     const match = href.match(/^(.*)\.(vue|js)\.html(?:#line(\d+))?$/);
 
     if (!match) {
@@ -74,7 +75,7 @@ function convertLinksToBitbucketUrl (href) {
 
     const [, path, ext, line] = match;
     const file = path.replace(/_/g, "/") + "." + ext;
-    let url = `${BITBUCKET_BASE}${BITBUCKET_SRC_PATH}${file}`;
+    let url = `${OPENCODE_BASE}${OPENCODE_SRC_PATH}${file}`;
 
     if (line) {
         url += `#lines-${line}`;
@@ -85,7 +86,7 @@ function convertLinksToBitbucketUrl (href) {
 
 function updateDocumentationLinks () {
     document.querySelectorAll("a[href$=\".html\"], a[href*=\".html#line\"]").forEach(link => {
-        link.href = convertLinksToBitbucketUrl(link.getAttribute("href"));
+        link.href = convertLinksToOpencodeUrl(link.getAttribute("href"));
         link.target = "_blank";
     });
 }

@@ -1,6 +1,6 @@
 # config.json 3.0
 
-The *config.json* file contains all configuration of the portal interface. It controls which elements are placed where on the menu bar, how the map is to be centered initially, and which layers are to be loaded. See **[this file for an example](https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/portal/basic/config.json)**.
+The *config.json* file contains all configuration of the portal interface. It controls which elements are placed where on the menu bar, how the map is to be centered initially, and which layers are to be loaded. See **[this file for an example](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/blob/dev/portal/basic/config.json?ref_type=heads)**.
 The configuration is separated into two sections, **[portalConfig](#portalconfig)** and **[layerConfig](#layerconfig)**
 
 **Example**
@@ -814,7 +814,7 @@ Defines the initial map view and a background shown when no layer or map is sele
 
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
-|backgroundImage|no|String|"https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/doc/config.json.md#portalconfigmapview"|Path to an alternative background image.|false|
+|backgroundImage|no|String|"https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/blob/dev/doc/config.json.md#portalconfigmapview"|Path to an alternative background image.|false|
 |epsg|no|String|"EPSG:25832"|Coordinate reference system EPSG code. The code must be defined as a `namedProjection`.|false|
 |extent|no|**[Extent](#datatypesextent)**|[510000.0, 5850000.0, 625000.4, 6000000.0]|Map extent - map may not be moved outside these boundaries.|false|
 |mapInteractions|nein|**[mapInteractions](#portalconfigmapmapviewmapinteractions)**||Overrides the ol map interactions. Provides further configuration possibilities for control behaviour and keyboardEventTarget.|false|
@@ -2009,7 +2009,7 @@ If `cswUrl` is configured, the following properties are not displayed: `abstract
 |showAdditionalMetaData|no|Boolean|true|Metadata link to show extended metadata.|false|
 |title|no|String|""|Title of the metadata. Only displayed if `cswUrl` is not set. May contain HTML elements. |false|
 |version|no|Boolean/String|true|Version specification of the master portal. With `true` the master portal version is determined automatically. With `false` the version is hidden.|false|
-|versionLink|no|String|"https://bitbucket.org/geowerkstatt-hamburg/masterportal/downloads/"|Link that opens in a new tab when you click on the version.|false|
+|versionLink|no|String|"https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/packages/"|Link that opens in a new tab when you click on the version.|false|
 |ustId|no|String|""|Sales tax identification number in accordance with Section 27 of the Sales Tax Act.|false|
 |privacyStatementText|no|String|"common:modules.about.privacyStatementText"|.|false|
 |privacyStatementUrl|no|String|""|URL to data privacy policy site.|false|
@@ -2963,7 +2963,7 @@ The following example uses only a layer id to generate the filter automatically.
         "visible": true
     },
     "closeGfi": false,
-    "questionLink": "https://bitbucket.org/geowerkstatt-hamburg/addons/src/dev/cosi/manuals/005filter.md",
+    "questionLink": "https://example_help.md",
     "showCurrentlyActiveFilters": true,
     "layerGroups":
     [
