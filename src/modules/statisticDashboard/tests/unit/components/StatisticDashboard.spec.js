@@ -544,6 +544,31 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(wrapper.vm.statisticForStepValues).to.deep.equal({"otherRegion": {}});
             });
+            it("should return the data of the specific statistic selected for the map", async () => {
+                dashboardStore.chosenStatisticName = "statName";
+                wrapper = createWrapper();
+                await wrapper.setData({
+                    statisticsData: {statName: {regionName: {"2020": 10}}, specificName: {regionName: {"2020": 4}}},
+                    selectedMapStatisticName: "specificName"
+                });
+
+                expect(wrapper.vm.statisticForStepValues).to.deep.equal({regionName: {"2020": 4}});
+            });
+        });
+
+        describe("mapStatisticName", () => {
+            it("should return the specific statistic selected for the map", async () => {
+                wrapper = createWrapper();
+                await wrapper.setData({selectedMapStatisticName: "Female"});
+
+                expect(wrapper.vm.mapStatisticName).to.equal("Female");
+            });
+            it("should return the chosen statistic if no specific statistic is selected for the map", () => {
+                dashboardStore.chosenStatisticName = "Population";
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.mapStatisticName).to.equal("Population");
+            });
         });
 
         describe("selectedStatisticsNames", () => {
@@ -830,95 +855,89 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
         });
         describe("activeTableData", () => {
-            const context = {
-                specificsTableData: [{headers: [], items: ["specifics"]}],
-                chosenTableData: [{headers: [], items: ["chosen"]}]
-            };
+            const specificsTableData = [{headers: [], items: ["specifics"]}],
+                chosenTableData = [{headers: [], items: ["chosen"]}];
 
-            it("should return the specifics table data if the specifics table is shown", () => {
-                const result = StatisticDashboard.computed.activeTableData.call({...context, isSpecificsTable: true});
+            it("should return the specifics table data if the specifics table is shown", async () => {
+                wrapper = createWrapper({isSpecificsTable: () => true, specificsTableData: () => specificsTableData});
+                await wrapper.setData({chosenTableData});
 
-                expect(result).to.deep.equal(context.specificsTableData);
+                expect(wrapper.vm.activeTableData).to.deep.equal(specificsTableData);
             });
-            it("should return the chosen table data if the specifics table is not shown", () => {
-                const result = StatisticDashboard.computed.activeTableData.call({...context, isSpecificsTable: false});
+            it("should return the chosen table data if the specifics table is not shown", async () => {
+                wrapper = createWrapper({isSpecificsTable: () => false, specificsTableData: () => specificsTableData});
+                await wrapper.setData({chosenTableData});
 
-                expect(result).to.deep.equal(context.chosenTableData);
+                expect(wrapper.vm.activeTableData).to.deep.equal(chosenTableData);
             });
         });
         describe("tableKeyPrefix", () => {
-            it("should contain the specific option and the value display for the specifics table", () => {
-                const result = StatisticDashboard.computed.tableKeyPrefix.call({
-                    isSpecificsTable: true,
-                    specificOption: "gender",
-                    valueDisplay: "relative"
-                });
+            it("should contain the specific option and the value display for the specifics table", async () => {
+                dashboardStore.valueDisplay = "relative";
+                wrapper = createWrapper({isSpecificsTable: () => true});
+                await wrapper.setData({specificOption: "gender"});
 
-                expect(result).to.equal("specifics-gender-relative");
+                expect(wrapper.vm.tableKeyPrefix).to.equal("specifics-gender-relative");
             });
             it("should return the static prefix for the regular table", () => {
-                const result = StatisticDashboard.computed.tableKeyPrefix.call({
-                    isSpecificsTable: false,
-                    specificOption: "gender",
-                    valueDisplay: "relative"
-                });
+                wrapper = createWrapper({isSpecificsTable: () => false});
 
-                expect(result).to.equal("statistic");
+                expect(wrapper.vm.tableKeyPrefix).to.equal("statistic");
             });
         });
         describe("tableBindings", () => {
-            const context = {
-                chosenStatisticName: "Population",
-                tableData: [{}],
-                referenceSubTitle: "",
-                exportTableData: [["foo"]],
-                fixedColumn: "fixedColumn",
-                fixedRow: "fixedRow",
-                testFixedData: "fixedData",
-                selectMode: "column",
-                addTotalCount: true,
-                valueDisplay: "absolute",
-                getTotalProp: enabled => ({enabled})
-            };
+            beforeEach(() => {
+                dashboardStore.chosenStatisticName = "Population";
+                dashboardStore.addTotalCount = true;
+                dashboardStore.valueDisplay = "absolute";
+            });
 
-            it("should return the props of the specifics table without export and fixed data", () => {
-                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true, specificsExportData: false});
+            it("should return the props of the specifics table with selectable columns and without export and fixed data", () => {
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => false});
+                const result = wrapper.vm.tableBindings;
 
-                expect(result).to.deep.equal({
-                    title: "Population",
-                    groupBy: "",
-                    exportData: false,
-                    totalProp: {enabled: true},
-                    selectMode: false
-                });
+                expect(result.title).to.equal("Population");
+                expect(result.groupBy).to.equal("");
+                expect(result.exportData).to.be.false;
+                expect(result.totalProp.enabled).to.be.true;
+                expect(result.selectMode).to.equal("column");
+                expect(result).to.not.have.any.keys("fixedColumnWithOrder", "fixedRow", "fixedBottomData");
             });
             it("should group the specifics table by region for multiple dates and regions", () => {
-                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true, isSpecificsRegionGrid: true, regionColumnName: "Gebiet"});
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => true});
 
-                expect(result.groupBy).to.equal("Gebiet");
+                expect(wrapper.vm.tableBindings.groupBy).to.equal("Gebiet");
             });
             it("should disable the total row of the specifics table for relative values", () => {
-                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true, valueDisplay: "relative"});
+                dashboardStore.valueDisplay = "relative";
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => false});
 
-                expect(result.totalProp).to.deep.equal({enabled: false});
+                expect(wrapper.vm.tableBindings.totalProp.enabled).to.be.false;
             });
             it("should return the props of the regular table", () => {
-                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: false});
+                const fixedData = {items: ["fixed"]};
 
-                expect(result).to.deep.equal({
-                    title: "Population",
-                    exportData: [["foo"]],
-                    fixedColumnWithOrder: "fixedColumn",
-                    fixedRow: "fixedRow",
-                    fixedBottomData: "fixedData",
-                    totalProp: {enabled: true},
-                    selectMode: "column"
-                });
+                wrapper = createWrapper({isSpecificsTable: () => false});
+                wrapper.vm.tableData = [{}];
+                wrapper.vm.exportTableData = [["foo"]];
+                wrapper.vm.fixedColumn = "fixedColumn";
+                wrapper.vm.fixedRow = "fixedRow";
+                wrapper.vm.testFixedData = fixedData;
+                const result = wrapper.vm.tableBindings;
+
+                expect(result.title).to.equal("Population");
+                expect(result.exportData).to.deep.equal([["foo"]]);
+                expect(result.fixedColumnWithOrder).to.equal("fixedColumn");
+                expect(result.fixedRow).to.equal("fixedRow");
+                expect(result.fixedBottomData).to.deep.equal(fixedData);
+                expect(result.totalProp.enabled).to.be.true;
+                expect(result.selectMode).to.equal("column");
             });
-            it("should return an empty title for the regular table if a reference subtitle is set", () => {
-                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: false, referenceSubTitle: "reference"});
+            it("should return an empty title for the regular table if a reference subtitle is set", async () => {
+                wrapper = createWrapper({isSpecificsTable: () => false});
+                await wrapper.setData({tableData: [{}], referenceSubTitle: "reference"});
 
-                expect(result.title).to.equal("");
+                expect(wrapper.vm.tableBindings.title).to.equal("");
             });
         });
         describe("statisticsForChartUpdate", () => {
@@ -948,6 +967,46 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
         });
     });
     describe("watchers", () => {
+        describe("map statistic", () => {
+            it("should show the chosen statistic on the map again if the grid by region is switched", async () => {
+                wrapper = createWrapper({
+                    specificsChartNames: () => [],
+                    isSpecificsRegionGrid () {
+                        return this.specificOption !== "total";
+                    }
+                });
+                const resetMapStatistic = sinon.stub(wrapper.vm, "resetMapStatistic");
+
+                await wrapper.setData({specificOption: "age"});
+
+                expect(resetMapStatistic.calledOnce).to.be.true;
+            });
+            it("should show the chosen statistic on the map again if the shown specific statistics change", async () => {
+                wrapper = createWrapper({
+                    specificsChartNames () {
+                        return this.specificOption === "total" ? [] : ["Female"];
+                    },
+                    isSpecificsRegionGrid: () => false
+                });
+                const resetMapStatistic = sinon.stub(wrapper.vm, "resetMapStatistic");
+
+                await wrapper.setData({specificOption: "age"});
+
+                expect(resetMapStatistic.calledOnce).to.be.true;
+            });
+            it("should reset the specific statistic of the map if chosenStatisticName is changed", async () => {
+                wrapper = createWrapper();
+                sinon.stub(wrapper.vm, "getTableData");
+                sinon.stub(wrapper.vm, "handleChartData");
+
+                await wrapper.setData({statisticsData: {foo: {}}, selectedMapStatisticName: "Female"});
+                dashboardStore.chosenStatisticName = "foo";
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.vm.selectedMapStatisticName).to.be.undefined;
+            });
+        });
+
         it("should reset the specific option to total if chosenStatisticName is changed", async () => {
             wrapper = createWrapper();
             sinon.stub(wrapper.vm, "getTableData");
@@ -1805,6 +1864,91 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.setSelectedColumn("2022");
 
                 expect(stubGetStepValue.calledWith({}, 5, "2022")).to.be.true;
+            });
+            it("should set the selected column and update the classification of the map", () => {
+                wrapper = createWrapper();
+                const updateMapClassification = sinon.stub(wrapper.vm, "updateMapClassification");
+
+                wrapper.vm.setSelectedColumn("2021");
+
+                expect(wrapper.vm.selectedColumn).to.equal("2021");
+                expect(updateMapClassification.calledOnce).to.be.true;
+            });
+        });
+        describe("onColumnSelected", () => {
+            it("should select the specific statistic for the map in the table of the specific statistics", () => {
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => false});
+                const setSelectedMapStatistic = sinon.stub(wrapper.vm, "setSelectedMapStatistic"),
+                    setSelectedColumn = sinon.stub(wrapper.vm, "setSelectedColumn");
+
+                wrapper.vm.onColumnSelected("Female");
+
+                expect(setSelectedMapStatistic.calledOnceWith("Female")).to.be.true;
+                expect(setSelectedColumn.notCalled).to.be.true;
+            });
+            it("should select the date in the table of the specific statistics grouped by region", () => {
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => true});
+                const setSelectedMapStatistic = sinon.stub(wrapper.vm, "setSelectedMapStatistic"),
+                    setSelectedColumn = sinon.stub(wrapper.vm, "setSelectedColumn");
+
+                wrapper.vm.onColumnSelected("2020");
+
+                expect(setSelectedColumn.calledOnceWith("2020")).to.be.true;
+                expect(setSelectedMapStatistic.notCalled).to.be.true;
+            });
+            it("should select the date in the regular table", () => {
+                wrapper = createWrapper({isSpecificsTable: () => false, isSpecificsRegionGrid: () => false});
+                const setSelectedMapStatistic = sinon.stub(wrapper.vm, "setSelectedMapStatistic"),
+                    setSelectedColumn = sinon.stub(wrapper.vm, "setSelectedColumn");
+
+                wrapper.vm.onColumnSelected("2020");
+
+                expect(setSelectedColumn.calledOnceWith("2020")).to.be.true;
+                expect(setSelectedMapStatistic.notCalled).to.be.true;
+            });
+        });
+        describe("setSelectedMapStatistic", () => {
+            it("should show the given specific statistic on the map", () => {
+                wrapper = createWrapper();
+                const updateMapStatistic = sinon.stub(wrapper.vm, "updateMapStatistic");
+
+                wrapper.vm.setSelectedMapStatistic("Female");
+
+                expect(wrapper.vm.selectedMapStatisticName).to.equal("Female");
+                expect(updateMapStatistic.calledOnce).to.be.true;
+            });
+        });
+        describe("resetMapStatistic", () => {
+            it("should show the chosen statistic on the map again", async () => {
+                wrapper = createWrapper();
+                await wrapper.setData({selectedMapStatisticName: "Female"});
+                const updateMapStatistic = sinon.stub(wrapper.vm, "updateMapStatistic");
+
+                wrapper.vm.resetMapStatistic();
+
+                expect(wrapper.vm.selectedMapStatisticName).to.be.undefined;
+                expect(updateMapStatistic.calledOnce).to.be.true;
+            });
+            it("should not update the map if no specific statistic is selected", () => {
+                wrapper = createWrapper();
+                const updateMapStatistic = sinon.stub(wrapper.vm, "updateMapStatistic");
+
+                wrapper.vm.resetMapStatistic();
+
+                expect(updateMapStatistic.notCalled).to.be.true;
+            });
+        });
+        describe("updateMapStatistic", () => {
+            it("should update the classification and the style of the map", async () => {
+                wrapper = createWrapper();
+                await wrapper.setData({selectedColumn: "2020"});
+                const updateMapClassification = sinon.stub(wrapper.vm, "updateMapClassification"),
+                    updateFeatureStyle = sinon.stub(wrapper.vm, "updateFeatureStyle");
+
+                wrapper.vm.updateMapStatistic();
+
+                expect(updateMapClassification.calledOnce).to.be.true;
+                expect(updateFeatureStyle.calledOnceWith("2020", wrapper.vm.selectedReferenceData)).to.be.true;
             });
         });
         describe("prepareStatisticsData", () => {

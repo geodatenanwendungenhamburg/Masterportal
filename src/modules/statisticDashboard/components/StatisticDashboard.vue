@@ -96,6 +96,7 @@ export default {
             showGrid: false,
             referenceFeatures: {},
             selectedColumn: undefined,
+            selectedMapStatisticName: undefined,
             legendValue: [],
             showNoLegendData: false,
             showLimitView: false,
@@ -197,15 +198,24 @@ export default {
          * @returns {Object} The statistics data for the chosen statistic name.
          */
         statisticForStepValues () {
-            if (!isObject(this.statisticsData?.[this.chosenStatisticName])) {
+            if (!isObject(this.statisticsData?.[this.mapStatisticName])) {
                 return {};
             }
             if (this.selectedReferenceData?.type === "region") {
-                return Object.fromEntries(Object.entries(this.statisticsData[this.chosenStatisticName])
+                return Object.fromEntries(Object.entries(this.statisticsData[this.mapStatisticName])
                     .filter(([regionName]) => regionName !== this.selectedReferenceData.value)
                 );
             }
-            return this.statisticsData[this.chosenStatisticName];
+            return this.statisticsData[this.mapStatisticName];
+        },
+
+        /**
+         * Gets the name of the statistic shown on the map.
+         * This is the specific statistic selected in the table of the specific statistics, otherwise the chosen statistic.
+         * @returns {String} The name of the statistic shown on the map.
+         */
+        mapStatisticName () {
+            return this.selectedMapStatisticName ?? this.chosenStatisticName;
         },
 
         /**
@@ -389,7 +399,7 @@ export default {
                     groupBy: this.isSpecificsRegionGrid ? this.regionColumnName : "",
                     exportData: this.specificsExportData,
                     totalProp: this.getTotalProp(this.addTotalCount && this.valueDisplay !== "relative"),
-                    selectMode: false
+                    selectMode: this.selectMode
                 };
             }
             return {
@@ -438,6 +448,21 @@ export default {
         }
     },
     watch: {
+        /**
+         * Shows the chosen statistic on the map again when the specifics are switched to or from the grid by region,
+         * because the columns of the grouped table are dates and no specific statistic can be selected there.
+         * @returns {void}
+         */
+        isSpecificsRegionGrid () {
+            this.resetMapStatistic();
+        },
+        /**
+         * Shows the chosen statistic on the map again when the shown specific statistics change, e.g. by switching between absolute and relative values.
+         * @returns {void}
+         */
+        specificsChartNames () {
+            this.resetMapStatistic();
+        },
         selectedReferenceData (val) {
             if (this.selectedRegionsValues.length && this.selectedDates.length) {
                 this.checkFilterSettings(this.selectedRegionsValues, this.selectedDatesValues, val);
@@ -514,6 +539,7 @@ export default {
          * @param {String} statisticName - The new value of `chosenStatisticName`.
          */
         chosenStatisticName (statisticName) {
+            this.selectedMapStatisticName = undefined;
             this.specificOption = this.showTotalOfChosenStatistic ? "total" : this.defaultSpecificOption;
             this.showTotalOfChosenStatistic = false;
             this.statisticNameOfChart = [statisticName];
@@ -1066,7 +1092,7 @@ export default {
         updateFeatureStyle (date, selectedReferenceData) {
             const regionNameAttribute = this.getSelectedLevelRegionNameAttributeInDepth(this.selectedLevel?.mappingFilter?.regionNameAttribute).attrName,
                   styleFunction = FeaturesHandler.getStyleFunction(
-                      this.statisticsData?.[this.chosenStatisticName],
+                      this.statisticsData?.[this.mapStatisticName],
                       this.colorPalette.map(v => [...v, this.opacity]),
                       date,
                       regionNameAttribute,
@@ -1088,8 +1114,8 @@ export default {
                 });
             });
 
-            if (isObject(this.statisticsData?.[this.chosenStatisticName])) {
-                this.featureWithoutValue = Object.values(this.statisticsData[this.chosenStatisticName]).some(
+            if (isObject(this.statisticsData?.[this.mapStatisticName])) {
+                this.featureWithoutValue = Object.values(this.statisticsData[this.mapStatisticName]).some(
                     regionValue => !isNumber(regionValue[date])
                 );
             }
@@ -1136,6 +1162,51 @@ export default {
         },
 
         /**
+         * Handles the click on a table column.
+         * In the table of the specific statistics, which is not grouped by region, the columns are the specific statistics, otherwise the dates.
+         * @param {String} columnName - The name of the selected column.
+         * @returns {void}
+         */
+        onColumnSelected (columnName) {
+            if (this.isSpecificsTable && !this.isSpecificsRegionGrid) {
+                this.setSelectedMapStatistic(columnName);
+                return;
+            }
+            this.setSelectedColumn(columnName);
+        },
+
+        /**
+         * Shows the given specific statistic on the map for the selected date.
+         * @param {String} statisticName - The name of the specific statistic.
+         * @returns {void}
+         */
+        setSelectedMapStatistic (statisticName) {
+            this.selectedMapStatisticName = statisticName;
+            this.updateMapStatistic();
+        },
+
+        /**
+         * Shows the chosen statistic on the map again instead of a selected specific statistic.
+         * @returns {void}
+         */
+        resetMapStatistic () {
+            if (typeof this.selectedMapStatisticName === "undefined") {
+                return;
+            }
+            this.selectedMapStatisticName = undefined;
+            this.updateMapStatistic();
+        },
+
+        /**
+         * Updates the classification and the style of the map for the statistic shown on the map.
+         * @returns {void}
+         */
+        updateMapStatistic () {
+            this.updateMapClassification();
+            this.updateFeatureStyle(this.selectedColumn, this.selectedReferenceData);
+        },
+
+        /**
          * Set the selected table column.
          * @param {String} value - The selected column (date).
          * @returns {void}
@@ -1146,11 +1217,19 @@ export default {
             }
 
             this.selectedColumn = value;
+            this.updateMapClassification();
+        },
+
+        /**
+         * Updates the classification of the map for the statistic shown on the map and the selected column.
+         * @returns {void}
+         */
+        updateMapClassification () {
             this.noDataInColumn = undefined;
 
             if (this.classificationMode === "custom") {
                 this.noDataInColumn =
-                    FeaturesHandler.getStatisticValuesByDate(this.statisticsData[this.chosenStatisticName], this.selectedColumn).length === 0;
+                    FeaturesHandler.getStatisticValuesByDate(this.statisticsData[this.mapStatisticName], this.selectedColumn).length === 0;
                 this.updateFeatureStyle(this.selectedColumn, this.selectedReferenceData);
                 return;
             }
@@ -1644,10 +1723,10 @@ export default {
                 return;
             }
 
-            const {selectedLevel, statisticsData, chosenStatisticName, selectedColumn, $refs, getSelectedLevelRegionNameAttributeInDepth, maxDecimalPlaces} = this,
+            const {selectedLevel, statisticsData, mapStatisticName, selectedColumn, $refs, getSelectedLevelRegionNameAttributeInDepth, maxDecimalPlaces} = this,
                   regionNameAttribute = getSelectedLevelRegionNameAttributeInDepth(selectedLevel?.mappingFilter?.regionNameAttribute).attrName,
                   region = feature.get(regionNameAttribute),
-                  statName = chosenStatisticName,
+                  statName = mapStatisticName,
                   statisticData = statisticsData?.[statName],
                   rawValue = statisticData?.[region]?.[selectedColumn],
                   groupSeparator = Intl.NumberFormat(i18next.language).formatToParts(1000.1).find(part => part.type === "group").value,
@@ -2606,6 +2685,7 @@ export default {
          * @returns {void}
          */
         resetLevel () {
+            this.selectedMapStatisticName = undefined;
             this.loadedFilterData = false;
             this.regions = [];
             this.allRegions = [];
@@ -2926,7 +3006,7 @@ export default {
                     :clickable-rows="highlightRegions"
                     sort-by-numeric-value
                     @set-sorted-rows="setSortedRows"
-                    @column-selected="setSelectedColumn"
+                    @column-selected="onColumnSelected"
                     @row-selected="setHighlightedRegionFromTable"
                     @toggle-modal-view="showTableModal = true"
                 />
@@ -2969,7 +3049,7 @@ export default {
                             :selected-row-ids="selectedTableRowIds"
                             sort-by-numeric-value
                             @set-sorted-rows="setSortedRows"
-                            @column-selected="setSelectedColumn"
+                            @column-selected="onColumnSelected"
                             @toggle-modal-view="showTableModal = false"
                         />
                     </template>
@@ -3060,7 +3140,7 @@ export default {
                 </h5>
                 <div v-if="chosenStatisticName !== 'all'">
                     <div class="mb-2">
-                        {{ chosenStatisticName }} - {{ selectedColumn }}
+                        {{ mapStatisticName }} - {{ selectedColumn }}
                     </div>
                     <div class="row mb-2 ms-2">
                         <div
