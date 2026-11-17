@@ -882,11 +882,12 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             };
 
             it("should return the props of the specifics table without export and fixed data", () => {
-                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true});
+                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true, specificsExportData: false});
 
                 expect(result).to.deep.equal({
                     title: "Population",
                     groupBy: "",
+                    exportData: false,
                     totalProp: {enabled: true},
                     selectMode: false
                 });
@@ -1252,39 +1253,52 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.statisticsData = statisticsData;
             });
         });
-        describe("loadTableExportData", () => {
-            it("should set exportTableData to empty object when downloadData returns null", () => {
-                // eslint-disable-next-line no-shadow
-                const wrapper = shallowMount(StatisticDashboard, {
-                        global: {
-                            plugins: [store, pinia]
-                        }
-                    }),
-                    downloadDataStub = sinon.stub(wrapper.vm, "downloadData").callsFake((callback) => {
-                        callback(null);
-                    });
-
-                wrapper.vm.loadTableExportData();
-
-                expect(downloadDataStub.calledOnce).to.be.true;
-                expect(wrapper.vm.exportTableData).to.deep.equal({});
+        describe("specificsExportData", () => {
+            it("should return false if the specifics are not shown grouped by region", () => {
+                expect(StatisticDashboard.computed.specificsExportData.call({isSpecificsRegionGrid: false})).to.be.false;
             });
-            it("should set exportTableData when downloadData returns data", () => {
-                // eslint-disable-next-line no-shadow
-                const wrapper = shallowMount(StatisticDashboard, {
-                        global: {
-                            plugins: [store, pinia]
-                        }
-                    }),
-                    fakeData = [["header1", "header2"], ["val1", "val2"]],
-                    stub = sinon.stub(wrapper.vm, "downloadData").callsFake((callback) => {
-                        callback(fakeData);
-                    });
+            it("should return the export data of the specific statistics if they are grouped by region", () => {
+                const getSpecificsChartData = sinon.stub().returns({specific: true}),
+                    getSpecificsExportData = sinon.stub().returns([["header"]]);
 
-                wrapper.vm.loadTableExportData();
+                expect(StatisticDashboard.computed.specificsExportData.call({
+                    isSpecificsRegionGrid: true,
+                    statisticsData: {data: true},
+                    specificsChartNames: ["Female", "Male"],
+                    getSpecificsChartData,
+                    getSpecificsExportData
+                })).to.deep.equal([["header"]]);
+                expect(getSpecificsChartData.calledOnceWith({data: true}, ["Female", "Male"])).to.be.true;
+                expect(getSpecificsExportData.calledOnceWith({specific: true})).to.be.true;
+            });
+        });
+        describe("getSpecificsExportData", () => {
+            it("should return an empty array if there is no data", () => {
+                wrapper = createWrapper();
 
-                expect(stub.calledOnce).to.be.true;
-                expect(wrapper.vm.exportTableData).to.deep.equal(fakeData);
+                expect(wrapper.vm.getSpecificsExportData(null)).to.deep.equal([]);
+                expect(wrapper.vm.getSpecificsExportData({})).to.deep.equal([]);
+            });
+            it("should return one row per region and specific statistic with the dates as columns", () => {
+                wrapper = createWrapper();
+                const data = {
+                    "Einwohner weiblich": {
+                        Cuxhaven: {"2015": 100, "2016": 101},
+                        Hamburg: {"2015": 200, "2016": 201}
+                    },
+                    "Einwohner männlich": {
+                        Cuxhaven: {"2015": 110, "2016": 111},
+                        Hamburg: {"2015": 210, "2016": undefined}
+                    }
+                };
+
+                expect(wrapper.vm.getSpecificsExportData(data)).to.deep.equal([
+                    [wrapper.vm.$t("common:modules.statisticDashboard.label.area"), wrapper.vm.$t("common:modules.statisticDashboard.label.statistic_one"), "2015", "2016"],
+                    ["Cuxhaven", "Einwohner weiblich", 100, 101],
+                    ["Cuxhaven", "Einwohner männlich", 110, 111],
+                    ["Hamburg", "Einwohner weiblich", 200, 201],
+                    ["Hamburg", "Einwohner männlich", 210, ""]
+                ]);
             });
         });
         describe("getUniqueValuesForLevel", () => {

@@ -368,6 +368,17 @@ export default {
         },
 
         /**
+         * Gets the export data of the specifics table grouped by region.
+         * @returns {Array[]|Boolean} The rows of the csv for the grouped specifics table, false otherwise to export the table as displayed.
+         */
+        specificsExportData () {
+            if (!this.isSpecificsRegionGrid) {
+                return false;
+            }
+            return this.getSpecificsExportData(this.getSpecificsChartData(this.statisticsData, this.specificsChartNames));
+        },
+
+        /**
          * Gets the table props which differ between the specifics table and the regular table.
          * @returns {Object} The props for the table component.
          */
@@ -376,6 +387,7 @@ export default {
                 return {
                     title: this.chosenStatisticName,
                     groupBy: this.isSpecificsRegionGrid ? this.regionColumnName : "",
+                    exportData: this.specificsExportData,
                     totalProp: this.getTotalProp(this.addTotalCount && this.valueDisplay !== "relative"),
                     selectMode: false
                 };
@@ -795,6 +807,34 @@ export default {
             }, "image/png");
         },
 
+        /**
+         * Gets the export data of the specific statistics with one row per region and specific statistic and the dates as columns.
+         * @param {Object|null} specificsData The prepared data per specific statistic, e.g. {"Einwohner weiblich": {Hamburg: {"2015": 1234}}}.
+         * @returns {Array[]} The rows of the csv including the header row, empty if there is no data.
+         */
+        getSpecificsExportData (specificsData) {
+            if (!isObject(specificsData) || !Object.keys(specificsData).length) {
+                return [];
+            }
+
+            const names = Object.keys(specificsData),
+                  regions = Object.keys(specificsData[names[0]]),
+                  dates = Object.keys(specificsData[names[0]][regions[0]] ?? {}),
+                  header = [
+                      this.$t("common:modules.statisticDashboard.label.area"),
+                      this.$t("common:modules.statisticDashboard.label.statistic_one"),
+                      ...dates
+                  ],
+                  rows = [];
+
+            regions.forEach(region => {
+                names.forEach(name => {
+                    rows.push([region, name, ...dates.map(date => specificsData[name][region]?.[date] ?? "")]);
+                });
+            });
+
+            return [header, ...rows];
+        },
         /**
          * Generates a filename based on the chart title and current date.
          * @returns {string} The filename.
