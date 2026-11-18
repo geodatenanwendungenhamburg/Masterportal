@@ -899,6 +899,31 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(result.title).to.equal("");
             });
         });
+        describe("statisticsForChartUpdate", () => {
+            const context = {
+                selectedStatisticsNames: ["Population", "Employment"],
+                statisticNameOfChart: ["Population"],
+                showGrid: true
+            };
+
+            it("should return all selected statistics in the statistics grid", () => {
+                const result = StatisticDashboard.computed.statisticsForChartUpdate.call({
+                    ...context,
+                    isSpecificsRegionGrid: false
+                });
+
+                expect(result).to.deep.equal(context.selectedStatisticsNames);
+            });
+
+            it("should return the current statistic in the region grid", () => {
+                const result = StatisticDashboard.computed.statisticsForChartUpdate.call({
+                    ...context,
+                    isSpecificsRegionGrid: true
+                });
+
+                expect(result).to.deep.equal(context.statisticNameOfChart);
+            });
+        });
     });
     describe("watchers", () => {
         it("should reset the specific option to total if chosenStatisticName is changed", async () => {

@@ -228,6 +228,15 @@ export default {
             return [this.highlightedRegion];
         },
         /**
+         * Gets the statistic names to redraw in the current chart view.
+         * @returns {String[]} The statistic names.
+         */
+        statisticsForChartUpdate () {
+            return this.showGrid && !this.isSpecificsRegionGrid
+                ? this.selectedStatisticsNames
+                : this.statisticNameOfChart;
+        },
+        /**
          * Gets the names of the selected statistics.
          * @returns {String[]} The names.
          */
@@ -1926,14 +1935,14 @@ export default {
             this.allFilteredRegions = this.allFilteredRegions.filter(item => item !== singleRegion);
             this.allFilteredRegions.unshift(singleRegion);
             this.numberOfColouredBars = this.selectedFilteredRegions.length;
-            this.handleChartData(this.statisticNameOfChart, this.diagramType === "line" ? this.selectedFilteredRegions : this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
+            this.handleChartData(this.statisticsForChartUpdate, this.diagramType === "line" ? this.selectedFilteredRegions : this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
         },
         /**
          * Increases the canvas size by 45 pixels.
          * @returns {void}
          */
         updateChartSize () {
-            const chart = document.querySelector(".chart-container"),
+            const chart = this.$refs.chartContainer,
                   totalBars = this.allFilteredRegions.length,
                   chartHeight = 400,
                   newHeight = (totalBars - this.barLimit) * 45 + chartHeight;
@@ -1948,7 +1957,7 @@ export default {
         removeRegion (region) {
             if (this.diagramType === "line") {
                 this.selectedFilteredRegions = this.selectedFilteredRegions.filter(item => item !== region);
-                this.handleChartData(this.statisticNameOfChart, this.selectedFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
+                this.handleChartData(this.statisticsForChartUpdate, this.selectedFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
             }
             else if (this.diagramType === "bar") {
                 const index = this.allFilteredRegions.indexOf(region);
@@ -1956,7 +1965,7 @@ export default {
                 this.selectedFilteredRegions = this.selectedFilteredRegions.filter(item => item !== region);
                 this.allFilteredRegions.push(this.allFilteredRegions.splice(index, 1)[0]);
                 this.numberOfColouredBars = this.selectedFilteredRegions.length;
-                this.handleChartData(this.statisticNameOfChart, this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
+                this.handleChartData(this.statisticsForChartUpdate, this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
             }
         },
         /**
