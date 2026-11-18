@@ -4,15 +4,15 @@ v3.x.y
 
 ## severity (bug, enhancement, proposal, task)
 
-/label ~bug
+bug
 
 ## priority (trivial, minor, moderate, major, critical, blocker)
 
-/label ~moderate
+moderate
 
 ## Summary
 
-<!-- HTML comments are not displayed -->
+<!-- Summarize the bug encountered concisely -->
 (Summarize the bug encountered concisely)
 
 ## Steps to reproduce
