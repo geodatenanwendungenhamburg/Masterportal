@@ -1,10 +1,15 @@
-Bitte schreiben Sie in den Text, worum es geht und fügen möglichst viele Informationen hinzu (Links, Screenshots etc.)
+## Version number
 
+v3.x.y
 
-Bitte fügen Sie folgende hinzu:
+## severity (bug, enhancement, proposal, task)
 
-Masterportal Versionsnummer:
+enhancement
 
-Priorität: trivial, minor, major, critical, blocker
+## priority (trivial, minor, moderate, major, critical, blocker)
 
-Typ: bug, enhancement, proposal, task
+moderate
+
+## Description
+
+(Describe the issue)
