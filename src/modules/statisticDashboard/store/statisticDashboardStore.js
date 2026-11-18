@@ -53,6 +53,7 @@ import getters from "./gettersStatisticDashboard.js";
  * @property {Boolean} addTotalCount If true, a row with total count will be inserted in table.
  * @property {Number|null} lineLimit The number of lines from which the line diagram is limited.
  * @property {Number|null} barLimit The number of bars from which the bar diagram is limited.
+ * @property {Number} initialLimitedRegionCount The number of regions shown initially in a limited chart.
  * @property {String} downloadFilename The exported file name.
  * @property {String} chosenStatisticName The clicked chosen statistic name.
  * @property {Boolean} isFeatureLoaded If true, the features of layer are loaded.
@@ -115,6 +116,7 @@ export const useStatisticDashboardStore = defineStore("statisticDashboard", {
         lineLimit: null,
         downloadFilename: "Statistic Dashboard Download",
         barLimit: null,
+        initialLimitedRegionCount: 10,
         chosenStatisticName: "",
         isFeatureLoaded: true,
         valueDisplay: "absolute",

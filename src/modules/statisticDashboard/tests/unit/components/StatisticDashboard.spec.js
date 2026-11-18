@@ -2693,6 +2693,25 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(prepareChartDataStub.calledWith("foo", "bar", undefined, "bar", "horizontal")).to.be.true;
             });
+            it("should call prepareChartData to render an empty chart if all regions are removed in the limit view", async () => {
+                wrapper = createWrapper();
+                const prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
+
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.handleChartData(["foo"], [], ["date1"], {foo: "bar"}, false, []);
+                await wrapper.vm.$nextTick();
+
+                expect(prepareChartDataStub.calledWith("foo", "bar", undefined, "bar")).to.be.true;
+            });
+            it("should not call prepareChartData without regions if the limit view is hidden", async () => {
+                wrapper = createWrapper();
+                const prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
+
+                wrapper.vm.handleChartData(["foo"], [], ["date1"], {foo: "bar"}, false, []);
+                await wrapper.vm.$nextTick();
+
+                expect(prepareChartDataStub.called).to.be.false;
+            });
             it("isLineChart should be true for at least two selected dates and false otherwise", () => {
                 wrapper = createWrapper();
 
@@ -3443,136 +3462,227 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 });
             });
         });
-        describe("limitingDataForChart", () => {
-            const data = {
-                    "Region1": {
-                        "2021": 80395,
-                        "2022": 73800
-                    },
-                    "Region2": {
-                        "2021": 4478,
-                        "2022": 4260
-                    },
-                    "Region3": {
-                        "2021": 6186,
-                        "2022": 6065
-                    },
-                    "Region4": {
-                        "2021": 6186,
-                        "2022": 6065
-                    }
-                },
-                expectedObject = {
-                    "Region1": {
-                        "2021": 80395,
-                        "2022": 73800
-                    },
-                    "Region2": {
-                        "2021": 4478,
-                        "2022": 4260
-                    },
-                    "Region3": {
-                        "2021": 6186,
-                        "2022": 6065
-                    }
-                },
-                expectedBarObject = {
-                    "Region1": {
-                        "2021": 80395,
-                        "2022": 73800
-                    },
-                    "Region2": {
-                        "2021": 4478,
-                        "2022": 4260
-                    },
-                    "Region3": {
-                        "2021": 6186,
-                        "2022": 6065
-                    },
-                    "Region4": {
-                        "2021": 6186,
-                        "2022": 6065
-                    }
-                },
-                expectedArray = [
-                    "Region1",
-                    "Region2",
-                    "Region3"
-                ],
-                expectedBarArray = [
-                    "Region1",
-                    "Region2",
-                    "Region3",
-                    "Region4"
-                ];
+        describe("applyRegionLimit", () => {
+            const regionNames = Array.from({length: 12}, (value, index) => `Region${index + 1}`),
+                data = Object.fromEntries(regionNames.map((region, index) => [region, {2021: index}]));
 
-            it("should return trimmed object for line charts", async () => {
+            it("should limit the data to the first ten regions, select them and reset the chart size if more regions than the limit are given", () => {
                 wrapper = createWrapper();
+                wrapper.vm.canvasSize = "500px";
 
-                await wrapper.setData({diagramType: "line"});
-
-                expect(wrapper.vm.limitingDataForChart(data, 3)).to.deep.equal(expectedObject);
+                expect(Object.keys(wrapper.vm.applyRegionLimit(data, 11, 10))).to.deep.equal(regionNames.slice(0, 10));
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(regionNames.slice(0, 10));
                 expect(wrapper.vm.showLimitView).to.be.true;
-                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(expectedArray);
+                expect(wrapper.vm.canvasSize).to.be.undefined;
             });
-            it("should return trimmed object for bar charts", async () => {
+            it("should limit the data to the selected regions if the limit view is shown", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.selectedFilteredRegions = ["Region12", "Region1"];
+
+                expect(wrapper.vm.applyRegionLimit(data, 11, 10)).to.deep.equal({Region12: {2021: 11}, Region1: {2021: 0}});
+            });
+            it("should return the data unchanged and hide the limit view if the limit is not exceeded", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = true;
+
+                expect(wrapper.vm.applyRegionLimit(data, 12, 10)).to.equal(data);
+                expect(wrapper.vm.showLimitView).to.be.false;
+            });
+            it("should return the data unchanged if no limit is configured", () => {
                 wrapper = createWrapper();
 
-                await wrapper.setData({diagramType: "bar"});
+                expect(wrapper.vm.applyRegionLimit(data, null, 10)).to.equal(data);
+                expect(wrapper.vm.showLimitView).to.be.false;
+            });
+            it("should return undefined data unchanged", () => {
+                wrapper = createWrapper();
 
-                expect(wrapper.vm.limitingDataForChart(data, 4)).to.deep.equal(expectedBarObject);
+                expect(wrapper.vm.applyRegionLimit(undefined, 11, 10)).to.be.undefined;
+                expect(wrapper.vm.showLimitView).to.be.false;
+            });
+        });
+        describe("getChartContainerHeight", () => {
+            it("should return the enlarged height for a limited bar chart", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.canvasSize = "490px";
+
+                expect(wrapper.vm.getChartContainerHeight("bar")).to.equal("490px");
+            });
+            it("should return an empty string for a line chart", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.canvasSize = "490px";
+
+                expect(wrapper.vm.getChartContainerHeight("line")).to.equal("");
+            });
+            it("should return an empty string if the limit view is hidden", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = false;
+                wrapper.vm.canvasSize = "490px";
+
+                expect(wrapper.vm.getChartContainerHeight("bar")).to.equal("");
+            });
+            it("should return an empty string if the chart is not enlarged", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.canvasSize = undefined;
+
+                expect(wrapper.vm.getChartContainerHeight("bar")).to.equal("");
+                expect(wrapper.vm.getChartContainerHeight(undefined)).to.equal("");
+            });
+        });
+        describe("pickRegions", () => {
+            const data = {Region1: {2021: 1}, Region2: {2021: 2}, Region3: {2021: 3}};
+
+            it("should return the data of the given regions in the order of the regions", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.pickRegions(data, ["Region3", "Region1"])).to.deep.equal({Region3: {2021: 3}, Region1: {2021: 1}});
+            });
+            it("should ignore regions that do not exist in the data", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.pickRegions(data, ["Region4", "Region2"])).to.deep.equal({Region2: {2021: 2}});
+            });
+            it("should return an empty object for no regions or empty data", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.pickRegions(data, [])).to.deep.equal({});
+                expect(wrapper.vm.pickRegions({}, ["Region1"])).to.deep.equal({});
+            });
+        });
+        describe("removeDeselectedFilteredRegions", () => {
+            it("should remove the regions that are no longer selected in the filter", () => {
+                dashboardStore.selectedRegions = [{label: "Region1", value: "Region1"}, {label: "Region3", value: "Region3"}];
+                wrapper = createWrapper();
+                wrapper.vm.selectedFilteredRegions = ["Region1", "Region2", "Region3"];
+
+                wrapper.vm.removeDeselectedFilteredRegions();
+
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["Region1", "Region3"]);
+            });
+            it("should remove all regions if no region is selected in the filter", () => {
+                dashboardStore.selectedRegions = [];
+                wrapper = createWrapper();
+                wrapper.vm.selectedFilteredRegions = ["Region1"];
+
+                wrapper.vm.removeDeselectedFilteredRegions();
+
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal([]);
+            });
+        });
+        describe("limitSpecificsChartData", () => {
+            const regionNames = Array.from({length: 12}, (value, index) => `Region${index + 1}`),
+                dataByStatistic = {
+                    Male: Object.fromEntries(regionNames.map((region, index) => [region, {2021: index}])),
+                    Female: Object.fromEntries(regionNames.map((region, index) => [region, {2021: index + 100}]))
+                };
+
+            it("should limit the regions of all specific statistics to the first ten regions if more regions than the bar limit are selected", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 11;
+
+                const result = wrapper.vm.limitSpecificsChartData(dataByStatistic);
+
+                expect(Object.keys(result.Male)).to.deep.equal(regionNames.slice(0, 10));
+                expect(Object.keys(result.Female)).to.deep.equal(regionNames.slice(0, 10));
                 expect(wrapper.vm.showLimitView).to.be.true;
-                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(expectedArray);
-                expect(wrapper.vm.allFilteredRegions).to.deep.equal(expectedBarArray);
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(regionNames.slice(0, 10));
+            });
+            it("should limit the regions to the configured initial region count", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 11;
+                dashboardStore.initialLimitedRegionCount = 3;
+
+                const result = wrapper.vm.limitSpecificsChartData(dataByStatistic);
+
+                expect(Object.keys(result.Male)).to.deep.equal(regionNames.slice(0, 3));
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(regionNames.slice(0, 3));
+            });
+            it("should use the selected regions if the limit view is shown", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 11;
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.selectedFilteredRegions = ["Region3", "Region1"];
+
+                expect(wrapper.vm.limitSpecificsChartData(dataByStatistic)).to.deep.equal({
+                    Male: {Region3: {2021: 2}, Region1: {2021: 0}},
+                    Female: {Region3: {2021: 102}, Region1: {2021: 100}}
+                });
+            });
+            it("should return the data unchanged and hide the limit view if the bar limit is not exceeded", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 12;
+                wrapper.vm.showLimitView = true;
+
+                expect(wrapper.vm.limitSpecificsChartData(dataByStatistic)).to.equal(dataByStatistic);
+                expect(wrapper.vm.showLimitView).to.be.false;
+            });
+            it("should return the data unchanged if no bar limit is configured", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = null;
+
+                expect(wrapper.vm.limitSpecificsChartData(dataByStatistic)).to.equal(dataByStatistic);
+                expect(wrapper.vm.showLimitView).to.be.false;
+            });
+            it("should return the data unchanged for empty data", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 2;
+
+                expect(wrapper.vm.limitSpecificsChartData({})).to.deep.equal({});
+                expect(wrapper.vm.showLimitView).to.be.false;
             });
         });
         describe("addSelectedFilteredRegions", () => {
-            it("should add region", async () => {
+            it("should set the selected regions, resize the bar chart and redraw it", () => {
                 wrapper = createWrapper();
+                const handleChartDataStub = sinon.stub(wrapper.vm, "handleChartData"),
+                    updateChartSizeStub = sinon.stub(wrapper.vm, "updateChartSize");
 
-                wrapper.vm.selectedFilteredRegions = ["aaaa", "bbbb", "ccccc"];
-                wrapper.vm.allFilteredRegions = ["aaaa", "bbbb", "ccccc", "ddddd"];
-                wrapper.vm.addSelectedFilteredRegions(["aaaa", "bbbb", "ccccc", "ddddd"]);
-                await wrapper.vm.$nextTick();
+                wrapper.vm.diagramType = "bar";
+                wrapper.vm.selectedFilteredRegions = ["aaaa", "bbbb"];
+                wrapper.vm.addSelectedFilteredRegions(["aaaa", "bbbb", "cccc"]);
 
-                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["ddddd", "aaaa", "bbbb", "ccccc"]);
-                expect(wrapper.vm.allFilteredRegions).to.deep.equal(["ddddd", "aaaa", "bbbb", "ccccc"]);
-                expect(wrapper.vm.numberOfColouredBars).to.be.equal(4);
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["aaaa", "bbbb", "cccc"]);
+                expect(updateChartSizeStub.calledOnce).to.be.true;
+                expect(handleChartDataStub.calledOnce).to.be.true;
+                expect(handleChartDataStub.firstCall.args[1]).to.deep.equal(["aaaa", "bbbb", "cccc"]);
+            });
+            it("should remove deselected regions without resizing a line chart", () => {
+                wrapper = createWrapper();
+                const handleChartDataStub = sinon.stub(wrapper.vm, "handleChartData"),
+                    updateChartSizeStub = sinon.stub(wrapper.vm, "updateChartSize");
+
+                wrapper.vm.diagramType = "line";
+                wrapper.vm.selectedFilteredRegions = ["aaaa", "bbbb"];
+                wrapper.vm.addSelectedFilteredRegions(["bbbb"]);
+
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["bbbb"]);
+                expect(updateChartSizeStub.notCalled).to.be.true;
+                expect(handleChartDataStub.firstCall.args[1]).to.deep.equal(["bbbb"]);
             });
         });
-        describe("removeRegion", () => {
-            it("should remove selected region", async () => {
-                // eslint-disable-next-line no-shadow
-                const wrapper = shallowMount(StatisticDashboard, {
-                    global: {
-                        plugins: [store, pinia]
-                    }
-                });
+        describe("updateChartSize", () => {
+            it("should enlarge the chart by 45 pixels per selected region exceeding the bar limit", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 2;
+                wrapper.vm.selectedFilteredRegions = ["a", "b", "c", "d"];
 
-                await wrapper.setData({diagramType: "line"});
-                wrapper.vm.selectedFilteredRegions = ["aaaa", "bbbb", "ccccc", "ddddd"];
-                wrapper.vm.removeRegion("ddddd");
-                await wrapper.vm.$nextTick();
+                wrapper.vm.updateChartSize();
 
-                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["aaaa", "bbbb", "ccccc"]);
+                expect(wrapper.vm.canvasSize).to.equal("490px");
             });
-            it("should remove region", async () => {
-                // eslint-disable-next-line no-shadow
-                const wrapper = shallowMount(StatisticDashboard, {
-                    global: {
-                        plugins: [store, pinia]
-                    }
-                });
+            it("should reset the chart size if the bar limit is not exceeded", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 2;
+                wrapper.vm.canvasSize = "490px";
+                wrapper.vm.selectedFilteredRegions = ["a"];
 
-                await wrapper.setData({diagramType: "bar", allFilteredRegions: ["aaaa", "bbbb", "ccccc", "ddddd"]});
-                wrapper.vm.selectedFilteredRegions = ["aaaa", "bbbb", "ccccc", "ddddd"];
-                wrapper.vm.allFilteredRegions = ["aaaa", "bbbb", "ccccc", "ddddd", "eeeee"];
-                wrapper.vm.removeRegion("ddddd");
-                await wrapper.vm.$nextTick();
+                wrapper.vm.updateChartSize();
 
-                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["aaaa", "bbbb", "ccccc"]);
-                expect(wrapper.vm.allFilteredRegions).to.deep.equal(["aaaa", "bbbb", "ccccc", "eeeee", "ddddd"]);
-                expect(wrapper.vm.numberOfColouredBars).to.be.equal(3);
+                expect(wrapper.vm.canvasSize).to.be.undefined;
             });
         });
         describe("createColorPalette", () => {

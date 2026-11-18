@@ -56,7 +56,9 @@ const filterMap = {
     "PropertyIsGreaterThan": ">",
     "PropertyIsGreaterThanOrEqualTo": ">="
 };
-const maxOafFilterLength = 2000;
+const maxOafFilterLength = 2000,
+      limitedChartBaseHeight = 400,
+      limitedChartBarHeight = 45;
 
 export default {
     name: "StatisticDashboard",
@@ -101,8 +103,6 @@ export default {
             showNoLegendData: false,
             showLimitView: false,
             selectedFilteredRegions: [],
-            allFilteredRegions: [],
-            numberOfColouredBars: 3,
             diagramType: undefined,
             sideMenuWidth: undefined,
             canvasSize: undefined,
@@ -169,6 +169,7 @@ export default {
             "colorScheme",
             "lineLimit",
             "barLimit",
+            "initialLimitedRegionCount",
             "levelTitle",
             "subtitle",
             "addTotalCount",
@@ -473,9 +474,6 @@ export default {
          * @returns {void}
          */
         selectedDates () {
-            if (this.showLimitView) {
-                this.updateLimitedData();
-            }
             this.checkFilterSettings(this.selectedRegionsValues, this.selectedDatesValues, this.selectedReferenceData);
         },
         /**
@@ -488,7 +486,7 @@ export default {
             }
 
             if (this.showLimitView) {
-                this.updateLimitedData();
+                this.removeDeselectedFilteredRegions();
             }
             if (!this.selectedRegionsValues.includes(this.highlightedRegion)) {
                 this.highlightedRegion = null;
@@ -500,9 +498,6 @@ export default {
          * @returns {void}
          */
         selectedStatisticsKeys () {
-            if (this.showLimitView) {
-                this.updateLimitedData();
-            }
             this.checkFilterSettings(this.selectedRegionsValues, this.selectedDatesValues, this.selectedReferenceData);
         },
         /**
@@ -1811,7 +1806,7 @@ export default {
                 });
             }
 
-            else if (regions.length >= 1 && preparedData?.[filteredStatistics[0]]) {
+            else if ((regions.length >= 1 || this.showLimitView) && preparedData?.[filteredStatistics[0]]) {
                 if (this.isLineChart) {
                     this.$nextTick(() => {
                         this.prepareChartData(filteredStatistics[0], preparedData[filteredStatistics[0]], undefined, "line", undefined, differenceMode);
@@ -1880,7 +1875,7 @@ export default {
                 if (this.$refs.chartContainer.hasChildNodes()) {
                     this.$refs.chartContainer.childNodes[0].remove();
                 }
-                this.$refs.chartContainer.style.height = typeof this.canvasSize !== "undefined" && type === "bar" ? this.canvasSize : "";
+                this.$refs.chartContainer.style.height = this.getChartContainerHeight(type);
                 this.$refs.chartContainer.appendChild(canvasTmp);
             }
             this.diagramType = type;
@@ -1894,41 +1889,20 @@ export default {
                     name += ChartProcessor.getDifferenceModeText(differenceValue);
                 }
 
-                if (this.lineLimit !== null && preparedData && Object.keys(preparedData)?.length > this.lineLimit) {
-                    if (!this.showLimitView) {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, this.limitingDataForChart(preparedData, 3), canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
-                    }
-                    else {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, this.getNewLimitedData(this.selectedFilteredRegions, preparedData), canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
-                    }
+                const lineData = this.applyRegionLimit(preparedData, this.lineLimit, this.initialLimitedRegionCount);
 
-                }
-                else {
-                    this.showLimitView = false;
-                    this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, preparedData, canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
-                }
+                this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, lineData, canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
             }
             else if (type === "bar") {
-                if (this.barLimit !== null && preparedData && Object.keys(preparedData)?.length > this.barLimit) {
-                    if (typeof differenceMode === "string") {
-                        const differenceValue = differenceMode === "region" ? this.selectedReferenceData?.value : this.selectedReferenceData?.value?.title;
+                const barData = this.applyRegionLimit(preparedData, this.barLimit, this.initialLimitedRegionCount);
 
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceValue, false, renderSimple, this.differenceChartColors, plugins);
-                    }
-                    else {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, this.numberOfColouredBars, renderSimple, ["#B8CCF2", "#d3d3d3"], plugins);
-                    }
+                if (typeof differenceMode === "string") {
+                    const differenceValue = differenceMode === "region" ? this.selectedReferenceData?.value : this.selectedReferenceData?.value?.title;
+
+                    this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, barData, direction, canvasTmp, differenceValue, false, renderSimple, this.differenceChartColors, plugins);
                 }
                 else {
-                    this.showLimitView = false;
-                    if (typeof differenceMode === "string") {
-                        const differenceValue = differenceMode === "region" ? this.selectedReferenceData?.value : this.selectedReferenceData?.value?.title;
-
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceValue, false, renderSimple, this.differenceChartColors, plugins);
-                    }
-                    else {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceMode, false, renderSimple, undefined, plugins);
-                    }
+                    this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, barData, direction, canvasTmp, differenceMode, false, renderSimple, undefined, plugins);
                 }
                 if (renderSimple) {
                     this.currentChart[uniqueTopic].chart.canvas.addEventListener("mousemove", (e) => {
@@ -1977,19 +1951,40 @@ export default {
             if (chartContainer.hasChildNodes()) {
                 chartContainer.childNodes[0].remove();
             }
-            chartContainer.style.height = "";
-            chartContainer.appendChild(canvas);
-
-            this.showLimitView = false;
             this.diagramType = asLine ? "line" : "bar";
+
+            const chartData = asLine ? dataByStatistic : this.limitSpecificsChartData(dataByStatistic);
+
+            chartContainer.style.height = this.getChartContainerHeight(this.diagramType);
+            chartContainer.appendChild(canvas);
 
             this.currentChart[title] = markRaw({
                 chart: asLine
-                    ? ChartProcessor.createLineChart(lineName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts, false, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay}, undefined, true)
-                    : ChartProcessor.createGroupedBarChart(name, dataByStatistic, direction, canvas, this.colorScheme.lineCharts, differenceValue, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay})
+                    ? ChartProcessor.createLineChart(lineName, ChartProcessor.mergeStatisticsForLineChart(chartData), canvas, this.colorScheme.lineCharts, false, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay}, undefined, true)
+                    : ChartProcessor.createGroupedBarChart(name, chartData, direction, canvas, this.colorScheme.lineCharts, differenceValue, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay})
             });
 
             this.specificsChartName = name;
+        },
+
+        /**
+         * Limits the regions of the grouped bar chart to the filtered regions of the limit view, if more regions than the bar limit are selected.
+         * Shows the limit view with the same regions as in the total statistic.
+         * @param {Object} dataByStatistic The prepared data per specific statistic.
+         * @returns {Object} The data per specific statistic, limited to the filtered regions.
+         */
+        limitSpecificsChartData (dataByStatistic) {
+            const regionData = Object.values(dataByStatistic)[0];
+
+            if (!isObject(regionData)) {
+                return dataByStatistic;
+            }
+            this.applyRegionLimit(regionData, this.barLimit, this.initialLimitedRegionCount);
+            if (!this.showLimitView) {
+                return dataByStatistic;
+            }
+
+            return Object.fromEntries(Object.entries(dataByStatistic).map(([statistic, data]) => [statistic, this.pickRegions(data, this.selectedFilteredRegions)]));
         },
 
         /**
@@ -2033,97 +2028,72 @@ export default {
         },
 
         /**
-         * Limiting the number of data for charts.
-         * @param {Object} data The data.
-         * @param {Number} number Number of data in the chart.
-         * @returns {Object} The trimmed data.
+         * Applies the region limit to the chart data and updates the limit view accordingly.
+         * If more regions than the limit are given, the limit view is shown and the data is limited to the regions selected in it.
+         * When the limit view is opened, the first regions up to the given count are selected.
+         * Otherwise the limit view is hidden.
+         * @param {Object} data The data per region.
+         * @param {Number|null} limit The number of regions from which the chart is limited, null for no limit.
+         * @param {Number} initialCount The number of regions filtered initially.
+         * @returns {Object} The limited data or the given data if the chart is not limited.
          */
-        limitingDataForChart (data, number) {
-            const limitData = Object.fromEntries(Object.entries(data).slice(0, number));
-
-            this.selectedFilteredRegions = this.diagramType === "line" ? Object.keys(limitData) : Object.keys(limitData).slice(0, 3);
-            this.allFilteredRegions = Object.keys(limitData);
-            this.showLimitView = true;
-
-            return limitData;
+        applyRegionLimit (data, limit, initialCount) {
+            if (limit === null || !isObject(data) || Object.keys(data).length <= limit) {
+                this.showLimitView = false;
+                return data;
+            }
+            if (!this.showLimitView) {
+                this.selectedFilteredRegions = Object.keys(data).slice(0, initialCount);
+                this.canvasSize = undefined;
+                this.showLimitView = true;
+            }
+            return this.pickRegions(data, this.selectedFilteredRegions);
         },
         /**
-         * Adds the selected region to chart data.
+         * Sets the regions selected in the limit view and redraws the chart with them.
          * @param {String[]} regions The selected regions.
          * @returns {void}
          */
         addSelectedFilteredRegions (regions) {
-            if (regions.length < this.selectedFilteredRegions.length) {
-                const singleRegion = this.selectedFilteredRegions.filter(item => !regions.includes(item))[0];
+            this.selectedFilteredRegions = regions;
 
-                this.removeRegion(singleRegion);
-                return;
-            }
-
-            if (this.allFilteredRegions.length > this.barLimit && this.diagramType === "bar") {
+            if (this.diagramType === "bar") {
                 this.updateChartSize();
             }
-
-            const singleRegion = regions.filter(item => !this.selectedFilteredRegions.includes(item))[0];
-
-            this.selectedFilteredRegions.unshift(singleRegion);
-            this.allFilteredRegions = this.allFilteredRegions.filter(item => item !== singleRegion);
-            this.allFilteredRegions.unshift(singleRegion);
-            this.numberOfColouredBars = this.selectedFilteredRegions.length;
-            this.handleChartData(this.statisticsForChartUpdate, this.diagramType === "line" ? this.selectedFilteredRegions : this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
+            this.handleChartData(this.statisticsForChartUpdate, this.selectedFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
         },
         /**
-         * Increases the canvas size by 45 pixels.
+         * Increases the canvas size by the bar height for each selected region exceeding the bar limit.
          * @returns {void}
          */
         updateChartSize () {
-            const chart = this.$refs.chartContainer,
-                  totalBars = this.allFilteredRegions.length,
-                  chartHeight = 400,
-                  newHeight = (totalBars - this.barLimit) * 45 + chartHeight;
+            const exceedingBars = this.selectedFilteredRegions.length - this.barLimit;
 
-            this.canvasSize = chart.style.height = newHeight + "px";
+            this.canvasSize = exceedingBars > 0 ? exceedingBars * limitedChartBarHeight + limitedChartBaseHeight + "px" : undefined;
         },
         /**
-         * Remove the selected region.
-         * @param {String} region The selected region.
+         * Gets the height of the chart container, which is enlarged for a limited bar chart with more regions than the bar limit.
+         * @param {String} type The type of the chart, bar or line.
+         * @returns {String} The enlarged height or an empty string for the default height.
+         */
+        getChartContainerHeight (type) {
+            return type === "bar" && this.showLimitView && typeof this.canvasSize === "string" ? this.canvasSize : "";
+        },
+        /**
+         * Picks the data of the given regions in the order of the regions.
+         * @param {Object} data The data per region.
+         * @param {String[]} regions The regions to pick.
+         * @returns {Object} The data of the given regions that exist in the data.
+         */
+        pickRegions (data, regions) {
+            return Object.fromEntries(regions.filter(region => Object.hasOwn(data, region)).map(region => [region, data[region]]));
+        },
+        /**
+         * Removes the regions from the limit view that are no longer selected in the filter.
          * @returns {void}
          */
-        removeRegion (region) {
-            if (this.diagramType === "line") {
-                this.selectedFilteredRegions = this.selectedFilteredRegions.filter(item => item !== region);
-                this.handleChartData(this.statisticsForChartUpdate, this.selectedFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
-            }
-            else if (this.diagramType === "bar") {
-                const index = this.allFilteredRegions.indexOf(region);
-
-                this.selectedFilteredRegions = this.selectedFilteredRegions.filter(item => item !== region);
-                this.allFilteredRegions.push(this.allFilteredRegions.splice(index, 1)[0]);
-                this.numberOfColouredBars = this.selectedFilteredRegions.length;
-                this.handleChartData(this.statisticsForChartUpdate, this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
-            }
-        },
-        /**
-         * Returns only the data from the selected regions.
-         * @param {String} region The selected region.
-         * @param {String} preparedData The data.
-         * @returns {Object} The new data.
-         */
-        getNewLimitedData (selectedRegions, preparedData) {
-            const limitedData = selectedRegions.filter(key => Object.keys(preparedData).includes(key)).reduce((obj, key) => {
-                obj[key] = preparedData[key];
-                return obj;
-            }, {});
-
-            return limitedData;
-        },
-        /**
-         * Update limit view when the filter settings change.
-         * @returns {void}
-         */
-        updateLimitedData () {
+        removeDeselectedFilteredRegions () {
             this.selectedFilteredRegions = this.selectedFilteredRegions.filter(name => this.selectedRegionsValues.includes(name));
-            this.numberOfColouredBars = this.selectedFilteredRegions.length;
         },
         /**
          * Gets the filter based on given regions and dates array.
@@ -2548,7 +2518,6 @@ export default {
             this.chosenTableData = [];
             this.statisticsData = undefined;
             this.canvasSize = undefined;
-            this.numberOfColouredBars = 3;
         },
 
         /**
@@ -2694,7 +2663,6 @@ export default {
             this.showLimitView = false;
             this.diagramType = undefined;
             this.selectedFilteredRegions = [];
-            this.showLineLimitView = false;
             this.flattenedRegions = [];
             this.selectedCategories = [];
             this.selectedStatisticsKeys = [];
@@ -3075,11 +3043,12 @@ export default {
                     <div class="row justify-content-center mb-4 mx-4">
                         <label
                             class="col-form-label-sm"
-                            for="line-limit-search"
+                            for="statistic-dashboard-limit-regions"
                         >
                             {{ $t("common:modules.statisticDashboard.label.area") }}
                         </label>
                         <DropdownAutocomplete
+                            id="statistic-dashboard-limit-regions"
                             class="mb-2"
                             :label="$t('common:modules.statisticDashboard.reference.placeholder')"
                             :items="selectedRegionsValues"

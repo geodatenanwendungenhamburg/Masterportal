@@ -39,6 +39,7 @@
 - StatisticDashboard:
     - The time periods of the year dropdown (e.g. "Last 5 years", "All years") are now entries above the list: selecting one checks all of its years, and selecting these years manually checks it as well.
     - If attributes (e.g. gender, age) are selected for a statistic, the chart of the first attribute is shown instead of the total chart.
+    - If more areas than the configured `barLimit` are selected, the bar charts of the total statistic and of the attributes (e.g. gender, age) show the first areas (configurable via `initialLimitedRegionCount`, default 10), which are selected in the area dropdown. Areas can be added or removed in the dropdown and the bars are displayed in the default colors. Line charts above the configured `lineLimit` also show these first areas initially. If all areas are removed, an empty chart is shown.
     - Migrated store from Vuex to Pinia.
 - Refactoring: Replaced hardcoded `mainMenu` and `secondaryMenu` values with shared constants in menu-related files.
 - Gitignore: Cleaned up outdated entries in `.gitignore`.
