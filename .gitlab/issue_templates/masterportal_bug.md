@@ -13,33 +13,28 @@ moderate
 ## Summary
 
 <!-- Summarize the bug encountered concisely -->
-(Summarize the bug encountered concisely)
 
 ## Steps to reproduce
 
-(How one can reproduce the issue - this is very important)
+<!-- How one can reproduce the issue - this is very important -->
 
 ## Example portal
 
-(Add an example portal oder a configuration, if necessary to describe the behavior)
+<!-- Add an example portal oder a configuration, if necessary to describe the behavior -->
 
 ## What is the current bug behavior?
 
-(What actually happens)
+<!-- What actually happens -->
 
 ## What is the expected correct behavior?
 
-(What you should see instead)
+<!-- What you should see instead -->
 
 ## Relevant logs and/or screenshots
 
-(Paste any relevant logs - use code blocks (```) to format console output, logs, and code, as
-it's very hard to read otherwise.)
+<!-- Paste any relevant logs - use code blocks (```) to format console output, logs, and code, as
+it's very hard to read otherwise. -->
 
 ## Possible fixes
 
-(If you can, link to the line of code that might be responsible for the problem)
-
-/label ~bug ~reproduced ~needs-investigation
-/cc @project-manager
-/assign @qa-tester
+<!--If you can, link to the line of code that might be responsible for the problem -->
