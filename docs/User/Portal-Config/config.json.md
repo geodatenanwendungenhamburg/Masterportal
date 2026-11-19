@@ -4294,6 +4294,8 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 [inherits]: # (portalConfig.menu.sections.modules)
 
+Tool for displaying and comparing statistical data. Statistics can be selected by category, region and time period and displayed as a table, a chart (line or bar chart) or as a choropleth map with legend. In addition, a reference region or reference value can be selected for a difference comparison, and the displayed data can be downloaded as a CSV file. Vector layers (e.g. WFS or OAF) whose features contain the statistical values as attributes are used as data source.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
 |name|yes|String|"common:menu.statisticDashboard"|The Name of the Tool.|false|
@@ -4381,6 +4383,8 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.colorScheme {data-toc-label='Color Scheme'}
 
+Color scheme for the charts and the reference region. All colors are given as RGBA arrays.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
 |referenceRegion|yes|Float[]|[]|The RGBA color of the Reference region.|false|
@@ -4402,19 +4406,21 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.selectableColorPalettes {data-toc-label='Selectable Color Palettes'}
 
+List of color palettes that can be selected in the legend for coloring the choropleth map. The colors of the individual classes are derived from the given **[ColorBrewer](https://colorbrewer2.org/)** color scheme. If the parameter is not set, the palettes "YlGn", "YlOrRd", "Blues", "Greys", "Greens", "Reds", "Oranges" and "Purples" are offered.
+
 |Name|Required|Type|Default|Description|Expert|
-|----|-------------|---|-------|------------|------|
+|----|--------|----|-------|-----------|------|
 |label|yes|String||The displayed name of the color palette.|false|
-|baseColor|yes|Number[]||The base color as an rgb array|false|
+|key|yes|String||The key of the ColorBrewer color scheme, e.g. "Blues" or "YlGn".|false|
 
 **Example**
 
 ```json
 [
-        {
-            "label": "Blau",
-            "key": "Blues"
-        }
+    {
+        "label": "Blau",
+        "key": "Blues"
+    }
 ]
 ```
 
@@ -4422,12 +4428,14 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data {data-toc-label='Data'}
 
+Configuration of the data source of the statistic dashboard. Defines the layers containing the statistical data and the mapping of their attributes to time, region and statistics.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|----|-----------|------|
-|layerId|yes|String|""|The id of the Layer.|false|
+|layerId|yes|String[]|""|The ids of the Layer.|false|
 |oafRequestCRS|no|String|""|Only for OAF Service - The coordinate reference system of the response geometries. I.e.: 'http://www.opengis.net/def/crs/EPSG/0/25832'|false|
 |oafDataProjectionCode|no|String|""|Only for OAF Service - The projection code of the data. Is needed to render the features on the map. I.e.: 'EPSG:25832'|false|
-|geometryAttribute|yes|String|""|Type of the geometry attribute.|false|
+|geometryAttribute|yes|String[]|""|Type of the geometry attributes (the order must match the order in the layerId parameter).|false|
 |chartDirectionValue|no|String|""|Specifies the number above which the bars in the chart will be switched from vertical to horizontal.|false|
 |timeStepsFilter|yes|**[timeStepsFilter](#portalconfigmenusectionsmodulesstatisticdashboarddatatimestepsfilter)**|""|An object consisting of keys and values where the key contains the number of time groupings and the value contains the description for the grouping.|false|
 |mappingFilter|yes|**[mappingFilter](#portalconfigmenusectionsmodulesstatisticdashboarddatamappingfilter)**|""|This object contains attributes used to filter the map by its values.|false|
@@ -4436,10 +4444,10 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ```json
 {
-    "layerId": "28992",
+    "layerId": ["28992"],
     "oafRequestCRS": "http://www.opengis.net/def/crs/EPSG/0/25832",
     "oafDataProjectionCode": "EPSG:25832",
-    "geometryAttribute": "geom",
+    "geometryAttribute": ["geom"],
     "chartDirectionValue": 10,
     "timeStepsFilter": {
         "5": "Die letzten 5 Jahre",
@@ -4454,7 +4462,7 @@ The shadow tool provides a UI element to define a point in time by using sliders
             "outputFormat": "YYYY"
         },
         "regionNameAttribute": {
-            "attrName": "statistisches_gebiet",
+            "attrName": ["statistisches_gebiet"],
             "name": "Statistisches Gebiet"
         },
         "statisticsAttributes": {
@@ -4491,6 +4499,8 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.timeStepsFilter {data-toc-label='Time Steps Filter'}
 
+Predefined time periods offered in the time selection dropdown in addition to the individual points in time. The key specifies the number of most recent points in time to be selected; the key `all` selects all available points in time.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|-------------|---|-------|------------|------|
 |key:value|ja|String|""|Key: The key is the number of the last "key" entry for dropdown options. Value: The description for the grouping.|false|
@@ -4509,6 +4519,8 @@ The shadow tool provides a UI element to define a point in time by using sliders
 ***
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter {data-toc-label='Mapping Filter'}
+
+Mapping of the feature attributes of the data source to the filters of the tool (time, region and statistic). The values of these attributes are used to fill the filter options.
 
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
@@ -4563,12 +4575,14 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.timeAttribute {data-toc-label='Time Attribute'}
 
+Feature attribute containing the point in time of a statistical value. With `inputFormat` and `outputFormat` the date format of the data can be converted into a display format (e.g. from "YYYY-MM-DD" to "YYYY").
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
 |attrName|yes|String|""|The attribute for the time filters.|false|
 |name|no|String|""|The name of the attribute.|false|
-|inputFormat|no|String|""|Input Format|false|
-|outputFormat|no|String|""|Output Format|false|
+|inputFormat|no|String|""|The date format of the point in time in the data, e.g. "YYYY-MM-DD".|false|
+|outputFormat|no|String|""|The date format in which the point in time is displayed in the tool, e.g. "YYYY".|false|
 
 **Example**
 
@@ -4585,16 +4599,18 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.regionNameAttribute {data-toc-label='Region Name Attribute'}
 
+Feature attribute containing the name of the region. Its values are used to fill the selectable regions in the tool.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
-|attrName|yes|String|""|The attribute of the region.|false|
+|attrName|yes|String[]|""|The attributes for the region (the order must match the order in the layerId parameter).|false|
 |name|no|String|""|The name of the region attribute.|false|
 
 **Example**
 
 ```json
 {
-    "attrName": "statistisches_gebiet",
+    "attrName": ["statistisches_gebiet"],
     "name": "Kreis"
 }
 ```
@@ -4603,12 +4619,15 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.statisticsAttributes {data-toc-label='Statistics Attributes'}
 
+Object containing the statistics selectable in the tool. Each key corresponds to the name of a feature attribute containing the statistical values; the associated value describes the display name, category and further properties of the statistic.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
 |key|yes|String|""|The key of the Statistic attributes.|false|
 |name|yes|String|""|The name of the statisticsAttributes.|false|
 |Category|yes|String|""|The category of the statisticsAttributes. If the category is set, it will be grouped under this category in the category selection.|false|
 |isRelative|no|Boolean|false|Marks the statistic as relative (percentage). Used for the switch between absolute and relative values.|false|
+|specifics|no|**[specifics](#portalconfigmenusectionsmodulesstatisticdashboarddatamappingfilterstatisticsattributesspecifics)**||Statistics can be broken down by characteristics such as age or gender and displayed together in a chart or a table.|false|
 
 **Example**
 
@@ -4618,9 +4637,16 @@ The shadow tool provides a UI element to define a point in time by using sliders
         "name": "Arbeitnehmer (Inland) in 1.000",
         "category": "Beschäftigte"
     },
-    "arbeitslose_jahresdurchschnitt": {
-        "name": "Arbeitslose",
-        "category": "Beschäftigte"
+    "arbeitslose_jahresdurchschnitt":  {
+        "name": "Arbeitslose, Jahresdurchschnitt",
+        "category": "Beschäftigte",
+        "specifics": {
+            "Alter": [
+                "arbeitslose_15_bis_u25_jahresdurchschnitt",
+                "arbeitslose_15_bis_u25_prozent_aller_arbeitslosen_jd",
+                "arbeitslose_55_bis_u65_jahresdurchschnitt"
+            ]
+        }
     },
     "arbeitslose_15_bis_u25_jahresdurchschnitt": {
         "name": "Arbeitslose 15 bis unter 25 Jahre",
@@ -4631,6 +4657,31 @@ The shadow tool provides a UI element to define a point in time by using sliders
         "category": "Beschäftigte",
         "isRelative": true
     }
+}
+```
+
+***
+
+###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.statisticsAttributes.specifics {data-toc-label='Specifics'}
+
+Breakdown of a statistic by characteristics (e.g. age or gender). Each characteristic is shown as a selectable tag in the tool. When a tag is selected, the assigned statistics are displayed together in a chart or a table.
+
+|Name|Required|Type|Default|Description|Expert|
+|----|--------|----|-------|-----------|------|
+|key:value|no|String[]||Key: The name of the characteristic, e.g. "Age". Value: List of keys from **[statisticsAttributes](#portalconfigmenusectionsmodulesstatisticdashboarddatamappingfilterstatisticsattributes)** belonging to this characteristic. Keys not defined in `statisticsAttributes` are ignored with a console warning.|false|
+
+**Example**
+
+```json
+{
+    "Alter": [
+        "arbeitslose_15_bis_u25_jahresdurchschnitt",
+        "arbeitslose_55_bis_u65_jahresdurchschnitt"
+    ],
+    "Geschlecht": [
+        "arbeitslose_maennlich_jahresdurchschnitt",
+        "arbeitslose_weiblich_jahresdurchschnitt"
+    ]
 }
 ```
 
