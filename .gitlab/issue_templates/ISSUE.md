@@ -13,3 +13,5 @@ moderate
 ## Description
 
 <!-- Describe the issue -->
+
+/label ~enhancement
