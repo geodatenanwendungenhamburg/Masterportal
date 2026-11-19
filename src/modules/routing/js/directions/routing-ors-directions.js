@@ -20,6 +20,10 @@ import {getLength} from "ol/sphere.js";
 function routingOrsPreference (preference, speedProfile) {
     const preferenceConfigs = store.getters["Modules/Routing/directionsSettings"]?.customPreferences;
 
+    if (gettersDirections.isShadedRoutingActive()) {
+        return "recommended";
+    }
+
     if (preferenceConfigs && preferenceConfigs[speedProfile]?.includes(preference)) {
         return preference.toLowerCase();
     }
