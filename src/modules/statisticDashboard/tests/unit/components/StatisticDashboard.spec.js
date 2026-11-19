@@ -264,6 +264,18 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             expect(addHoverInteractionStub.notCalled).to.be.true;
             addHoverInteractionStub.restore();
         });
+        it("should remove the hover interaction and the overlay before unmount", () => {
+            const removeHoverInteractionStub = sinon.stub(StatisticDashboard.methods, "removeHoverInteraction"),
+                removeHoverOverlayStub = sinon.stub(StatisticDashboard.methods, "removeHoverOverlay");
+
+            wrapper = createWrapper();
+            wrapper.unmount();
+
+            expect(removeHoverInteractionStub.calledOnce).to.be.true;
+            expect(removeHoverOverlayStub.calledOnce).to.be.true;
+            removeHoverInteractionStub.restore();
+            removeHoverOverlayStub.restore();
+        });
     });
     describe("showAggregatedView", () => {
         let warnStub;
@@ -2077,6 +2089,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 mapsActions.addInteraction.resetHistory();
                 addOverlaySpy.resetHistory();
                 wrapper.vm.layer = {};
+                wrapper.vm.overlay = null;
 
                 wrapper.vm.addHoverInteraction();
 
@@ -2085,6 +2098,26 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(addOverlaySpy.calledOnceWith(wrapper.vm.overlay)).to.be.true;
                 expect(mapsActions.addInteraction.calledOnce).to.be.true;
                 expect(toRaw(mapsActions.addInteraction.firstCall.args[1])).to.equal(toRaw(wrapper.vm.hoverInteraction));
+            });
+            it("should reuse an existing overlay instead of adding a new one", async () => {
+                wrapper = shallowMount(StatisticDashboard, {
+                    global: {
+                        plugins: [store, pinia]
+                    }
+                });
+                await flushPromises();
+                wrapper.vm.layer = {};
+                wrapper.vm.addHoverInteraction();
+
+                const overlay = wrapper.vm.overlay;
+
+                addOverlaySpy.resetHistory();
+                wrapper.vm.hoverInteraction = null;
+                wrapper.vm.addHoverInteraction();
+
+                expect(wrapper.vm.overlay).to.equal(overlay);
+                expect(addOverlaySpy.notCalled).to.be.true;
+                expect(wrapper.vm.hoverInteraction).to.be.instanceOf(Select);
             });
             it("should not add overlay and interaction if there is no map", async () => {
                 wrapper = shallowMount(StatisticDashboard, {
@@ -2492,28 +2525,24 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 getMapStub.restore();
             });
 
-            it("should remove the overlay from its map and the interaction via the store", () => {
+            it("should remove the interaction via the store and hide the overlay without removing it", () => {
                 const overlayMap = {removeOverlay: sinon.spy()},
-                    overlay = {getMap: () => overlayMap},
-                    hoverInteraction = {};
+                    overlay = {getMap: () => overlayMap, setPosition: sinon.spy()},
+                    hoverInteraction = {},
+                    clearHoverInfoStub = sinon.stub(wrapper.vm, "clearHoverInfo");
 
                 wrapper.vm.overlay = overlay;
                 wrapper.vm.hoverInteraction = hoverInteraction;
 
                 wrapper.vm.removeHoverInteraction();
 
-                expect(overlayMap.removeOverlay.calledOnce).to.be.true;
-                expect(toRaw(overlayMap.removeOverlay.firstCall.args[0])).to.equal(overlay);
+                expect(overlayMap.removeOverlay.notCalled).to.be.true;
+                expect(overlay.setPosition.calledOnceWith(undefined)).to.be.true;
+                expect(clearHoverInfoStub.calledOnce).to.be.true;
                 expect(mapsActions.removeInteraction.calledOnce).to.be.true;
                 expect(toRaw(mapsActions.removeInteraction.firstCall.args[1])).to.equal(hoverInteraction);
-                expect(wrapper.vm.overlay).to.be.null;
+                expect(toRaw(wrapper.vm.overlay)).to.equal(overlay);
                 expect(wrapper.vm.hoverInteraction).to.be.null;
-            });
-            it("should reset the overlay if it is not added to a map", () => {
-                wrapper.vm.overlay = {getMap: () => null};
-
-                expect(() => wrapper.vm.removeHoverInteraction()).not.to.throw();
-                expect(wrapper.vm.overlay).to.be.null;
             });
             it("should reset the map cursor", () => {
                 const target = document.createElement("div");
@@ -2532,6 +2561,36 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.removeHoverInteraction();
 
                 expect(mapsActions.removeInteraction.notCalled).to.be.true;
+            });
+        });
+        describe("removeHoverOverlay", () => {
+            beforeEach(async () => {
+                wrapper = createWrapper();
+                await flushPromises();
+            });
+
+            it("should remove the overlay from its map", () => {
+                const overlayMap = {removeOverlay: sinon.spy()},
+                    overlay = {getMap: () => overlayMap};
+
+                wrapper.vm.overlay = overlay;
+
+                wrapper.vm.removeHoverOverlay();
+
+                expect(overlayMap.removeOverlay.calledOnce).to.be.true;
+                expect(toRaw(overlayMap.removeOverlay.firstCall.args[0])).to.equal(overlay);
+                expect(wrapper.vm.overlay).to.be.null;
+            });
+            it("should reset the overlay if it is not added to a map", () => {
+                wrapper.vm.overlay = {getMap: () => null};
+
+                expect(() => wrapper.vm.removeHoverOverlay()).not.to.throw();
+                expect(wrapper.vm.overlay).to.be.null;
+            });
+            it("should do nothing if there is no overlay", () => {
+                wrapper.vm.overlay = null;
+
+                expect(() => wrapper.vm.removeHoverOverlay()).not.to.throw();
             });
         });
         describe("getChartDataOutOfDifference", () => {

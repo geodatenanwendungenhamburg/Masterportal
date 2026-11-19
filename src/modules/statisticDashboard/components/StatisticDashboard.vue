@@ -809,6 +809,7 @@ export default {
     },
     beforeUnmount () {
         this.removeHoverInteraction();
+        this.removeHoverOverlay();
         this.removeClickInteraction();
         this.abortController.abort();
     },
@@ -1529,14 +1530,15 @@ export default {
                 return;
             }
 
-            this.overlay = markRaw(new Overlay({
-                element: this.$refs.hoverInfoOverlay,
-                positioning: "bottom-left",
-                stopEvent: false,
-                offset: [10, 10]
-            }));
-
-            map.addOverlay(this.overlay);
+            if (!this.overlay) {
+                this.overlay = markRaw(new Overlay({
+                    element: this.$refs.hoverInfoOverlay,
+                    positioning: "bottom-left",
+                    stopEvent: false,
+                    offset: [10, 10]
+                }));
+                map.addOverlay(this.overlay);
+            }
 
             this.hoverInteraction = new Select({
                 condition: pointerMove,
@@ -1700,7 +1702,8 @@ export default {
         },
 
         /**
-         * Removes the hover interaction and the info overlay from the map.
+         * Removes the hover interaction from the map and hides the info overlay.
+         * The overlay stays on the map to be reused, because ol-cesium keeps observing its element after the overlay is removed.
          * @returns {void}
          */
         removeHoverInteraction () {
@@ -1709,6 +1712,14 @@ export default {
                 this.removeInteraction(this.hoverInteraction);
                 this.hoverInteraction = null;
             }
+            this.overlay?.setPosition(undefined);
+            this.clearHoverInfo();
+        },
+        /**
+         * Removes the info overlay from the map.
+         * @returns {void}
+         */
+        removeHoverOverlay () {
             if (this.overlay) {
                 this.overlay.getMap()?.removeOverlay(this.overlay);
                 this.overlay = null;
