@@ -75,6 +75,7 @@ describe("src/modules/statiscticDashboard/components/StatisticGridComponent.vue"
                 await wrapper.findAll(".flex-item")[1].trigger(event);
 
                 expect(useStatisticDashboardStore().chosenStatisticName).to.equal("Employment");
+                expect(wrapper.emitted("selectStatisticChart")).to.deep.equal([["Employment"]]);
                 expect(wrapper.emitted("showChartsInGrid")).to.deep.equal([[false], [false]]);
                 expect(wrapper.emitted("selectRegionChart")).to.be.undefined;
             });
@@ -91,6 +92,7 @@ describe("src/modules/statiscticDashboard/components/StatisticGridComponent.vue"
                 expect(useStatisticDashboardStore().chosenStatisticName).to.equal("Population");
                 expect(wrapper.emitted("selectRegionChart")).to.deep.equal([["Bremen"]]);
                 expect(wrapper.emitted("showChartsInGrid")).to.be.undefined;
+                expect(wrapper.emitted("selectStatisticChart")).to.be.undefined;
             });
         });
     });

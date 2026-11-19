@@ -127,6 +127,7 @@ export default {
             valueRangeMinimum: 0,
             valueRangeMaximum: 100,
             selectedSpecificRegion: null,
+            showTotalOfChosenStatistic: false,
             statisticNameOfChart: [],
             specificsChartName: ""
         };
@@ -290,6 +291,14 @@ export default {
          */
         defaultSpecificOption () {
             return this.activeSpecificTags[0] ?? "total";
+        },
+
+        /**
+         * Gets the default specific option together with the chosen statistic name it belongs to.
+         * @returns {Object} The chosen statistic name and its default specific option.
+         */
+        defaultSpecificOptionOfStatistic () {
+            return {statisticName: this.chosenStatisticName, option: this.defaultSpecificOption};
         },
 
         /**
@@ -488,10 +497,12 @@ export default {
         },
         /**
          * Updates the table and the chart data when the chosen statistic name changes.
+         * If the statistic is chosen by clicking its chart in the overview, the total statistic is shown as in the overview chart.
          * @param {String} statisticName - The new value of `chosenStatisticName`.
          */
         chosenStatisticName (statisticName) {
-            this.specificOption = this.defaultSpecificOption;
+            this.specificOption = this.showTotalOfChosenStatistic ? "total" : this.defaultSpecificOption;
+            this.showTotalOfChosenStatistic = false;
             this.statisticNameOfChart = [statisticName];
             this.$nextTick(() => {
                 this.chosenTableData = this.getTableData(this.statisticsData, statisticName);
@@ -518,11 +529,15 @@ export default {
         },
         /**
          * Activates the first specifics tag of the chosen statistic if the active specifics tags change.
-         * @param {String} option The new default specific option.
+         * A change of the chosen statistic is handled by the watcher of `chosenStatisticName`.
+         * @param {Object} current The chosen statistic name and its new default specific option.
+         * @param {Object} previous The previous chosen statistic name and default specific option.
          * @returns {void}
          */
-        defaultSpecificOption (option) {
-            this.specificOption = option;
+        defaultSpecificOptionOfStatistic (current, previous) {
+            if (current.statisticName === previous.statisticName && current.option !== previous.option) {
+                this.specificOption = current.option;
+            }
         },
         /**
          * Switches to the first active specifics tag if the tag of the chosen specific option is deactivated.
@@ -2591,6 +2606,13 @@ export default {
             this.referenceSubTitle = val;
         },
         /**
+         * Shows the total statistic for the statistic chosen by clicking its chart in the overview.
+         * @returns {void}
+         */
+        handleSelectStatisticChart () {
+            this.showTotalOfChosenStatistic = true;
+        },
+        /**
          * Handles the grid view.
          * @param {Boolean} showGrid - true if the grid should show.
          * @returns {void}
@@ -2954,6 +2976,7 @@ export default {
                     :charts-count="chartCounts"
                     :titles="isSpecificsRegionGrid ? selectedRegionsValues : selectedStatisticsNames"
                     :region-charts="isSpecificsRegionGrid"
+                    @select-statistic-chart="handleSelectStatisticChart"
                     @show-charts-in-grid="handleGrid"
                     @select-region-chart="openSpecificRegionChart"
                 >

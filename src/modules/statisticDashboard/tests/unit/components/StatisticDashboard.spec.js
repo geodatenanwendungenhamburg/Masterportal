@@ -634,6 +634,27 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
         });
 
+        describe("defaultSpecificOptionOfStatistic", () => {
+            it("should return the chosen statistic name with its default specific option", () => {
+                setLevel({mappingFilter: {statisticsAttributes: {
+                    popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM"]}},
+                    popM: {name: "Male", category: "Pop"}
+                }}});
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "popM"];
+                dashboardStore.selectedSpecificsTags = {popTotal: ["gender"]};
+                dashboardStore.chosenStatisticName = "Population";
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.defaultSpecificOptionOfStatistic).to.deep.equal({statisticName: "Population", option: "gender"});
+            });
+            it("should return total as option if no statistic is chosen", () => {
+                dashboardStore.chosenStatisticName = "";
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.defaultSpecificOptionOfStatistic).to.deep.equal({statisticName: "", option: "total"});
+            });
+        });
+
         describe("specificsTableData and groupedSpecificsTableData", () => {
             const statisticsData = {
                 Population: {"Hamburg": {"2020": 30, "2021": 31}},
@@ -954,6 +975,37 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             await wrapper.vm.$nextTick();
 
             expect(wrapper.vm.specificOption).to.equal("gender");
+        });
+
+        describe("chosenStatisticName from the overview", () => {
+            beforeEach(() => {
+                setLevel({mappingFilter: {statisticsAttributes: {
+                    popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM"]}},
+                    popM: {name: "Male", category: "Pop"}
+                }}});
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "popM"];
+                dashboardStore.selectedSpecificsTags = {popTotal: ["gender"]};
+                dashboardStore.chosenStatisticName = "all";
+                wrapper = createWrapper();
+                sinon.stub(wrapper.vm, "getTableData");
+                sinon.stub(wrapper.vm, "handleChartData");
+            });
+
+            it("should set the specific option to total if the statistic is chosen by clicking its chart", async () => {
+                wrapper.vm.handleSelectStatisticChart();
+                dashboardStore.chosenStatisticName = "Population";
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.vm.specificOption).to.equal("total");
+                expect(wrapper.vm.showTotalOfChosenStatistic).to.be.false;
+            });
+
+            it("should set the first active specifics tag if the statistic is chosen without clicking its chart", async () => {
+                dashboardStore.chosenStatisticName = "Population";
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.vm.specificOption).to.equal("gender");
+            });
         });
 
         it("should set the first active specifics tag if a tag is activated", async () => {
@@ -2409,6 +2461,20 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(wrapper.vm.getSpecificsTableData(preparedData, ["Male", "Female"])[0].headers.map(header => header.name))
                     .to.deep.equal([area(), "Male", "Female"]);
+            });
+        });
+        describe("handleSelectStatisticChart", () => {
+            it("should mark the next chosen statistic to show its total statistic", () => {
+                wrapper = createWrapper();
+
+                wrapper.vm.handleSelectStatisticChart();
+
+                expect(wrapper.vm.showTotalOfChosenStatistic).to.be.true;
+            });
+            it("should not show the total statistic before a chart is clicked", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.showTotalOfChosenStatistic).to.be.false;
             });
         });
         describe("handleChartData", () => {

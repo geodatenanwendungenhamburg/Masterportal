@@ -25,7 +25,7 @@ export default {
             default: false
         }
     },
-    emits: ["showChartsInGrid", "selectRegionChart"],
+    emits: ["selectStatisticChart", "showChartsInGrid", "selectRegionChart"],
     computed: {
         ...mapWritableState(useStatisticDashboardStore, ["chosenStatisticName"])
     },
@@ -47,6 +47,17 @@ export default {
         }
     },
     methods: {
+        /**
+         * Handles a chart selected by the user and emits selectStatisticChart for a statistic chart.
+         * @param {Number} index The selected chart's index.
+         * @returns {void}
+         */
+        handleChartClick (index) {
+            if (!this.regionCharts) {
+                this.$emit("selectStatisticChart", this.titles[index]);
+            }
+            this.selectChart(index);
+        },
         /**
          * Handles chart selection in the grid.
          * @param {Number} index The selected chart's index.
@@ -103,8 +114,8 @@ export default {
                 :class="chosenStatisticName === titles[idx - 1] ? 'active' : ''"
                 role="button"
                 tabindex="0"
-                @click="selectChart(idx - 1)"
-                @keydown="selectChart(idx - 1)"
+                @click="handleChartClick(idx - 1)"
+                @keydown="handleChartClick(idx - 1)"
             >
                 <slot
                     name="chartContainers"
