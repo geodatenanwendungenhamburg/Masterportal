@@ -12,4 +12,4 @@ moderate
 
 ## Description
 
-(Describe the issue)
+<!-- Describe the issue -->
