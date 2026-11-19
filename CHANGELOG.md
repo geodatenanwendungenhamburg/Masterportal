@@ -86,6 +86,7 @@
 - FileImport: Fixed a bug where custom attribute colors from a previous import were reused when the same file was uploaded again.
 - LayerInformation: Clear custom metadata when opening a layer without custom fields, preventing values from the previously selected layer from remaining visible.
 - Draw: Fixed missing opacity error for drawn geometries when printing.
+- Draw: Fixed text alignment and box strokes to look exactly like the drawing while printing.
 
 ---
 

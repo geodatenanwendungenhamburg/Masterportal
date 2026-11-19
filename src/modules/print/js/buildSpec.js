@@ -25,6 +25,8 @@ import {uniqueId} from "@shared/js/utils/uniqueId.js";
 import {buildHeatmapPng} from "./buildHeatmapPng.js";
 import {buildWmtsImage} from "./buildWmtsImage.js";
 
+const descentRatio = 0.2;
+
 const BuildSpecModel = {
     defaults: {
         uniqueIdList: [],
@@ -750,9 +752,8 @@ const BuildSpecModel = {
                         }
                         styleObject.symbolizers.push(this.buildLineStringStyle(style, layer));
                     }
-                    // label styling
-                    if (style.getText() !== null && style.getText() !== undefined) {
-                        styleObject.symbolizers.push(this.buildTextStyle(style.getText()));
+                    if (style.getText() !== null && style.getText() !== undefined && styleObject.symbolizers.at(-1)?.type !== "text") {
+                        styleObject.symbolizers.push(this.buildTextStyle(style.getText(), layer));
                     }
                     if (stylingRules.includes("@Datastreams")) {
                         const newKey = stylingRules.replaceAll("@", "").replaceAll(".", "");
@@ -1105,31 +1106,33 @@ const BuildSpecModel = {
      */
     buildPointStyle: function (style, layer) {
         if (style.getImage() instanceof CircleStyle) {
-            return this.buildPointStyleCircle(style.getImage());
+            return this.buildPointStyleCircle(style.getImage(), layer);
         }
         else if (style.getImage() instanceof Icon && style.getImage().getScale() > 0) {
             return this.buildPointStyleIcon(style.getImage(), layer);
         }
-        return this.buildTextStyle(style.getText());
+        return this.buildTextStyle(style.getText(), layer);
     },
     /**
      * Generates the point Style for circle style
      * @param {ol.style} style Style of layer.
+     * @param {ol.layer} [layer] Ol-layer; for the draw layer the sizes are scaled to the print scale.
      * @returns {Object} - Circle Style for mapfish print.
      */
-    buildPointStyleCircle: function (style) {
+    buildPointStyleCircle: function (style, layer) {
         const fillStyle = style.getFill(),
             strokeStyle = style.getStroke(),
+            sizeFactor = this.getSizeFactor(layer),
             obj = {
                 type: "point",
-                pointRadius: style.getRadius()
+                pointRadius: style.getRadius() * sizeFactor
             };
 
         if (fillStyle !== null) {
             this.buildFillStyle(fillStyle, obj);
         }
         if (strokeStyle !== null) {
-            this.buildStrokeStyle(strokeStyle, obj);
+            this.buildStrokeStyle(strokeStyle, obj, sizeFactor);
         }
         return obj;
     },
@@ -1161,9 +1164,10 @@ const BuildSpecModel = {
      * Generates the Stroke Style
      * @param {ol.style} style Style of layer.
      * @param {Object} obj Style object for mapfish print.
+     * @param {Number} [sizeFactor=1] Factor applied to the stroke width and dash lengths.
      * @returns {Object} - LineString Style for mapfish print.
      */
-    buildStrokeStyle: function (style, obj) {
+    buildStrokeStyle: function (style, obj, sizeFactor = 1) {
         const strokeColor = style.getColor();
 
         obj.strokeColor = convertColor(strokeColor, "hex");
@@ -1175,18 +1179,21 @@ const BuildSpecModel = {
             obj.strokeOpacity = 1;
         }
         if (typeof style.getWidth === "function" && style.getWidth() !== undefined) {
-            obj.strokeWidth = style.getWidth();
+            obj.strokeWidth = style.getWidth() * sizeFactor;
         }
+        obj.strokeLinecap = style.getLineCap?.() ?? "round";
+        obj.strokeLinejoin = style.getLineJoin?.() ?? "round";
         if (typeof style.getLineDash === "function" && style.getLineDash()) {
-            obj.strokeLinecap = style.getLineCap();
-            if (style.getLineDash().length > 1) {
-                obj.strokeDashstyle = style.getLineDash().join(" ");
+            const lineDash = style.getLineDash().map(length => length * sizeFactor);
+
+            if (lineDash.length > 1) {
+                obj.strokeDashstyle = lineDash.join(" ");
             }
             else {
-                obj.strokeDashstyle = style.getLineDash()[0] + " " + style.getLineDash()[0];
+                obj.strokeDashstyle = lineDash[0] + " " + lineDash[0];
             }
 
-            obj.strokeDashOffset = style.getLineDashOffset();
+            obj.strokeDashOffset = style.getLineDashOffset() * sizeFactor;
         }
 
         return obj;
@@ -1250,10 +1257,11 @@ const BuildSpecModel = {
     /**
      * Generates the text Style
      * @param {ol.style} style Style of layer.
+     * @param {ol.layer} [layer] Ol-layer; for the draw layer size and offsets are scaled to match the screen view at the print scale.
      * @see https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html
      * @returns {Object} - Text Style for mapfish print.
      */
-    buildTextStyle: function (style) {
+    buildTextStyle: function (style, layer) {
         // use openlayers kml default font, if not set
         const font = style.getFont() ? style.getFont() : "bold 16px Helvetica",
             size = this.getFontSize(font),
@@ -1262,7 +1270,11 @@ const BuildSpecModel = {
             fontSize = isFontSizeInFont ? size : 10 * textScale,
             fontFamily = isFontSizeInFont ? this.getFontFamily(font, fontSize) : font,
             fontColor = style.getFill().getColor(),
-            stroke = style.getStroke() ? style.getStroke() : undefined;
+            stroke = style.getStroke() ? style.getStroke() : undefined,
+            sizeFactor = this.getSizeFactor(layer),
+            baselineCorrection = layer?.get?.("name") === "importDrawLayer" && style.getTextBaseline() === "bottom"
+                ? Number(fontSize) * sizeFactor * descentRatio
+                : 0;
 
         return {
             type: "text",
@@ -1273,13 +1285,37 @@ const BuildSpecModel = {
             fontColor: convertColor(fontColor, "hex"),
             fontOpacity: fontColor[0] !== "#" ? fontColor[3] : 1,
             labelOutlineColor: stroke ? convertColor(stroke.getColor(), "hex") : undefined,
-            labelOutlineWidth: stroke ? stroke.getWidth() : undefined,
-            labelXOffset: style.getOffsetX() ?? 0,
-            labelYOffset: -(style.getOffsetY() ?? 0),
-            fontSize: fontSize,
+            labelOutlineWidth: stroke ? stroke.getWidth() * sizeFactor : undefined,
+            labelXOffset: (style.getOffsetX() ?? 0) * sizeFactor,
+            labelYOffset: -(style.getOffsetY() ?? 0) * sizeFactor + baselineCorrection,
+            fontSize: sizeFactor === 1 ? fontSize : Number((fontSize * sizeFactor).toFixed(2)),
             fontFamily: fontFamily,
             labelAlign: this.getLabelAlign(style)
         };
+    },
+    /**
+     * Returns the factor by which screen sizes (font size, stroke width, offsets, radius) have to be multiplied for the print.
+     * Only the draw layer is scaled, other layers are printed with their style sizes as defined.
+     * @param {ol.layer} [layer] Ol-layer.
+     * @returns {Number} The factor, 1 if no scaling is needed or possible.
+     */
+    getSizeFactor: function (layer) {
+        return layer?.get?.("name") === "importDrawLayer" ? this.getPtPerScreenPx() ?? 1 : 1;
+    },
+    /**
+     * Calculates how many pt on the printed page correspond to one screen pixel at the selected print scale.
+     * Screen sizes (font size, offsets) multiplied by this value keep their proportion to the map geometry.
+     * @returns {Number|undefined} The factor or undefined if resolution or print scale are not available.
+     */
+    getPtPerScreenPx: function () {
+        const printState = store.state?.Modules?.Print,
+            resolution = typeof mapCollection !== "undefined" ? mapCollection.getMap("2D")?.getView()?.getResolution() : undefined,
+            printScale = Number(printState?.currentScale);
+
+        if (!resolution || !printScale) {
+            return undefined;
+        }
+        return printState.DOTS_PER_INCH * printState.INCHES_PER_METER * resolution / printScale;
     },
     /**
      * Inspects the given fontDef for numbers (=size).
@@ -1311,26 +1347,19 @@ const BuildSpecModel = {
     /**
      * gets the indicator of how to align the text with respect to the geometry.
      * this property must have 2 characters, the x-align and the y-align.
+     * The y-align is taken from the text baseline if set, otherwise it is derived from the text align.
      * @param {ol.style} style Style of layer.
      * @returns {String} - placement indicator
      */
     getLabelAlign: function (style) {
-        const textAlign = style.getTextAlign();
+        const textAlign = style.getTextAlign(),
+            textBaseline = style.getTextBaseline(),
+            horizontalAligns = {left: "l", right: "r", center: "c"},
+            verticalAligns = {top: "t", hanging: "t", middle: "m", bottom: "b", alphabetic: "b", ideographic: "b"},
+            horizontal = horizontalAligns[textAlign] ?? "c",
+            defaultVertical = textAlign === "center" ? "m" : "b";
 
-        if (textAlign === "left") {
-            // left bottom
-            return "lb";
-        }
-        else if (textAlign === "right") {
-            // right bottom
-            return "rb";
-        }
-        else if (textAlign === "center") {
-            // center middle
-            return "cm";
-        }
-        // center bottom
-        return "cb";
+        return horizontal + (verticalAligns[textBaseline] ?? defaultVertical);
     },
     /**
      * Generates the polygon Style
@@ -1351,7 +1380,7 @@ const BuildSpecModel = {
             this.buildFillStyle(fillStyle, obj);
         }
         if (strokeStyle !== null) {
-            this.buildStrokeStyle(strokeStyle, obj);
+            this.buildStrokeStyle(strokeStyle, obj, this.getSizeFactor(layer));
         }
         return obj;
     },
@@ -1369,7 +1398,7 @@ const BuildSpecModel = {
             };
 
         if (strokeStyle !== null) {
-            this.buildStrokeStyle(strokeStyle, obj);
+            this.buildStrokeStyle(strokeStyle, obj, this.getSizeFactor(layer));
         }
         return obj;
     },
