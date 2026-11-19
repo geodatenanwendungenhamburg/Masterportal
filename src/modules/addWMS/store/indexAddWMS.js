@@ -1,10 +1,8 @@
-import getters from "./gettersAddWMS.js";
-import mutations from "./mutationsAddWMS.js";
+import {defineStore} from "pinia";
 import state from "./stateAddWMS.js";
 
-export default {
-    namespaced: true,
-    state: {...state},
-    mutations,
-    getters
-};
+const useAddWMSStore = defineStore("Modules/AddWMS", {
+    state: () => ({...state})
+});
+
+export default useAddWMSStore;

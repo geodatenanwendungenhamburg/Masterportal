@@ -1,6 +1,5 @@
 import getters from "./gettersModules.js";
 
-import AddWMS from "../addWMS/store/indexAddWMS.js";
 import BaselayerSwitcher from "../baselayerSwitcher/store/indexBaselayerSwitcher.js";
 import BufferAnalysis from "../bufferAnalysis/store/indexBufferAnalysis.js";
 import Contact from "../contact/store/indexContact.js";
@@ -48,7 +47,6 @@ export default {
     getters,
     modules: {
         // modules must be copied, else tests fail in watch mode
-        AddWMS: {...AddWMS},
         BaselayerSwitcher: {...BaselayerSwitcher},
         BufferAnalysis: {...BufferAnalysis},
         Contact: {...Contact},

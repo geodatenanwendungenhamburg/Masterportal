@@ -2,6 +2,7 @@ import {useAboutStore} from "../about/store/aboutStore.js";
 import {useCopyrightConstraintsStore} from "../copyrightConstraints/store/copyrightConstraintsStore.js";
 import {useLayerInformationStore} from "../layerInformation/store/layerInformationStore.js";
 import {useStatisticDashboardStore} from "../statisticDashboard/store/statisticDashboardStore.js";
+import useAddWMSStore from "../addWMS/store/indexAddWMS.js";
 
 /**
  * Registry of modules that have been migrated from Vuex to Pinia.
@@ -17,6 +18,7 @@ import {useStatisticDashboardStore} from "../statisticDashboard/store/statisticD
  */
 const piniaModuleStores = {
     about: useAboutStore,
+    addWMS: useAddWMSStore,
     copyrightConstraints: useCopyrightConstraintsStore,
     layerInformation: useLayerInformationStore,
     statisticDashboard: useStatisticDashboardStore
