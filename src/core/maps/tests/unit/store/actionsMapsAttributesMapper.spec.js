@@ -4,6 +4,9 @@ import sinon from "sinon";
 import View from "ol/View.js";
 
 import actions from "@core/maps/store/actionsMapsAttributesMapper.js";
+import {useMapsStore} from "@core/maps/store/indexMapsPinia.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
+import store from "@appstore/index.js";
 
 const {
     initTwoFingerPan,
@@ -72,6 +75,7 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
         });
     });
     beforeEach(() => {
+        initTestPinia();
         sinon.stub(console, "warn").callsFake(sinon.spy());
         commit = sinon.spy();
         dispatch = sinon.spy();
@@ -294,15 +298,33 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
     });
 
     describe("updateAttributesByChangeResolution", () => {
+
+        it("should synchronize zoom from Pinia to Vuex", () => {
+            const mapsStore = useMapsStore();
+
+            mapsStore.updateZoom(5);
+
+            expect(mapsStore.zoom).to.equals(5);
+            expect(store.state.Maps.zoom).to.equals(5);
+        });
+        it("should synchronize zoom from Vuex to Pinia", () => {
+            const mapsStore = useMapsStore();
+
+            store.commit("Maps/setZoom", 4);
+            expect(store.state.Maps.zoom).to.equals(4);
+            expect(mapsStore.zoom).to.equals(4);
+        });
+
         it("Should update attributes by change resolution event", () => {
             actions.updateAttributesByChangeResolution.call({$app: mockApp}, {commit});
 
-            expect(commit.callCount).to.equals(5);
+            expect(commit.callCount).to.equals(4);
             expect(commit.firstCall.args).to.deep.equals(["setMaxZoom", 5]);
             expect(commit.secondCall.args).to.deep.equals(["setMinZoom", 0]);
             expect(commit.thirdCall.args).to.deep.equals(["setResolution", 2.6458319045841048]);
             expect(commit.getCall(3).args).to.deep.equals(["setScale", 10000]);
-            expect(commit.getCall(4).args).to.deep.equals(["setZoom", 5]);
+            expect(useMapsStore().zoom).to.equals(5);
+            expect(store.state.Maps.zoom).to.equals(5);
         });
 
         it("Should update attributes by change resolution event and send message to remoteInterface", () => {
@@ -314,12 +336,13 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
 
             actions.updateAttributesByChangeResolution.call({$app: mockApp}, {commit});
 
-            expect(commit.callCount).to.equals(5);
+            expect(commit.callCount).to.equals(4);
             expect(commit.firstCall.args).to.deep.equals(["setMaxZoom", 5]);
             expect(commit.secondCall.args).to.deep.equals(["setMinZoom", 0]);
             expect(commit.thirdCall.args).to.deep.equals(["setResolution", 2.6458319045841048]);
             expect(commit.getCall(3).args).to.deep.equals(["setScale", 10000]);
-            expect(commit.getCall(4).args).to.deep.equals(["setZoom", 5]);
+            expect(useMapsStore().zoom).to.equals(5);
+            expect(store.state.Maps.zoom).to.equals(5);
 
             expect(sendMessageSpy.calledOnce).to.be.true;
             expect(sendMessageSpy.firstCall.args[0]).to.deep.equal({zoomLevel: 5});

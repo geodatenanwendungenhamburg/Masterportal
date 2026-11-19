@@ -424,15 +424,19 @@ export default {
      * @param {number|string} payload.attributes.width The menu width in percent (5–95), or "100%" for mobile devices.
      * @returns {void}
      */
+
     setCurrentMenuWidth ({type, attributes}) {
+        const width = parseFloat(attributes.width);
+
         if (attributes.width === "100%") {
             this[type].width = "100%";
         }
-        else if (attributes.width <= 95 && attributes.width >= 5) {
-            this[type].width = attributes.width + "%";
+        else if (width >= 5 && width <= 95) {
+            this[type].width = width + "%";
         }
         else {
             console.error(i18next.t("common:modules.menu.widthUrlParamError"));
         }
     }
+
 };

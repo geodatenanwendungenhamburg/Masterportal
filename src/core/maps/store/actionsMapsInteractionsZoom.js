@@ -1,6 +1,7 @@
 import calculateExtent from "@shared/js/utils/calculateExtent.js";
 import Cluster from "ol/source/Cluster.js";
 import crs from "@masterportal/masterportalapi/src/crs.js";
+import {useMapsStore} from "./indexMapsPinia.js";
 
 /**
  * Interactions with the Map and MapView that are exclusively about zooming.
@@ -34,13 +35,8 @@ export default {
      * @returns {void}
      */
     setZoom (context, zoom) {
-        const view = mapCollection.getMapView("2D");
-
-        if (zoom <= view.getMaxZoom() && zoom >= view.getMinZoom()) {
-            view.setZoom(zoom);
-        }
+        useMapsStore().setZoom(zoom);
     },
-
 
     /**
      * Zooms to the given coordinates and rotates view if rotation is given.
