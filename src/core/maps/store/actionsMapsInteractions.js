@@ -6,6 +6,7 @@ import proj4 from "proj4";
 import actionsMapsInteractionsZoom from "./actionsMapsInteractionsZoom.js";
 import {treeSubjectsKey} from "@shared/js/utils/constants.js";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
+import {useMapsStore} from "./indexMapsPinia.js";
 /**
  * Interactions with the Map, MapView and Scene (3D).
  */
@@ -99,7 +100,7 @@ export default {
     resetView ({state}) {
         const view = mapCollection.getMapView("2D");
 
-        view.setCenter(state.initialCenter);
+        view.setCenter(useMapsStore().initialCenter);
         view.setRotation(state.initialRotation);
         view.setZoom(state.initialZoom);
     },
@@ -180,20 +181,8 @@ export default {
      * @param {Number[]} coords An array of numbers representing a xy-coordinate
      * @returns {void}
      */
-    setCenter ({commit}, coords) {
-        const view = mapCollection.getMapView("2D");
-        let first2Coords = [coords[0], coords[1]];
-
-        if (first2Coords.some(coord => typeof coord !== "number")) {
-            first2Coords = first2Coords.map(singleCoord => parseInt(singleCoord, 10));
-        }
-        if (Array.isArray(first2Coords) && first2Coords.length === 2) {
-            commit("setCenter", coords);
-            view.setCenter(coords);
-        }
-        else {
-            console.warn("Center was not set. Probably there is a data type error. The format of the coordinate must be an array with two numbers.");
-        }
+    setCenter (context, coords) {
+        useMapsStore().setCenter(coords);
     },
 
     /**

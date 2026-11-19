@@ -143,7 +143,7 @@ export default {
         const map = mapCollection.getMap("2D"),
             mapView = mapCollection.getMapView("2D");
 
-        commit("setInitialCenter", mapView.getCenter());
+        useMapsStore().updateInitialCenter(mapView.getCenter());
         commit("setInitialRotation", mapView.getRotation());
         commit("setInitialZoom", mapView.getZoom());
         commit("setMode", map.mode);
@@ -201,7 +201,7 @@ export default {
             mapCenter = mapView.getCenter(),
             currentMapExtent = mapView.calculateExtent(map.getSize());
 
-        commit("setCenter", mapCenter);
+        useMapsStore().updateCenter(mapCenter);
         commit("setExtent", currentMapExtent);
 
         this.$app.config.globalProperties.$remoteInterface?.sendMessage({
