@@ -555,6 +555,7 @@ select {
     color: white;
     background-color: $secondary;
     font-weight: normal;
+    font-size: 0.875rem;
 }
 
 .statistic-name {

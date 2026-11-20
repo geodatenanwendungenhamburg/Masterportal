@@ -2398,6 +2398,42 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(target.style.cursor).to.equal("");
             });
         });
+        describe("checkFilterSettings", () => {
+            beforeEach(() => {
+                wrapper = createWrapper({areAllFilterSettingsSet: () => true});
+                sinon.stub(wrapper.vm, "handleFilterSettings");
+            });
+            it("should clear the reference region without request if it is selected in the data selection", () => {
+                dashboardStore.selectedReferenceData = {type: "region", value: "Altona"};
+
+                wrapper.vm.checkFilterSettings(["Altona"], ["2020"], dashboardStore.selectedReferenceData);
+
+                expect(dashboardStore.selectedReferenceData).to.be.undefined;
+                expect(wrapper.vm.handleFilterSettings.called).to.be.false;
+            });
+            it("should clear the reference date without request if it is selected in the data selection", () => {
+                dashboardStore.selectedReferenceData = {type: "date", value: {title: "2020", value: "2020"}};
+
+                wrapper.vm.checkFilterSettings(["Altona"], ["2020"], dashboardStore.selectedReferenceData);
+
+                expect(dashboardStore.selectedReferenceData).to.be.undefined;
+                expect(wrapper.vm.handleFilterSettings.called).to.be.false;
+            });
+            it("should request with the reference region if it is not selected in the data selection", () => {
+                const referenceData = {type: "region", value: "Harburg"};
+
+                wrapper.vm.checkFilterSettings(["Altona"], ["2020"], referenceData);
+
+                expect(wrapper.vm.handleFilterSettings.calledOnceWith(["Altona", "Harburg"], ["2020"], "region")).to.be.true;
+            });
+            it("should request with the reference date if it is not selected in the data selection", () => {
+                const referenceData = {type: "date", value: {title: "2019", value: "2019"}};
+
+                wrapper.vm.checkFilterSettings(["Altona"], ["2020"], referenceData);
+
+                expect(wrapper.vm.handleFilterSettings.calledOnceWith(["Altona"], ["2020", "2019"], "date")).to.be.true;
+            });
+        });
         describe("selectedRegionsValues watcher", () => {
             it("should reset the highlighted region if it is no longer selected", async () => {
                 wrapper = createWrapper();
@@ -3917,7 +3953,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
             it("should return the values of the last child if they are already present", async () => {
                 wrapper = createWrapper();
-                wrapper.vm.flattenedRegions = [{attrName: "foo", values: ["foo"]}];
+                wrapper.vm.flattenedRegions = [{attrName: "foo", values: [{title: "foo", value: "foo"}]}];
 
                 expect(await wrapper.vm.getRegionsOptionsForLastChild()).to.deep.equal(["foo"]);
             });

@@ -145,6 +145,7 @@ export default {
         ...mapWritableState(useStatisticDashboardStore, [
             "selectedStatisticsKeys",
             "selectedRegions",
+            "showDifference",
             "timeStepsFilter",
             "selectedDates",
             "data",
@@ -1064,6 +1065,14 @@ export default {
                 this.handleFilterSettings(regions, dates, false);
                 return;
             }
+            const isReferenceRegionSelected = typeof referenceData.value === "string" && regions.includes(referenceData.value),
+                  isReferenceDateSelected = isObject(referenceData.value) && dates.includes(referenceData.value.value);
+
+            if (isReferenceRegionSelected || isReferenceDateSelected) {
+                // the selectedReferenceData watcher starts a new check without reference
+                this.selectedReferenceData = undefined;
+                return;
+            }
             if (typeof referenceData.value === "string") {
                 const regionsWithReference = JSON.parse(JSON.stringify(regions));
 
@@ -1073,8 +1082,7 @@ export default {
                 this.handleFilterSettings([...new Set(regionsWithReference)], dates, "region");
             }
             else if (isObject(referenceData.value) && typeof referenceData.value.title === "string") {
-                dates.push(referenceData.value.value);
-                this.handleFilterSettings(regions, [...new Set(dates)], "date");
+                this.handleFilterSettings(regions, [...new Set([...dates, referenceData.value.value])], "date");
             }
         },
 
@@ -2341,7 +2349,7 @@ export default {
                 for (const stat in data) {
                     for (const region in data[stat]) {
                         for (const date in data[stat][region]) {
-                            region !== this.fixedRow.name ? data[stat][region][date] -= refRegionValues[stat][date] : data[stat][region][date];
+                            region !== this.fixedRow?.name ? data[stat][region][date] -= refRegionValues[stat][date] : data[stat][region][date];
                             this.referenceFeatures[date] ??= refRegionValues[stat][date];
                         }
                     }
@@ -2613,7 +2621,7 @@ export default {
                   selectedLayers = this.selectedLevel?.layerId?.map(id => rawLayerList.getLayerWhere({id})).filter(isObject);
 
             if (lastChild?.values?.length) {
-                return lastChild.values;
+                return lastChild.values.map(region => region.value);
             }
             if (!Array.isArray(selectedLayers)) {
                 return [];
@@ -2688,6 +2696,7 @@ export default {
             this.selectedFilteredRegions = [];
             this.flattenedRegions = [];
             this.selectedCategories = [];
+            this.showDifference = false;
             this.selectedStatisticsKeys = [];
             this.selectedSpecificsTags = {};
             this.selectedRegions = [];
@@ -2720,6 +2729,7 @@ export default {
             this.selectedRegions = [];
             this.selectedDates = [];
             this.selectedReferenceData = undefined;
+            this.showDifference = false;
             this.flattenedRegions = [];
             this.flattenRegionHierarchy(this.selectedLevelRegionNameAttribute);
             this.handleReset();

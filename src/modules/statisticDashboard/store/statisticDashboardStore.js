@@ -27,6 +27,7 @@ import getters from "./gettersStatisticDashboard.js";
  * @property {Record<string, string>} statisticDescriptions The descriptions of the statistics of the selected level per statistic key, loaded from the schema of the OAF collections.
  * @property {ReferenceData} referenceData The reference data used in the statistic dashboard.
  * @property {SelectedReferenceData|undefined} selectedReferenceData The selected reference data.
+ * @property {Boolean} showDifference If true, the difference mode switch is active.
  * @property {string|undefined} selectedLevelName The levelName of the selected level. The level itself is provided by getter selectedLevel.
  * @property {string[]} selectedCategories The selected categories.
  * @property {string|undefined} selectedReferenceValueTag The currently selected reference value tag.
@@ -80,8 +81,9 @@ export const useStatisticDashboardStore = defineStore("statisticDashboard", {
         specificsChipLimit: 5,
         selectedSpecificsTags: {},
         statisticDescriptions: {},
-        referenceData: {},
+        referenceData: {date: [], region: []},
         selectedReferenceData: undefined,
+        showDifference: false,
         selectedCategories: [],
         selectedReferenceValueTag: undefined,
         selectedRegions: [],

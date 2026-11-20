@@ -30,8 +30,7 @@ export default {
     emits: ["click:showData"],
     data () {
         return {
-            isExpanded: false,
-            showDifference: false
+            isExpanded: false
         };
     },
     computed: {
@@ -49,6 +48,7 @@ export default {
             "selectedStatisticsKeys",
             "showAggregatedView",
             "selectedReferenceData",
+            "showDifference",
             "timeStepsFilter"
         ]),
 
@@ -128,11 +128,10 @@ export default {
     watch: {
         /**
          * Clear the reference data if the difference section is deactivated.
-         * @param {Boolean} val if to show the difference section
          * @returns {void}
          */
-        showDifference (val) {
-            if (!val) {
+        showDifference () {
+            if (!this.showDifference) {
                 this.selectedReferenceData = undefined;
             }
         }
