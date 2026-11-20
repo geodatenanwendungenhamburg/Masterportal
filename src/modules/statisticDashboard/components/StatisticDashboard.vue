@@ -924,7 +924,9 @@ export default {
             });
         },
         /**
-         * Prepares and downloads the statistic data.
+         * Prepares the statistic data for the CSV download.
+         * If a single statistic is chosen (chosenStatisticName), only this statistic is exported.
+         * If all statistics are shown (chosenStatisticName is "all" or empty), all selected statistics are exported.
          * @param {Function} onsuccess The function which is called when the data is ready to download.
          * @returns {void}
          */
@@ -940,10 +942,12 @@ export default {
 
             const csv = {},
                   csvHeader = [""],
-                  csvSubHeader = ["Gebiet"];
+                  csvSubHeader = ["Gebiet"],
+                  chosenStatistic = this.statisticsData?.[this.chosenStatisticName],
+                  statistics = isObject(chosenStatistic) ? {[this.chosenStatisticName]: chosenStatistic} : this.statisticsData;
             let elements = [];
 
-            Object.entries(this.statisticsData).forEach(([statisticName, statisticValues]) => {
+            Object.entries(statistics).forEach(([statisticName, statisticValues]) => {
                 const statisticAreaNames = Object.keys(statisticValues),
                       statisticTimeLabels = Object.keys(statisticValues[statisticAreaNames[0]]).reverse(),
                       amount = statisticTimeLabels.length;

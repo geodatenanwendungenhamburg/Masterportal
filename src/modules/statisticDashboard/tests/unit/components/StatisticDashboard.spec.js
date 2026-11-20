@@ -1386,6 +1386,48 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(onsuccess.getCall(0).args[0]).to.deep.equal(expected);
                 wrapper.vm.statisticsData = statisticsData;
             });
+            it("should only export the chosen statistic", () => {
+                dashboardStore.chosenStatisticName = "Arbeitslose";
+                wrapper = createWrapper();
+                const onsuccess = sinon.stub();
+
+                wrapper.vm.statisticsData = {
+                    "Arbeitslose": {
+                        "Harburg": {"2020": 6166, "2021": 6186}
+                    },
+                    "Arbeitslose 15 bis unter 25 Jahre": {
+                        "Harburg": {"2020": 670, "2021": 591}
+                    }
+                };
+                wrapper.vm.downloadData(onsuccess);
+
+                expect(onsuccess.firstCall.args[0]).to.deep.equal([
+                    ["", "Arbeitslose", "Arbeitslose"],
+                    ["Gebiet", "2021", "2020"],
+                    ["Harburg", 6186, 6166]
+                ]);
+            });
+            it("should export all statistics if all statistics are chosen", () => {
+                dashboardStore.chosenStatisticName = "all";
+                wrapper = createWrapper();
+                const onsuccess = sinon.stub();
+
+                wrapper.vm.statisticsData = {
+                    "Arbeitslose": {
+                        "Harburg": {"2020": 6166, "2021": 6186}
+                    },
+                    "Arbeitslose 15 bis unter 25 Jahre": {
+                        "Harburg": {"2020": 670, "2021": 591}
+                    }
+                };
+                wrapper.vm.downloadData(onsuccess);
+
+                expect(onsuccess.firstCall.args[0]).to.deep.equal([
+                    ["", "Arbeitslose", "Arbeitslose", "Arbeitslose 15 bis unter 25 Jahre", "Arbeitslose 15 bis unter 25 Jahre"],
+                    ["Gebiet", "2021", "2020", "2021", "2020"],
+                    ["Harburg", 6186, 6166, 591, 670]
+                ]);
+            });
         });
         describe("specificsExportData", () => {
             it("should return false if the specifics are not shown grouped by region", () => {
