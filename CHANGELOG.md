@@ -67,6 +67,7 @@
 ### Fixed
 - Statistic Dashboard: The map stays colored after removing the year shown on the map from the time period; the first selected year is shown instead.
 - ModalItem: The close button is positioned in the upper right corner again.
+- Issue \#1653: AddWMS: Layers with identical titles in different groups or imported services now have distinct internal IDs, so selecting a layer requests the correct WMS layer.
 - Issue \#1667: Respect map rotation when displaying user moving direction.
 - Issue \#1672: Correct `fitCapabilitiesExtent` matching of WFS feature type names and namespaces and exact WMS names, including comma-separated layer lists and unnamed parent layers.
 - Issue \#1673: Read WFS bounding box corners separately so `fitCapabilitiesExtent` also works without whitespace between XML corner elements.
@@ -150,7 +151,6 @@
 ### Fixed
 - Issue \#1629: Fetch legendUrl with authorization header where needed.
 - Issue \#1646: Improved WMTS printing with raster reprojection for differing projections, correct opacity handling, more reliable raster fallbacks and rendering, and reduced 3D print payload sizes.
-- Issue \#1653: Layers with identical titles in different groups or imported services now have distinct internal IDs, so selecting a layer requests the correct WMS layer.
 - Issue \#1655, \#1663: It is now possible to configure modules with the same `type` multiple times. However, there are two restriction: the modules must have different names and they must be configured in the same menu (`mainMenu` or `secondaryMenu`). Only one of the modules configured multiple times can be open at a time; otherwise, the wrong content may be displayed.
 - Issue \#1664: Transform geometries returned by `wfsSearch` if their CRS differ from the portal CRS. Add new config parameter `dataProjection` for WFS configuration.
 - StatisticDashboard: 
