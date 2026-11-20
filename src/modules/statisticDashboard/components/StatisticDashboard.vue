@@ -272,6 +272,13 @@ export default {
             return this.chartTableToggle === "table";
         },
         /**
+         * Checks if the difference mode is on with specific statistic.
+         * @returns {Boolean} true if the difference mode is on with sepecific statistic.
+         */
+        differenceWithSpecific () {
+            return isObject(this.selectedReferenceData) && (typeof this.specificOption === "string" && this.specificOption !== "total");
+        },
+        /**
          * Checks if the map settings should be shown.
          * @returns {Boolean} true if it should shows the map settings, false otherwise.
          */
@@ -2943,7 +2950,7 @@ export default {
                 @show-charts-in-grid="handleGrid"
                 @update-specific-option="updateSpecificOption"
             />
-            <div v-show="showTable">
+            <div v-show="showTable && !differenceWithSpecific">
                 <div
                     v-if="!isSpecificsTable && tableData.length === 1 && referenceSubTitle !== ''"
                     class="statistic-name col col-auto mb-3 text-center"
@@ -3022,6 +3029,15 @@ export default {
                         />
                     </template>
                 </ModalItem>
+            </div>
+            <div
+                v-if="showTable && differenceWithSpecific"
+                class="mt-2"
+            >
+                <AlertMessage
+                    :text="$t('common:modules.statisticDashboard.label.differenceWithSpecific')"
+                    type="info"
+                />
             </div>
             <div
                 v-show="showChart"

@@ -1458,7 +1458,8 @@
         "year_one": "year",
         "year_other": "years",
         "statistic_one": "statistic",
-        "statistic_other": "statistics"
+        "statistic_other": "statistics",
+        "differenceWithSpecific": "The table view is currently unavailable for detailed specific statistics in difference mode."
       },
       "filterInputs": {
         "additional": "Additional"

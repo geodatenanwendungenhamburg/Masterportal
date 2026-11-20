@@ -1464,7 +1464,8 @@
         "year_one": "Jahr",
         "year_other": "Jahre",
         "statistic_one": "Statistik",
-        "statistic_other": "Statistiken"
+        "statistic_other": "Statistiken",
+        "differenceWithSpecific": "Die Tabellenansicht steht für aufgeschlüsselte Statistiken im Differenzmodus derzeit noch nicht zur Verfügung."
       },
       "filterInputs": {
         "additional": "Sonstiges"

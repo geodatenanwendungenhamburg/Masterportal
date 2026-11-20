@@ -505,9 +505,72 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
             expect(wrapper.findComponent({name: "AlertMessage"}).exists()).to.be.true;
         });
+
+        it("should not render TableComponent component", () => {
+            wrapper = createWrapper();
+
+            expect(wrapper.findComponent({name: "TableComponent"}).exists()).to.be.false;
+        });
+
+        it("should not render TableComponent component if there are no reference value with specific statistic", () => {
+            wrapper = createWrapper();
+
+            dashboardStore.chartTableToggle = "table";
+
+            expect(wrapper.findComponent({name: "TableComponent"}).exists()).to.be.false;
+        });
+
+        it("should not render TableComponent component if there are reference value with specific statistic", async () => {
+            wrapper = createWrapper();
+
+            dashboardStore.chartTableToggle = "table";
+            dashboardStore.selectedReferenceData = {type: "region", value: "refRegion"};
+            await wrapper.setData({specificOption: "gender"});
+
+            expect(wrapper.findComponent({name: "TableComponent"}).exists()).to.be.false;
+        });
+
+        it("should render AlertMessage component if there are reference value with specific statistic", async () => {
+            wrapper = createWrapper();
+
+            dashboardStore.chartTableToggle = "table";
+            dashboardStore.selectedReferenceData = {type: "region", value: "refRegion"};
+            dashboardStore.selectedDates = [{value: "too"}];
+            dashboardStore.selectedRegions = [{value: "too"}];
+            dashboardStore.selectedStatisticsKeys = ["key1"];
+            dashboardStore.isFeatureLoaded = true;
+            await wrapper.setData({specificOption: "gender"});
+
+            expect(wrapper.findComponent({name: "AlertMessage"}).exists()).to.be.true;
+        });
     });
 
     describe("computed properties", () => {
+        describe("differenceWithSpecific", () => {
+            it("should return false there is no selected reference data", () => {
+                wrapper = createWrapper();
+                wrapper.vm.selectedReferenceData = undefined;
+
+                expect(wrapper.vm.differenceWithSpecific).to.be.false;
+            });
+
+            it("should return false if the specific option is not a string or 'total'", async () => {
+                wrapper = createWrapper();
+                wrapper.vm.selectedReferenceData = {type: "region", value: "refRegion"};
+                wrapper.setData({specificOption: undefined});
+                expect(wrapper.vm.differenceWithSpecific).to.be.false;
+                wrapper.setData({specificOption: "total"});
+                expect(wrapper.vm.differenceWithSpecific).to.be.false;
+            });
+
+            it("should return true if the difference mode is on with non-'total' string's specific option ", () => {
+                wrapper = createWrapper();
+                wrapper.vm.selectedReferenceData = {type: "region", value: "refRegion"};
+                wrapper.setData({specificOption: "gender"});
+
+                expect(wrapper.vm.differenceWithSpecific).to.be.true;
+            });
+        });
         describe("tableModalSubtitle", () => {
             it("should return an empty string if no specific option is chosen", async () => {
                 wrapper = createWrapper();
