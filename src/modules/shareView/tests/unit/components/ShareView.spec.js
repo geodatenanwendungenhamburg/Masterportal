@@ -211,12 +211,11 @@ describe("src/modules/shareView/components/ShareView.vue", () => {
                 getters = {},
                 expectedURL = "https://self.example.org/portal/?MAP=mapValue&MENU={\"main\":{\"currentComponent\":\"root\"},\"secondary\":{\"currentComponent\":\"root\"}}&LAYERS=[{\"id\":\"layer1\",\"visibility\":true},{\"id\":\"layer2\",\"visibility\":false}]&ADDONPARAM=addonValue";
 
-            global.location = {
-                ...originalLocation,
-                origin: "https://self.example.org",
+            sinon.stub(window, "location").value({
+                search: mockAddonUrlParams,
                 pathname: "/portal/",
-                search: mockAddonUrlParams
-            };
+                origin: "https://self.example.org"
+            });
 
             expect(decodeURI(ShareView.getters.url(state, getters, {}, rootGetters))).to.equal(expectedURL);
         });
@@ -235,12 +234,11 @@ describe("src/modules/shareView/components/ShareView.vue", () => {
                 getters = {},
                 expectedURL = "https://self.example.org/portal/?MAP=mapValue&MENU={\"main\":{\"currentComponent\":\"root\"},\"secondary\":{\"currentComponent\":\"root\"}}&LAYERS=[{\"id\":\"layer1\",\"visibility\":true},{\"id\":\"layer2\",\"visibility\":false}]&ADDONPARAM=addonValue";
 
-            global.location = {
-                ...originalLocation,
-                origin: "https://self.example.org",
+            sinon.stub(window, "location").value({
+                search: mockExistingParams,
                 pathname: "/portal/",
-                search: mockExistingParams
-            };
+                origin: "https://self.example.org"
+            });
 
             expect(decodeURI(ShareView.getters.url(state, getters, {}, rootGetters))).to.equal(expectedURL);
         });

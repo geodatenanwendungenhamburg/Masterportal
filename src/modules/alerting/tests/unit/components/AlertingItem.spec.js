@@ -58,7 +58,7 @@ class LocalStorageMock {
     }
 }
 
-global.localStorage = new LocalStorageMock();
+Object.defineProperty(global, localStorage, new LocalStorageMock());
 
 describe("src/modules/alerting/components/AlertingItem.vue", () => {
     let alerts,

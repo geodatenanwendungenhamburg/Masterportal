@@ -11,7 +11,7 @@ describe("src/modules/login/js/utilsAxois.js", () => {
         Authorization = "Bearer " + token;
 
     beforeEach(() => {
-        global.document = {
+        Object.defineProperty(global, document, {
             get cookie () {
                 return Object.keys(mockCookieStore)
                     .map(key => `${key}=${mockCookieStore[key]}`)
@@ -23,14 +23,14 @@ describe("src/modules/login/js/utilsAxois.js", () => {
 
                 mockCookieStore[name] = value;
             }
-        };
+        });
         Cookie.set("token", token, 1);
     });
 
     afterEach(() => {
         Cookie.erase("token");
         mockCookieStore = {};
-        global.document = originalGlobalDocument;
+        Object.defineProperty(global, document, originalGlobalDocument);
     });
 
     describe("Different requestors", () => {

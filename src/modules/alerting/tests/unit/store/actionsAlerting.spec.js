@@ -56,7 +56,7 @@ describe("src/modules/alerting/store/actionsAlerting.js", () => {
         }
     }
 
-    globalThis.localStorage = new LocalStorageMock();
+    Object.defineProperty(globalThis, localStorage, new LocalStorageMock());
 
     beforeEach(() => {
         commit = sinon.spy();

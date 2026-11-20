@@ -6,7 +6,7 @@ describe("src/modules/login/js/utilsCookies.js", () => {
     const originalGlobalDocument = global.document;
 
     beforeEach(() => {
-        global.document = {
+        Object.defineProperty(global, document, {
             get cookie () {
                 return Object.keys(mockCookieStore)
                     .map(key => `${key}=${mockCookieStore[key]}`)
@@ -18,12 +18,12 @@ describe("src/modules/login/js/utilsCookies.js", () => {
 
                 mockCookieStore[name] = value;
             }
-        };
+        });
     });
 
     afterEach(() => {
         mockCookieStore = {};
-        global.document = originalGlobalDocument;
+        Object.defineProperty(global, document, originalGlobalDocument);
     });
 
     describe("set", () => {
@@ -45,20 +45,26 @@ describe("src/modules/login/js/utilsCookies.js", () => {
     });
 
     describe("erase", () => {
+        /**
+         * With the real cookie jar, erase() expires the cookie,
+         * so document.cookie should be "" — not "test=".
+         * Its domain option may also prevent it from matching the
+         * host-only cookie created by the test. See utilsCookies.js.
+         */
         it("should erase an existing cookie", () => {
             document.cookie = "test=123";
-            cookieUtils.erase("test=123");
+            cookieUtils.erase("test");
 
-            expect(document.cookie).to.equal("test=123");
+            expect(document.cookie).to.equal("");
         });
     });
 
     describe("eraseAll", () => {
         it("should erase all existing cookie", () => {
             document.cookie = "test=123";
-            cookieUtils.eraseAll(["test=123"]);
+            cookieUtils.eraseAll(["test"]);
 
-            expect(document.cookie).to.equal("test=123");
+            expect(document.cookie).to.equal("");
         });
     });
 });
