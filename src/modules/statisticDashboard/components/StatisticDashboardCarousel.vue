@@ -52,13 +52,24 @@ export default {
         specificsTags () {
             const statisticKey = Object.keys(this.selectedStatistics)[this.indexSelectedStatistics],
                   currentStatistic = this.selectedStatistics[statisticKey],
-                  tags = this.selectedSpecificsTags?.[currentStatistic?.key];
+                  tags = this.selectedSpecificsTags?.[currentStatistic?.key],
+                  sortedTags = [];
 
             if (!isObject(currentStatistic?.specifics) || !Array.isArray(tags)) {
                 return [];
             }
 
-            return tags;
+            Object.keys(currentStatistic.specifics).forEach(key => {
+                if (tags.includes(key)) {
+                    sortedTags.push(key);
+                }
+            });
+
+            if (!Array.isArray(sortedTags)) {
+                return [];
+            }
+
+            return sortedTags;
         },
 
         /**
