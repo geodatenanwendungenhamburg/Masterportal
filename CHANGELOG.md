@@ -11,15 +11,18 @@
 - TableComponent:
     - Added the optional properties `modalViewEnabled` and `modalViewOpened`, which show a button emitting the event `toggleModalView` to open or close the table in a modal.
     - Added the optional property `compactActions` to display the reset button as round icon button.
+    - Added the optional property `clickableRows`, which shows a pointer cursor on the rows and emits `rowSelected` on clicking a row independent of the select mode. The table scrolls smoothly to the row selected by `selectedRowIds`. In grouped tables, the group header of a selected row is marked as well and clicking it emits `groupSelected` with the first row of the group.
+    - Added the optional property `lazyRows`, which only renders the first rows and adds further rows when scrolling to the end of the table.
+    - Added the optional properties `selectedRowHeader`, which marks the rows of all groups with this value in the first column of a grouped table, and `selectionIcon`, which shows an icon in the selected column header and the marked row headers.
+    - Added the optional property `groupBy` to group the rows by an item property. Each group gets a header row, the first column is used as row header, sorting is done by group and the total is calculated per value of the first column.
 - Issue \#1666: Routing: Added optional config-parameters to geographically limit bkg-search, including documentation in config.json.md.
 - Issue \#1670: Added the optional config parameter "isVisibleInMenu" to hide a module’s menu entry without disabling the module.
 - ButtonGroup: Added an optional 'label' property to the component.
-- TableComponent: Added the optional property `clickableRows`, which shows a pointer cursor on the rows and emits `rowSelected` on clicking a row independent of the select mode. The table scrolls smoothly to the row selected by `selectedRowIds`. In grouped tables, the group header of a selected row is marked as well and clicking it selects the first row of the group.
 - Statistic Dashboard:
     - The info button in the statistic carousel now opens a popover with the description of the statistic and a link to its metadata.
     - The descriptions of the statistics are now loaded from the schema of the OAF collections of the selected level.
     - Statistics can now be displayed in table based on configured attributes (e.g., gender, age).
-    - The table can be enlarged in a modal showing the statistic and the chosen specific as heading.
+    - The table can be enlarged in a modal showing the statistic and the chosen specific as heading. The column selected in the table stays selected in the modal and vice versa.
     - The table actions are displayed more compactly: the reset button is a round icon button.
     - The charts can now be switched between absolute and relative values. Relative statistics are configured with the new attribute `isRelative` in `statisticsAttributes`.
     - Statistics can now be displayed in charts based on configured attributes (e.g., gender, age).
@@ -27,9 +30,9 @@
     - The charts now allow for manually scaling the value axis.
     - The colors of the bars in difference mode are configured with the new parameter `colorScheme.differenceCharts`. Portals using the difference mode have to set this parameter.
     - If multiple years and areas are selected, the table shows statistics based on configured attributes (e.g. gender) grouped by area with one row per attribute value and a total per attribute value.
-    - Clicking a region on the map highlights it and the corresponding table row. Clicking a table row highlights the region and moves the map smoothly to it without zooming in; the map only zooms out if the region does not fit into the view. Clicking the highlighted region or row again removes the highlight. It can be switched on and off in the additional map information.
+    - In the table grouped by area, clicking a row shows its statistic (e.g. women) on the map. The statistic is marked in all areas and initially the first one is selected.
+    - Clicking a region on the map highlights it and the corresponding table row, or the area name in the table grouped by area. Clicking a table row highlights the region and moves the map smoothly to it without zooming in; the map only zooms out if the region does not fit into the view. Clicking the highlighted region or row again removes the highlight. It can be switched on and off in the additional map information.
 - KI-Improvements: Added `.copilotignore` and `.vscode/copilot-excludes.jsonc` for improved AI ignore handling.
-- TableComponent: Added the optional property `groupBy` to group the rows by an item property. Each group gets a header row, the first column is used as row header, sorting is done by group and the total is calculated per value of the first column.
 
 ### Changed
 - TableComponent: Column selection is controlled by the `selectedColumn` property and the `update:selectedColumn` event instead of internal state and the `columnSelected` event.
@@ -38,6 +41,7 @@
         - jsDom: "^30.1.2" to "^30.1.3"
 - TableComponent: The column filter uses the shared component DropdownAutocomplete instead of vue-multiselect. The values can be searched and the selected values are shown as chips in the column header.
 - StatisticDashboard:
+    - Improved the performance for many areas: in the view by attributes (e.g. gender), table rows and the charts per area are only rendered when they become visible.
     - The time periods of the year dropdown (e.g. "Last 5 years", "All years") are now entries above the list: selecting one checks all of its years, and selecting these years manually checks it as well.
     - If attributes (e.g. gender, age) are selected for a statistic, the chart of the first attribute is shown instead of the total chart.
     - If more areas than the configured `barLimit` are selected, the bar charts of the total statistic and of the attributes (e.g. gender, age) show the first areas (configurable via `initialLimitedRegionCount`, default 10), which are selected in the area dropdown. Areas can be added or removed in the dropdown and the bars are displayed in the default colors. Line charts above the configured `lineLimit` also show these first areas initially. If all areas are removed, an empty chart is shown.

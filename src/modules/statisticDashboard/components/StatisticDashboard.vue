@@ -19,6 +19,7 @@ import FetchDataHandler from "../js/fetchData.js";
 import {GeoJSON} from "ol/format.js";
 import getFeature from "@shared/js/api/wfs/getFeature.js";
 import getGroupedSpecificsTableData from "../js/getGroupedSpecificsTableData.js";
+import getNumberFormat from "@shared/js/utils/getNumberFormat.js";
 import getOAFFeature from "@shared/js/api/oaf/getOAFFeature.js";
 import getTimestepsMerged from "../js/getTimestepsMerged.js";
 import GridComponent from "./StatisticGridComponent.vue";
@@ -30,6 +31,7 @@ import {mapActions, mapGetters} from "vuex";
 import {mapActions as mapPiniaActions, mapState, mapWritableState} from "pinia";
 import {markRaw} from "vue";
 import ModalItem from "@shared/modules/modals/components/ModalItem.vue";
+import observeVisibility from "@shared/js/utils/observeVisibility.js";
 import Overlay from "ol/Overlay.js";
 import {pointerMove, singleClick} from "ol/events/condition.js";
 import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
@@ -99,6 +101,7 @@ export default {
             referenceFeatures: {},
             selectedColumn: undefined,
             selectedMapStatisticName: undefined,
+            isStyleIdUpdateScheduled: false,
             legendValue: [],
             showNoLegendData: false,
             showLimitView: false,
@@ -214,11 +217,24 @@ export default {
 
         /**
          * Gets the name of the statistic shown on the map.
-         * This is the specific statistic selected in the table of the specific statistics, otherwise the chosen statistic.
+         * This is the specific statistic selected in the table of the specific statistics, otherwise the default statistic.
          * @returns {String} The name of the statistic shown on the map.
          */
         mapStatisticName () {
-            return this.selectedMapStatisticName ?? this.chosenStatisticName;
+            return this.selectedMapStatisticName ?? this.defaultMapStatisticName;
+        },
+
+        /**
+         * Gets the name of the statistic shown on the map if none is selected in the table.
+         * If the specifics are grouped by region, this is the first specific statistic with data, otherwise the chosen statistic.
+         * @returns {String} The name of the default statistic.
+         */
+        defaultMapStatisticName () {
+            const firstSpecific = this.isSpecificsRegionGrid
+                ? this.specificsChartNames.find(name => isObject(this.statisticsData?.[name]))
+                : undefined;
+
+            return firstSpecific ?? this.chosenStatisticName;
         },
 
         /**
@@ -350,13 +366,21 @@ export default {
         },
 
         /**
+         * Gets the name of the first column of the table grouped by region, which shows the specific statistics.
+         * @returns {String} The column name.
+         */
+        groupedSpecificsTitleColumn () {
+            return this.$t("common:modules.statisticDashboard.regionBySpecific", {specific: this.specificOption});
+        },
+
+        /**
          * Gets the table data of the chosen specific statistics, grouped by region with one row per specific statistic.
          * @returns {Object[]} The grouped table data, empty if there are no specific statistics.
          */
         groupedSpecificsTableData () {
             const tableData = getGroupedSpecificsTableData(
                 this.getSpecificsChartData(this.statisticsData, this.specificsChartNames),
-                this.$t("common:modules.statisticDashboard.regionBySpecific", {specific: this.specificOption}),
+                this.groupedSpecificsTitleColumn,
                 this.regionColumnName
             );
 
@@ -369,6 +393,14 @@ export default {
          */
         isSpecificsTable () {
             return this.specificsTableData.length > 0;
+        },
+
+        /**
+         * Checks if the table of the specific statistics grouped by region is shown.
+         * @returns {Boolean} true if the grouped table is shown.
+         */
+        isGroupedSpecificsTable () {
+            return this.isSpecificsTable && this.isSpecificsRegionGrid;
         },
 
         /**
@@ -399,12 +431,28 @@ export default {
         },
 
         /**
+         * Gets the table props which mark the statistic and the date shown on the map in the table grouped by region.
+         * @returns {Object} The props for the table component, empty if the table is not grouped.
+         */
+        groupedTableSelection () {
+            if (!this.isGroupedSpecificsTable) {
+                return {};
+            }
+            return {
+                selectedRowHeader: this.mapStatisticName,
+                selectionIcon: {icon: "bi-map", label: this.$t("common:modules.statisticDashboard.shownOnMap")}
+            };
+        },
+
+        /**
          * Gets the table props which differ between the specifics table and the regular table.
          * @returns {Object} The props for the table component.
          */
         tableBindings () {
             if (this.isSpecificsTable) {
                 return {
+                    ...this.groupedTableSelection,
+                    lazyRows: true,
                     title: this.chosenStatisticName,
                     groupBy: this.isSpecificsRegionGrid ? this.regionColumnName : "",
                     exportData: this.specificsExportData,
@@ -461,15 +509,24 @@ export default {
     },
     watch: {
         /**
-         * Shows the chosen statistic on the map again when the specifics are switched to or from the grid by region,
-         * because the columns of the grouped table are dates and no specific statistic can be selected there.
+         * Updates the map when another statistic is shown on it.
+         * @param {String} statisticName The name of the statistic shown on the map.
+         * @returns {void}
+         */
+        mapStatisticName (statisticName) {
+            if (this.layer && isObject(this.statisticsData?.[statisticName])) {
+                this.updateMapStatistic();
+            }
+        },
+        /**
+         * Shows the default statistic on the map again when the specifics are switched to or from the grid by region.
          * @returns {void}
          */
         isSpecificsRegionGrid () {
             this.resetMapStatistic();
         },
         /**
-         * Shows the chosen statistic on the map again when the shown specific statistics change, e.g. by switching between absolute and relative values.
+         * Shows the default statistic on the map again when the shown specific statistics change, e.g. by switching between absolute and relative values.
          * @returns {void}
          */
         specificsChartNames () {
@@ -815,6 +872,7 @@ export default {
         this.removeHoverInteraction();
         this.removeHoverOverlay();
         this.removeClickInteraction();
+        this.gridChartObserver?.disconnect();
         this.abortController.abort();
     },
     methods: {
@@ -1123,15 +1181,7 @@ export default {
 
             this.layer.setStyle(this.getStyleFunctionWithHighlight(styleFunction, regionNameAttribute));
 
-            this.$nextTick(() => {
-                this.layer?.getSource()?.getFeatures()?.forEach((feature, index) => {
-                    if (this.layer.getStyleFunction().call(this.layer, feature) !== null) {
-                        feature.set("masterportal_attributes", {
-                            styleId: index + 1
-                        });
-                    }
-                });
-            });
+            this.scheduleStyleIdUpdate();
 
             if (isObject(this.statisticsData?.[this.mapStatisticName])) {
                 this.featureWithoutValue = Object.values(this.statisticsData[this.mapStatisticName]).some(
@@ -1146,6 +1196,27 @@ export default {
         },
 
         /**
+         * Updates the style ids of the features in the next tick. Several calls within the same tick are combined to one update.
+         * @returns {void}
+         */
+        scheduleStyleIdUpdate () {
+            if (this.isStyleIdUpdateScheduled) {
+                return;
+            }
+            this.isStyleIdUpdateScheduled = true;
+            this.$nextTick(() => {
+                this.isStyleIdUpdateScheduled = false;
+                this.layer?.getSource()?.getFeatures()?.forEach((feature, index) => {
+                    if (this.layer.getStyleFunction()?.call(this.layer, feature) !== null) {
+                        feature.set("masterportal_attributes", {
+                            styleId: index + 1
+                        });
+                    }
+                });
+            });
+        },
+
+        /**
          * Formats a statistic value for the map label.
          * @param {Number} value The raw value.
          * @returns {String} The formatted value or "-" if there is none.
@@ -1154,7 +1225,7 @@ export default {
             if (typeof value !== "number" || isNaN(value)) {
                 return "-";
             }
-            return new Intl.NumberFormat(i18next.language, {maximumFractionDigits: this.maxDecimalPlaces}).format(value);
+            return getNumberFormat(i18next.language, {maximumFractionDigits: this.maxDecimalPlaces}).format(value);
         },
 
         /**
@@ -1201,19 +1272,44 @@ export default {
          */
         setSelectedMapStatistic (statisticName) {
             this.selectedMapStatisticName = statisticName;
-            this.updateMapStatistic();
         },
 
         /**
-         * Shows the chosen statistic on the map again instead of a selected specific statistic.
+         * Shows the default statistic on the map again instead of a selected specific statistic.
          * @returns {void}
          */
         resetMapStatistic () {
-            if (typeof this.selectedMapStatisticName === "undefined") {
+            this.selectedMapStatisticName = undefined;
+        },
+
+        /**
+         * Shows the specific statistic of the given row of the table grouped by region on the map.
+         * @param {Object|null} row The clicked row or null.
+         * @returns {Boolean} true if another statistic is shown on the map, false otherwise.
+         */
+        selectMapStatisticOfRow (row) {
+            const statisticName = row?.[this.groupedSpecificsTitleColumn];
+
+            if (!this.isGroupedSpecificsTable || statisticName === this.mapStatisticName || !this.specificsChartNames.includes(statisticName)) {
+                return false;
+            }
+            this.setSelectedMapStatistic(statisticName);
+            return true;
+        },
+
+        /**
+         * Handles the click on a table row: shows the specific statistic of the row on the map and highlights the region of the row.
+         * An already highlighted region stays highlighted if only the statistic is changed.
+         * @param {Object|null} row The clicked row or null.
+         * @returns {void}
+         */
+        onRowSelected (row) {
+            const isStatisticChanged = this.selectMapStatisticOfRow(row);
+
+            if (isStatisticChanged && row.id === this.highlightedRegion) {
                 return;
             }
-            this.selectedMapStatisticName = undefined;
-            this.updateMapStatistic();
+            this.setHighlightedRegionFromTable(row);
         },
 
         /**
@@ -1821,6 +1917,7 @@ export default {
             const directionBarChart = this.getChartDirection(regions, differenceMode);
 
             this.manualValueRange = false;
+            this.destroySpecificsGridCharts();
 
             if (filteredStatistics.length > 1) {
                 this.prepareGridCharts(filteredStatistics, preparedData, directionBarChart, differenceMode, this.isLineChart);
@@ -2038,27 +2135,51 @@ export default {
                   yAxisBounds = values.length ? {suggestedMin: Math.min(0, ...values), suggestedMax: Math.max(0, ...values)} : undefined;
 
             this.$nextTick(() => {
-                regions.forEach((region, index) => {
-                    const chartContainer = this.$refs[`chart${index + 1}`],
-                          regionData = Object.fromEntries(
-                              Object.entries(specificsData)
-                                  .filter(([, data]) => isObject(data[region]))
-                                  .map(([statistic, data]) => [statistic, data[region]])
-                          ),
-                          canvas = document.createElement("canvas"),
-                          chartKey = `specifics-region-${region}`;
+                const regionByContainer = new Map(regions
+                    .map((region, index) => [this.$refs[`chart${index + 1}`], region])
+                    .filter(([chartContainer]) => chartContainer));
 
-                    if (!chartContainer) {
-                        return;
-                    }
+                this.destroySpecificsGridCharts();
+                regionByContainer.forEach((region, chartContainer) => chartContainer.replaceChildren());
+                this.gridChartObserver = observeVisibility([...regionByContainer.keys()], chartContainer => {
+                    this.renderSpecificsGridChart(chartContainer, regionByContainer.get(chartContainer), specificsData, yAxisBounds);
+                }, {rootMargin: "200px"});
+            });
+        },
 
-                    this.currentChart[chartKey]?.chart?.destroy();
-                    chartContainer.replaceChildren(canvas);
+        /**
+         * Renders the line chart of one region in the grid with a line per specific statistic.
+         * @param {HTMLElement} chartContainer The container of the chart.
+         * @param {String} region The region to display.
+         * @param {Object} specificsData The prepared data per specific statistic.
+         * @param {Object} [yAxisBounds] The bounds of the y axis.
+         * @returns {void}
+         */
+        renderSpecificsGridChart (chartContainer, region, specificsData, yAxisBounds) {
+            const canvas = document.createElement("canvas"),
+                  regionData = Object.fromEntries(
+                      Object.entries(specificsData)
+                          .filter(([, data]) => isObject(data[region]))
+                          .map(([statistic, data]) => [statistic, data[region]])
+                  );
 
-                    this.currentChart[chartKey] = markRaw({
-                        chart: ChartProcessor.createLineChart(region, regionData, canvas, this.colorScheme.lineCharts, true, [this.createValueRangePlugin()], {highlightZeroLine: isObject(this.selectedReferenceData)}, yAxisBounds, true)
-                    });
-                });
+            chartContainer.replaceChildren(canvas);
+            this.currentChart[`specifics-region-${region}`] = markRaw({
+                chart: ChartProcessor.createLineChart(region, regionData, canvas, this.colorScheme.lineCharts, true, [this.createValueRangePlugin()], {highlightZeroLine: isObject(this.selectedReferenceData)}, yAxisBounds, true)
+            });
+        },
+
+        /**
+         * Destroys the charts of the grid by region and stops rendering further charts.
+         * @returns {void}
+         */
+        destroySpecificsGridCharts () {
+            this.gridChartObserver?.disconnect();
+            Object.entries(this.currentChart).forEach(([key, chartEntry]) => {
+                if (key.startsWith("specifics-region-")) {
+                    chartEntry.chart?.destroy();
+                    delete this.currentChart[key];
+                }
             });
         },
 
@@ -2534,6 +2655,7 @@ export default {
             this.layer?.setStyle(null);
             this.highlightedRegion = null;
             this.tableData = [];
+            this.gridChartObserver?.disconnect();
 
             Object.values(this.currentChart).forEach(({chart}) => {
                 chart?.destroy();
@@ -2906,13 +3028,7 @@ export default {
             }
 
             this.manualValueRange = false;
-
-            Object.entries(this.currentChart).forEach(([key, chartEntry]) => {
-                if (key.startsWith("specifics-region-")) {
-                    chartEntry.chart?.destroy();
-                    delete this.currentChart[key];
-                }
-            });
+            this.destroySpecificsGridCharts();
 
             this.selectedSpecificRegion = region;
             this.showGrid = false;
@@ -3008,11 +3124,12 @@ export default {
                     :compact-actions="true"
                     :modal-view-enabled="true"
                     :selected-row-ids="selectedTableRowIds"
-                    :clickable-rows="highlightRegions"
+                    :clickable-rows="highlightRegions || isGroupedSpecificsTable"
                     sort-by-numeric-value
                     @set-sorted-rows="setSortedRows"
                     @update:selected-column="onColumnSelected"
-                    @row-selected="setHighlightedRegionFromTable"
+                    @row-selected="onRowSelected"
+                    @group-selected="setHighlightedRegionFromTable"
                     @toggle-modal-view="showTableModal = true"
                 />
                 <ModalItem
@@ -3052,9 +3169,11 @@ export default {
                             :modal-view-enabled="true"
                             :modal-view-opened="true"
                             :selected-row-ids="selectedTableRowIds"
+                            :clickable-rows="isGroupedSpecificsTable"
                             sort-by-numeric-value
                             @set-sorted-rows="setSortedRows"
                             @update:selected-column="onColumnSelected"
+                            @row-selected="selectMapStatisticOfRow"
                             @toggle-modal-view="showTableModal = false"
                         />
                     </template>

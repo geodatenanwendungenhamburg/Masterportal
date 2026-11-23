@@ -13,9 +13,13 @@ import {isWebLink} from "@shared/js/utils/urlHelper.js";
 import {isEmailAddress} from "@shared/js/utils/isEmailAddress.js";
 import ExportButtonGeoJSON from "@shared/modules/buttons/components/ExportButtonGeoJSON.vue";
 import GeoJSON from "ol/format/GeoJSON.js";
+import getNumberFormat from "@shared/js/utils/getNumberFormat.js";
 import {mapActions, mapState} from "pinia";
+import observeVisibility from "@shared/js/utils/observeVisibility.js";
 import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
+
+const lazyRowChunkSize = 200;
 
 /**
  * TableComponent: A variable component to show data in a table.
@@ -55,6 +59,9 @@ import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
  * @vue-prop {Array} selectedRowIds - array of data item ids; rows that match the item.id are styled as selected. The table scrolls smoothly to the selected row when the ids change.
  * @vue-prop {Boolean} clickableRows - if set to true, the rows show a pointer cursor and emit rowSelected on click, independent of selectMode.
  * @vue-prop {String} groupBy - optional name of an item property whose value groups the rows. Each group is rendered with its own group header row, the first column is used as row header, sorting is done by group and the total is calculated per value of the first column.
+ * @vue-prop {Boolean} lazyRows - if set to true, only the first rows are rendered and further rows are added when scrolling to the end of the table. Improves the performance of big tables.
+ * @vue-prop {String} selectedRowHeader - optional value of the first column in grouped tables. The rows of all groups with this value are styled as selected. The rows matching selectedRowIds are then only marked by their group header.
+ * @vue-prop {Object} selectionIcon - optional icon shown in the header of the selected column and in the row headers matching selectedRowHeader, e.g. {icon: "bi-map", label: "Shown on the map"}.
  * @vue-prop {Boolean} modalViewEnabled - if set to true, a button is displayed that emits toggleModalView to open or close the table in a modal.
  * @vue-prop {Boolean} modalViewOpened - if set to true, the modal view button is displayed as close button, e.g. for the table shown inside the modal.
  * @vue-prop {Boolean} compactActions - if set to true, the reset button is displayed as round icon button without text.
@@ -245,6 +252,21 @@ export default {
             required: false,
             default: ""
         },
+        lazyRows: {
+            type: Boolean,
+            required: false,
+            default: false
+        },
+        selectedRowHeader: {
+            type: String,
+            required: false,
+            default: ""
+        },
+        selectionIcon: {
+            type: Object,
+            required: false,
+            default: undefined
+        },
         modalViewEnabled: {
             type: Boolean,
             required: false,
@@ -261,7 +283,7 @@ export default {
             default: false
         }
     },
-    emits: ["update:selectedColumn", "rowSelected", "setSortedRows", "removeItem", "rowOnHover", "update:sorting", "toggleModalView"],
+    emits: ["update:selectedColumn", "groupSelected", "rowSelected", "setSortedRows", "removeItem", "rowOnHover", "update:sorting", "toggleModalView"],
     data () {
         return {
             currentSorting: {
@@ -285,7 +307,8 @@ export default {
             fullViewActivated: false,
             fixedColumnTitle: undefined,
             fixedRowTitle: undefined,
-            fixedTopData: undefined
+            fixedTopData: undefined,
+            renderedRowCount: lazyRowChunkSize
         };
     },
     computed: {
@@ -363,17 +386,62 @@ export default {
          */
         isGrouped () {
             return this.groupBy !== "";
+        },
+        /**
+         * Gets the name of the column used as row header in grouped tables. It does not depend on the order in which the user arranges the columns.
+         * @returns {String|undefined} The name of the first column of the data, undefined if the table is not grouped.
+         */
+        rowHeaderColumn () {
+            return this.isGrouped ? this.data?.headers?.find(header => header.visible !== false)?.name : undefined;
+        },
+        /**
+         * Gets the rows to render, which are only the first rows for lazy rows.
+         * @returns {Object[]} The rows to render.
+         */
+        renderedItems () {
+            return this.hasMoreRows ? this.editedTable.items.slice(0, this.renderedRowCount) : this.editedTable.items;
+        },
+        /**
+         * Checks if there are rows which are not rendered yet.
+         * @returns {Boolean} true if further rows can be added.
+         */
+        hasMoreRows () {
+            return this.lazyRows && this.editedTable.items?.length > this.renderedRowCount;
+        },
+        /**
+         * Checks if rows are marked by the value of their first column in a grouped table.
+         * @returns {Boolean} true if a row header is selected.
+         */
+        hasRowHeaderSelection () {
+            return this.isGrouped && this.selectedRowHeader !== "";
+        },
+        /**
+         * Gets the colspans of the group header cells. The header is split at the selected column, so that the column is marked continuously.
+         * @returns {Object} The colspans of the label, the selected column and the columns behind it, 0 if there is no such cell.
+         */
+        groupHeaderColspans () {
+            const columnCount = this.visibleHeaders?.length ?? 0,
+                  removeColumnCount = this.removable ? 1 : 0,
+                  selectedIndex = this.visibleHeaders?.findIndex(header => header.name === this.selectedColumn) ?? -1;
+
+            if (selectedIndex < 1) {
+                return {label: columnCount + removeColumnCount, selected: 0, rest: 0};
+            }
+            return {label: selectedIndex + removeColumnCount, selected: 1, rest: columnCount - selectedIndex - 1};
         }
     },
     watch: {
         data: {
             handler () {
+                this.renderedRowCount = lazyRowChunkSize;
                 this.setupTableData();
+                this.$nextTick(() => this.observeRowEnd());
             },
             deep: true
         },
 
         selectedRowIds () {
+            this.renderSelectedRow();
             this.$nextTick(() => this.scrollToSelectedRow());
         },
 
@@ -505,9 +573,14 @@ export default {
         }
 
         this.setFixedReferenceColumnPosition();
-        this.$nextTick(() => this.scrollToSelectedRow());
+        this.renderSelectedRow();
+        this.$nextTick(() => {
+            this.observeRowEnd();
+            this.scrollToSelectedRow();
+        });
     },
     unmounted () {
+        this.rowEndObserver?.disconnect();
         if (this.fullViewActivated) {
             this.fullView(true);
         }
@@ -531,7 +604,7 @@ export default {
         getSeparator (separatorType) {
             const numberWithGroupAndDecimalSeparator = 1000.1;
 
-            return Intl.NumberFormat(i18next.language).formatToParts(numberWithGroupAndDecimalSeparator).find(part => part.type === separatorType).value;
+            return getNumberFormat(i18next.language).formatToParts(numberWithGroupAndDecimalSeparator).find(part => part.type === separatorType).value;
         },
 
         /**
@@ -641,6 +714,7 @@ export default {
         },
         /**
          * Selects the group by its first row, if the rows are clickable.
+         * @emits groupSelected The first row of the group.
          * @param {Object} group - The group with its rows.
          * @returns {void}
          */
@@ -650,7 +724,33 @@ export default {
             if (!this.clickableRows || !firstItem) {
                 return;
             }
-            this.selectRow(firstItem);
+            this.$emit("groupSelected", firstItem);
+        },
+        /**
+         * Checks if the value of the first column of the given row matches selectedRowHeader in a grouped table.
+         * @param {Object} item - The row.
+         * @returns {Boolean} true if the row header is selected.
+         */
+        isRowHeaderSelected (item) {
+            return this.hasRowHeaderSelection && item?.[this.rowHeaderColumn] === this.selectedRowHeader;
+        },
+        /**
+         * Checks if the whole row is styled as selected.
+         * If a row header is selected, the rows matching selectedRowIds are only marked by their group header.
+         * @param {Object} item - The row.
+         * @returns {Boolean} true if the row is selected.
+         */
+        isRowSelected (item) {
+            return this.selectedRow === this.processedRow(item)
+                || !this.hasRowHeaderSelection && this.selectedRowIds.includes(item?.id);
+        },
+        /**
+         * Checks if the cell is rendered as button, so that the clickable rows of grouped tables can be selected by keyboard.
+         * @param {String} columnName - The name of the column.
+         * @returns {Boolean} true if the cell is a button.
+         */
+        isRowHeaderButton (columnName) {
+            return this.clickableRows && this.getCellTag(columnName) === "th";
         },
         /**
          * Checks if the sort icon is shown for the column with the given index. Grouped tables are only sortable by the first column, which sorts the groups.
@@ -661,12 +761,12 @@ export default {
             return this.sortable && (!this.isGrouped || idx === 0);
         },
         /**
-         * Gets the tag of a body cell. The first column of grouped tables is rendered as row header.
-         * @param {Number} columnIdx - The index of the column.
+         * Gets the tag of a body cell. The row header column of grouped tables is rendered as row header, regardless of its position.
+         * @param {String} columnName - The name of the column.
          * @returns {String} th for row header cells, td otherwise.
          */
-        getCellTag (columnIdx) {
-            return this.isGrouped && columnIdx === 0 ? "th" : "td";
+        getCellTag (columnName) {
+            return this.isGrouped && columnName !== undefined && columnName === this.rowHeaderColumn ? "th" : "td";
         },
         /**
          * Sorts the data alphanumerical.
@@ -1027,6 +1127,45 @@ export default {
             this.$emit("rowOnHover", this.selectedRow);
         },
         /**
+         * Adds further rows when the end of the rendered rows becomes visible.
+         * @returns {void}
+         */
+        observeRowEnd () {
+            this.rowEndObserver?.disconnect();
+            if (!this.$refs.rowEnd) {
+                return;
+            }
+            this.rowEndObserver = observeVisibility([this.$refs.rowEnd], () => {
+                this.renderRows(this.renderedRowCount + lazyRowChunkSize);
+            }, {root: this.$refs.tableContainer, rootMargin: "100% 0px"});
+        },
+        /**
+         * Renders at least the given number of lazy rows.
+         * @param {Number} count The number of rows.
+         * @returns {void}
+         */
+        renderRows (count) {
+            if (!this.lazyRows || count <= this.renderedRowCount) {
+                return;
+            }
+            this.renderedRowCount = count;
+            this.$nextTick(() => this.observeRowEnd());
+        },
+        /**
+         * Renders the lazy rows up to the first row selected by selectedRowIds.
+         * @returns {void}
+         */
+        renderSelectedRow () {
+            if (!this.lazyRows || !this.selectedRowIds.length) {
+                return;
+            }
+            const index = this.editedTable.items?.findIndex(item => this.selectedRowIds.includes(item.id)) ?? -1;
+
+            if (index >= this.renderedRowCount) {
+                this.renderRows(index + lazyRowChunkSize);
+            }
+        },
+        /**
          * Scrolls smoothly to the selected row, so that it is centered in the view.
          * @returns {void}
          */
@@ -1117,7 +1256,7 @@ export default {
             if (!Array.isArray(data?.headers) || !Array.isArray(data?.items) || !isObject(data.headers[0])) {
                 return [];
             }
-            const titleColumn = data.headers[0].name,
+            const titleColumn = this.rowHeaderColumn,
                   titles = [...new Set(data.items.map(item => item[titleColumn]))];
 
             return titles
@@ -1135,6 +1274,9 @@ export default {
          */
         toggleShowTotalData (val) {
             this.showTotalData = !val;
+            if (this.showTotalData) {
+                this.renderRows(this.editedTable.items?.length ?? 0);
+            }
             this.$nextTick(() => {
                 if (!val && this.$refs.totalDataRow) {
                     this.$refs.totalDataRow.scrollIntoView({behavior: "smooth"});
@@ -1512,6 +1654,7 @@ export default {
         </div>
     </div>
     <div
+        ref="tableContainer"
         class="fixed"
         :class="tableClass"
     >
@@ -1567,6 +1710,14 @@ export default {
                                 >
                                     {{ fixedColumnTitle }}
                                 </span>
+                                <i
+                                    v-if="selectionIcon && selectedColumn === column.name"
+                                    class="bi me-2"
+                                    :class="selectionIcon.icon"
+                                    role="img"
+                                    :aria-label="selectionIcon.label"
+                                    :title="selectionIcon.label"
+                                />
                                 {{ column.displayName ? column.displayName : column.name }}
                             </span>
                             <span
@@ -1612,9 +1763,9 @@ export default {
                 </tr>
             </tbody>
             <tbody
-                v-for="(group, groupIdx) in getItemGroups(editedTable.items)"
+                v-for="(group, groupIdx) in getItemGroups(renderedItems)"
                 :key="'group-' + groupIdx"
-                :class="isGrouped ? 'row-group' : ''"
+                :class="[isGrouped ? 'row-group' : '', hasRowHeaderSelection ? 'row-header-selection' : '']"
             >
                 <tr
                     v-if="isGrouped"
@@ -1624,17 +1775,25 @@ export default {
                 >
                     <th
                         scope="rowgroup"
-                        :colspan="visibleHeaders.length + (removable ? 1 : 0)"
+                        :colspan="groupHeaderColspans.label"
                         class="custom-p-2 group-header"
                         :class="[fontSize === 'medium' ? 'medium-font-size' : '', fontSize === 'small' ? 'small-font-size' : '']"
                     >
                         {{ group.label }}
                     </th>
+                    <td
+                        v-if="groupHeaderColspans.selected"
+                        class="selected"
+                    />
+                    <td
+                        v-if="groupHeaderColspans.rest"
+                        :colspan="groupHeaderColspans.rest"
+                    />
                 </tr>
                 <tr
                     v-for="{item, idx} in group.rows"
                     :key="idx"
-                    :class="[selectMode === 'row' || clickableRows ? 'selectable' : '', selectedRow === processedRow(item) || selectedRowIds.includes(item.id) ? 'selected-table-row' : '']"
+                    :class="[selectMode === 'row' || clickableRows ? 'selectable' : '', isRowSelected(item) ? 'selected-table-row' : '', isRowHeaderSelected(item) ? 'selected-row-header' : '']"
                     @click="selectRow(item)"
                     @mouseenter="selectOnHover(item)"
                     @focus="selectOnHover(item)"
@@ -1655,14 +1814,14 @@ export default {
                         </button>
                     </td>
                     <component
-                        :is="getCellTag(columnIdx)"
+                        :is="getCellTag(entry.name)"
                         v-for="(entry, columnIdx) in visibleHeaders"
                         v-show="columnIdx < maxAttributesToShow"
                         :key="columnIdx"
-                        :scope="getCellTag(columnIdx) === 'th' ? 'row' : undefined"
+                        :scope="getCellTag(entry.name) === 'th' ? 'row' : undefined"
                         :class="[
                             'custom-p-2',
-                            getCellTag(columnIdx) === 'th' ? 'row-header' : '',
+                            getCellTag(entry.name) === 'th' ? 'row-header' : '',
                             fixedColumn === entry.name ? 'fixedColumn' : '',
                             selectMode === 'column' && columnIdx > 0 ? 'selectable' : '',
                             getClassForSelectedColumn(columnIdx),
@@ -1673,12 +1832,29 @@ export default {
                             typeof fixedColumnTitle !== 'undefined' && columnIdx === 0 ? 'fixedColumn first' : ''
                         ]"
                     >
+                        <i
+                            v-if="selectionIcon && getCellTag(entry.name) === 'th' && isRowHeaderSelected(item)"
+                            class="bi selection-icon"
+                            :class="selectionIcon.icon"
+                            role="img"
+                            :aria-label="selectionIcon.label"
+                            :title="selectionIcon.label"
+                        />
                         <template v-if="$slots['cell-' + entry.name]">
                             <slot
                                 :name="'cell-' + entry.name"
                                 :row="item"
                             />
                         </template>
+
+                        <button
+                            v-else-if="isRowHeaderButton(entry.name)"
+                            type="button"
+                            class="row-header-button"
+                            :aria-pressed="isRowHeaderSelected(item) ? 'true' : 'false'"
+                        >
+                            {{ item[entry.name] }}
+                        </button>
 
                         <template v-else>
                             <p v-if="isWebLink(item[entry.name])">
@@ -1723,6 +1899,14 @@ export default {
                 </tr>
             </tbody>
             <tbody
+                v-if="hasMoreRows"
+                ref="rowEnd"
+            >
+                <tr>
+                    <td :colspan="visibleHeaders.length + (removable ? 1 : 0)" />
+                </tr>
+            </tbody>
+            <tbody
                 v-if="showTotalData"
                 ref="totalDataRow"
                 :class="isGrouped ? 'row-group' : ''"
@@ -1733,12 +1917,20 @@ export default {
                 >
                     <th
                         scope="rowgroup"
-                        :colspan="visibleHeaders.length + (removable ? 1 : 0)"
+                        :colspan="groupHeaderColspans.label"
                         class="custom-p-2 group-header"
                         :class="[fontSize === 'medium' ? 'medium-font-size' : '', fontSize === 'small' ? 'small-font-size' : '']"
                     >
                         {{ $t('common:shared.modules.table.total') }}
                     </th>
+                    <td
+                        v-if="groupHeaderColspans.selected"
+                        class="selected"
+                    />
+                    <td
+                        v-if="groupHeaderColspans.rest"
+                        :colspan="groupHeaderColspans.rest"
+                    />
                 </tr>
                 <tr
                     v-for="(totalData, totalIdx) in totalRows"
@@ -1746,13 +1938,13 @@ export default {
                     class="fixed"
                 >
                     <component
-                        :is="getCellTag(index)"
+                        :is="getCellTag(visibleHeaders[index]?.name)"
                         v-for="(entry, index) in totalData"
                         :key="'total-'+index"
-                        :scope="getCellTag(index) === 'th' ? 'row' : undefined"
+                        :scope="getCellTag(visibleHeaders[index]?.name) === 'th' ? 'row' : undefined"
                         :fixed="typeof fixedColumn !== 'undefined'"
                         class="custom-p-2 total"
-                        :class="[getCellTag(index) === 'th' ? 'row-header' : '', selectMode === 'column' && index > 0 ? 'selectable' : '', getClassForSelectedColumn(index), typeof entry === 'number' ? 'pull-right' : '']"
+                        :class="[getCellTag(visibleHeaders[index]?.name) === 'th' ? 'row-header' : '', selectMode === 'column' && index > 0 ? 'selectable' : '', getClassForSelectedColumn(index), typeof entry === 'number' ? 'pull-right' : '']"
                     >
                         {{ typeof entry === 'number' ? thousandsSeparator(entry, getSeparator('group'), getSeparator('decimal'), true) : entry }}
                     </component>
@@ -2021,6 +2213,34 @@ table {
     td {
         background-color: $primary !important;
     }
+}
+
+tbody.row-header-selection > tr:not(.selected-table-row) {
+    > td.selected {
+        background-color: $light_grey;
+    }
+    &.selected-row-header > th.row-header,
+    &.selected-row-header > td.selected {
+        background-color: $primary;
+    }
+}
+
+.selection-icon {
+    display: inline-block;
+    width: 1.25rem;
+    margin-left: -1.25rem;
+    + p {
+        display: inline;
+    }
+}
+
+.row-header-button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
 }
 
 tbody > tr > td {

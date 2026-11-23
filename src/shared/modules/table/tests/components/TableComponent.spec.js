@@ -1611,7 +1611,7 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                     expect(wrapper.vm.isGroupSelected(undefined)).to.be.false;
                     expect(wrapper.vm.isGroupSelected({})).to.be.false;
                 });
-                it("should emit rowSelected with the first row of the clicked group header for clickable rows", async () => {
+                it("should emit groupSelected with the first row of the clicked group header for clickable rows", async () => {
                     wrapper = createGroupedWrapper({data: idData, clickableRows: true});
                     await wrapper.vm.$nextTick();
                     const header = wrapper.findAll("tr.group-header-row")[1];
@@ -1619,16 +1619,136 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                     expect(header.classes()).to.include("selectable");
                     await header.trigger("click");
 
-                    expect(wrapper.emitted("rowSelected")).to.deep.equal([[idData.items[2]]]);
+                    expect(wrapper.emitted("groupSelected")).to.deep.equal([[idData.items[2]]]);
+                    expect(wrapper.emitted("rowSelected")).to.be.undefined;
                 });
-                it("should not emit rowSelected on clicking the group header if rows are not clickable", async () => {
+                it("should not emit groupSelected on clicking the group header if rows are not clickable", async () => {
                     wrapper = createGroupedWrapper({data: idData});
                     await wrapper.vm.$nextTick();
 
                     await wrapper.findAll("tr.group-header-row")[1].trigger("click");
                     wrapper.vm.selectGroup({rows: []});
 
-                    expect(wrapper.emitted("rowSelected")).to.be.undefined;
+                    expect(wrapper.emitted("groupSelected")).to.be.undefined;
+                });
+            });
+
+            describe("groupHeaderColspans", () => {
+                it("should return one cell for all columns if no column is selected", () => {
+                    wrapper = createGroupedWrapper();
+
+                    expect(wrapper.vm.groupHeaderColspans).to.deep.equal({label: 3, selected: 0, rest: 0});
+                });
+                it("should split the group header at the selected column", async () => {
+                    wrapper = createGroupedWrapper({selectMode: "column", selectedColumn: "2019", totalProp});
+                    await wrapper.setData({showTotalData: true});
+                    const headerRows = wrapper.findAll("tr.group-header-row");
+
+                    expect(headerRows).to.have.lengthOf(3);
+                    headerRows.forEach(row => {
+                        expect(row.find("th").attributes("colspan")).to.equal("1");
+                        expect(row.findAll("td").map(cell => cell.classes("selected"))).to.deep.equal([true, false]);
+                    });
+                });
+                it("should not render a cell behind the last selected column", async () => {
+                    wrapper = createGroupedWrapper({selectMode: "column", selectedColumn: "2018"});
+                    await wrapper.vm.$nextTick();
+
+                    expect(wrapper.vm.groupHeaderColspans).to.deep.equal({label: 2, selected: 1, rest: 0});
+                    expect(wrapper.findAll("tr.group-header-row")[0].findAll("td")).to.have.lengthOf(1);
+                });
+                it("should consider the column to remove rows", async () => {
+                    wrapper = createGroupedWrapper({removable: true, selectedColumn: "2019"});
+                    await wrapper.vm.$nextTick();
+
+                    expect(wrapper.vm.groupHeaderColspans).to.deep.equal({label: 2, selected: 1, rest: 1});
+                });
+                it("should not split the group header for unknown columns or the first column", async () => {
+                    wrapper = createGroupedWrapper();
+                    await wrapper.setProps({selectedColumn: "unknown"});
+                    expect(wrapper.vm.groupHeaderColspans).to.deep.equal({label: 3, selected: 0, rest: 0});
+
+                    await wrapper.setProps({selectedColumn: "Merkmal"});
+                    expect(wrapper.vm.groupHeaderColspans).to.deep.equal({label: 3, selected: 0, rest: 0});
+                });
+            });
+
+            describe("selected row header", () => {
+                const selectionIcon = {icon: "bi-map", label: "Shown on the map"},
+                    idData = {
+                        headers: groupedData.headers,
+                        items: groupedData.items.map(item => ({id: item.group, ...item}))
+                    };
+
+                it("should only mark the group header of the selected group and the rows with the selected row header", async () => {
+                    wrapper = createGroupedWrapper({data: idData, selectedRowHeader: "weiblich", selectedRowIds: ["Stormarn"]});
+                    await wrapper.vm.$nextTick();
+
+                    expect(wrapper.findAll("tr.selected-table-row").map(row => row.text())).to.deep.equal(["Stormarn"]);
+                    expect(wrapper.findAll("tr.selected-row-header")).to.have.lengthOf(2);
+                });
+                it("should mark all rows of the selected group without a selected row header", async () => {
+                    wrapper = createGroupedWrapper({data: idData, selectedRowIds: ["Stormarn"]});
+                    await wrapper.vm.$nextTick();
+
+                    expect(wrapper.findAll("tr.selected-table-row")).to.have.lengthOf(3);
+                });
+                it("should not select invalid rows", () => {
+                    wrapper = createGroupedWrapper({data: idData, selectedRowIds: ["Stormarn"]});
+
+                    [undefined, null, {}].forEach(item => {
+                        expect(wrapper.vm.isRowSelected(item)).to.be.false;
+                    });
+                });
+
+                it("should mark the rows of all groups with the selected row header", async () => {
+                    wrapper = createGroupedWrapper({selectedRowHeader: "weiblich", selectionIcon});
+                    await wrapper.vm.$nextTick();
+                    const rows = wrapper.findAll("tr.selected-row-header");
+
+                    expect(rows.map(row => row.find("th").text())).to.deep.equal(["weiblich", "weiblich"]);
+                    expect(rows[0].find("th i.bi-map").attributes("aria-label")).to.equal("Shown on the map");
+                    expect(wrapper.findAll("tbody i.bi-map")).to.have.lengthOf(2);
+                });
+                it("should not mark rows without a selected row header or without groups", async () => {
+                    wrapper = createGroupedWrapper({selectionIcon});
+                    await wrapper.vm.$nextTick();
+                    expect(wrapper.find("tr.selected-row-header").exists()).to.be.false;
+                    expect(wrapper.vm.isRowHeaderSelected(undefined)).to.be.false;
+                    wrapper.unmount();
+
+                    wrapper = createGroupedWrapper({groupBy: undefined, selectedRowHeader: "weiblich", selectionIcon});
+                    await wrapper.vm.$nextTick();
+                    expect(wrapper.find("tr.selected-row-header").exists()).to.be.false;
+                });
+                it("should show the selection icon in the header of the selected column only", async () => {
+                    wrapper = createGroupedWrapper({selectMode: "column", selectedColumn: "2019", selectionIcon});
+                    await wrapper.vm.$nextTick();
+
+                    expect(wrapper.findAll("thead th").map(header => header.find("i.bi-map").exists())).to.deep.equal([false, true, false]);
+                });
+                it("should not show an icon without selectionIcon", async () => {
+                    wrapper = createGroupedWrapper({selectMode: "column", selectedColumn: "2019", selectedRowHeader: "weiblich"});
+                    await wrapper.vm.$nextTick();
+
+                    expect(wrapper.find("table i.bi").exists()).to.be.false;
+                });
+                it("should render the row headers of clickable rows as buttons emitting rowSelected", async () => {
+                    wrapper = createGroupedWrapper({clickableRows: true, selectedRowHeader: "weiblich"});
+                    await wrapper.vm.$nextTick();
+                    const buttons = wrapper.findAll("th[scope='row'] button");
+
+                    expect(buttons.map(button => button.attributes("aria-pressed"))).to.deep.equal(["true", "false", "true", "false"]);
+                    await buttons[1].trigger("click");
+
+                    expect(wrapper.emitted("rowSelected")).to.deep.equal([[groupedData.items[1]]]);
+                });
+                it("should not render buttons if the rows are not clickable", async () => {
+                    wrapper = createGroupedWrapper();
+                    await wrapper.vm.$nextTick();
+
+                    expect(wrapper.vm.isRowHeaderButton("Merkmal")).to.be.false;
+                    expect(wrapper.find("th[scope='row'] button").exists()).to.be.false;
                 });
             });
 
@@ -1677,17 +1797,81 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
             });
 
             describe("getCellTag", () => {
-                it("should return th for the first column of grouped tables", () => {
+                it("should return th for the row header column of grouped tables", () => {
                     wrapper = createGroupedWrapper();
 
-                    expect(wrapper.vm.getCellTag(0)).to.equal("th");
-                    expect(wrapper.vm.getCellTag(1)).to.equal("td");
+                    expect(wrapper.vm.getCellTag("Merkmal")).to.equal("th");
+                    expect(wrapper.vm.getCellTag("2019")).to.equal("td");
                 });
 
-                it("should return td without groupBy", () => {
-                    wrapper = createGroupedWrapper({groupBy: undefined});
+                it("should return td without groupBy or for invalid column names", () => {
+                    wrapper = createGroupedWrapper();
+                    [undefined, null, ""].forEach(columnName => {
+                        expect(wrapper.vm.getCellTag(columnName)).to.equal("td");
+                    });
+                    wrapper.unmount();
 
-                    expect(wrapper.vm.getCellTag(0)).to.equal("td");
+                    wrapper = createGroupedWrapper({groupBy: undefined});
+                    expect(wrapper.vm.getCellTag("Merkmal")).to.equal("td");
+                });
+            });
+
+            describe("rowHeaderColumn", () => {
+                it("should return the first visible column of the data", () => {
+                    wrapper = createGroupedWrapper();
+                    expect(wrapper.vm.rowHeaderColumn).to.equal("Merkmal");
+                    wrapper.unmount();
+
+                    wrapper = createGroupedWrapper({data: {headers: [{name: "id", index: 0, visible: false}, {name: "Merkmal", index: 1}], items: []}});
+                    expect(wrapper.vm.rowHeaderColumn).to.equal("Merkmal");
+                });
+
+                it("should return undefined without groupBy or headers", () => {
+                    wrapper = createGroupedWrapper({groupBy: undefined});
+                    expect(wrapper.vm.rowHeaderColumn).to.be.undefined;
+                    wrapper.unmount();
+
+                    wrapper = createGroupedWrapper({data: {headers: [], items: []}});
+                    expect(wrapper.vm.rowHeaderColumn).to.be.undefined;
+                });
+            });
+
+            describe("reordered columns", () => {
+                const [rowHeader, firstYear, secondYear] = groupedData.headers;
+
+                it("should keep the selection icon and the button in the row header column", async () => {
+                    wrapper = createGroupedWrapper({
+                        clickableRows: true,
+                        selectedRowHeader: "weiblich",
+                        selectionIcon: {icon: "bi-map", label: "Shown on the map"}
+                    });
+                    await wrapper.setData({draggableHeader: [firstYear, rowHeader, secondYear]});
+                    const rows = wrapper.findAll("tr.selected-row-header");
+
+                    expect(rows).to.have.lengthOf(2);
+                    rows.forEach(row => {
+                        const cells = row.findAll("th, td");
+
+                        expect(cells.map(cell => cell.find("i.bi-map").exists())).to.deep.equal([false, true, false]);
+                        expect(cells.map(cell => cell.find("button").exists())).to.deep.equal([false, true, false]);
+                        expect(cells[1].element.tagName).to.equal("TH");
+                    });
+                });
+
+                it("should keep one total row per value of the row header column", async () => {
+                    wrapper = createGroupedWrapper({totalProp});
+                    await wrapper.setData({showTotalData: true, draggableHeader: [firstYear, rowHeader, secondYear]});
+
+                    expect(wrapper.vm.totalRows).to.deep.equal([[6, "weiblich", 2], [10, "männlich", 12]]);
+                    expect(wrapper.findAll("tr.fixed th[scope='row']").map(header => header.text())).to.deep.equal(["weiblich", "männlich"]);
+                });
+
+                it("should not show the selection icon if the row header column is hidden", async () => {
+                    wrapper = createGroupedWrapper({selectedRowHeader: "weiblich", selectionIcon: {icon: "bi-map", label: "Shown on the map"}});
+                    await wrapper.setData({draggableHeader: [firstYear, secondYear]});
+
+                    expect(wrapper.find("tbody i.bi-map").exists()).to.be.false;
+                    expect(wrapper.find("th[scope='row']").exists()).to.be.false;
                 });
             });
 
@@ -1777,7 +1961,116 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                 expect(wrapper.emitted("update:selectedColumn")).to.be.undefined;
             });
         });
+        describe("lazyRows", () => {
+            const scrollIntoView = sinon.spy(),
+                originalScrollIntoView = Element.prototype.scrollIntoView;
+            let originalObserver, observers;
 
+            const data = {
+                headers: [{name: "foo", index: 0}, {name: "bar", index: 1}],
+                items: Array.from({length: 450}, (_, index) => ({id: `row-${index}`, foo: index, bar: index}))
+            };
+
+            /**
+             * Counts the rendered rows without the row marking the end.
+             * @returns {Number} The number of rows.
+             */
+            function countRows () {
+                return wrapper.findAll("tbody tr").length - (wrapper.vm.hasMoreRows ? 1 : 0);
+            }
+
+            beforeEach(() => {
+                originalObserver = globalThis.IntersectionObserver;
+                observers = [];
+                globalThis.IntersectionObserver = function IntersectionObserver (callback) {
+                    const observer = {callback, observe: sinon.spy(), unobserve: sinon.spy(), disconnect: sinon.spy()};
+
+                    observers.push(observer);
+                    return observer;
+                };
+            });
+            afterEach(() => {
+                wrapper.unmount();
+                wrapper = null;
+                scrollIntoView.resetHistory();
+                Element.prototype.scrollIntoView = originalScrollIntoView;
+                globalThis.IntersectionObserver = originalObserver;
+            });
+
+            it("should render all rows and not observe anything by default", async () => {
+                wrapper = createWrapper({data});
+                await wrapper.vm.$nextTick();
+
+                expect(countRows()).to.equal(450);
+                expect(observers).to.have.lengthOf(0);
+            });
+            it("should render the first rows and add further rows at the end of the table", async () => {
+                wrapper = createWrapper({data, lazyRows: true});
+                await wrapper.vm.$nextTick();
+                expect(countRows()).to.equal(200);
+
+                observers.at(-1).callback([{isIntersecting: true}]);
+                await wrapper.vm.$nextTick();
+                expect(countRows()).to.equal(400);
+
+                observers.at(-1).callback([{isIntersecting: true}]);
+                await wrapper.vm.$nextTick();
+                expect(countRows()).to.equal(450);
+                expect(wrapper.vm.hasMoreRows).to.be.false;
+                expect(observers.at(-1).disconnect.calledOnce).to.be.true;
+            });
+            it("should render the rows up to a selected row", async () => {
+                wrapper = createWrapper({data, lazyRows: true});
+                await wrapper.setProps({selectedRowIds: ["row-300"]});
+
+                expect(wrapper.find("tr.selected-table-row").exists()).to.be.true;
+                expect(countRows()).to.equal(450);
+            });
+            it("should not render further rows for unknown or already rendered selected rows", async () => {
+                wrapper = createWrapper({data, lazyRows: true});
+                await wrapper.setProps({selectedRowIds: ["unknown"]});
+                expect(countRows()).to.equal(200);
+
+                await wrapper.setProps({selectedRowIds: ["row-1"]});
+                expect(countRows()).to.equal(200);
+
+                await wrapper.setProps({selectedRowIds: []});
+                expect(countRows()).to.equal(200);
+            });
+            it("should render all rows if the total is shown", async () => {
+                wrapper = createWrapper({data, lazyRows: true, totalProp: {enabled: true, rowTitle: true}});
+                Element.prototype.scrollIntoView = scrollIntoView;
+                wrapper.vm.toggleShowTotalData(false);
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.vm.hasMoreRows).to.be.false;
+                expect(scrollIntoView.calledOnce).to.be.true;
+            });
+            it("should start with the first rows again if the data changes", async () => {
+                wrapper = createWrapper({data, lazyRows: true});
+                wrapper.vm.renderRows(450);
+                await wrapper.setProps({data: {...data, items: [...data.items]}});
+
+                expect(countRows()).to.equal(200);
+            });
+            it("should not render less rows and ignore the count without lazy rows", () => {
+                wrapper = createWrapper({data, lazyRows: true});
+                wrapper.vm.renderRows(10);
+                expect(wrapper.vm.renderedRowCount).to.equal(200);
+                wrapper.unmount();
+
+                wrapper = createWrapper({data});
+                wrapper.vm.renderRows(400);
+                expect(wrapper.vm.renderedRowCount).to.equal(200);
+            });
+            it("should not fail for empty data", async () => {
+                wrapper = createWrapper({data: {headers: [], items: []}, lazyRows: true, selectedRowIds: ["row-1"]});
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.vm.hasMoreRows).to.be.false;
+                expect(observers).to.have.lengthOf(0);
+            });
+        });
         describe("selectRow", () => {
             it("should neither emit nor select if rows are not selectable or clickable", () => {
                 wrapper = createWrapper();
