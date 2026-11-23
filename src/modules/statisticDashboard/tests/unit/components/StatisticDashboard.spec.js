@@ -1921,6 +1921,44 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 );
             });
         });
+        describe("destroyChartsByPrefix", () => {
+            it("should destroy and remove all charts with the given prefix", () => {
+                wrapper = createWrapper();
+                const destroyRegion = sinon.spy(),
+                    destroyOther = sinon.spy();
+
+                wrapper.vm.currentChart = {
+                    "specifics-region-Hamburg": {chart: {destroy: destroyRegion}},
+                    "Einwohner": {chart: {destroy: destroyOther}}
+                };
+                wrapper.vm.destroyChartsByPrefix("specifics-region-");
+
+                expect(destroyRegion.calledOnce).to.be.true;
+                expect(destroyOther.called).to.be.false;
+                expect(Object.keys(wrapper.vm.currentChart)).to.deep.equal(["Einwohner"]);
+            });
+            it("should not remove any chart if the prefix is not a non-empty string", () => {
+                wrapper = createWrapper();
+                const destroy = sinon.spy();
+
+                wrapper.vm.currentChart = {"specifics-region-Hamburg": {chart: {destroy}}};
+                wrapper.vm.destroyChartsByPrefix("");
+                wrapper.vm.destroyChartsByPrefix(undefined);
+
+                expect(destroy.called).to.be.false;
+                expect(Object.keys(wrapper.vm.currentChart)).to.deep.equal(["specifics-region-Hamburg"]);
+            });
+        });
+        describe("prepareGridCharts", () => {
+            it("should set chartCounts to the number of statistics after switching from the specifics region grid", () => {
+                wrapper = createWrapper();
+                wrapper.vm.chartCounts = 5;
+
+                wrapper.vm.prepareGridCharts(["Einwohner", "Haushalte", "Fläche"], {}, "vertical", false);
+
+                expect(wrapper.vm.chartCounts).to.equal(3);
+            });
+        });
         describe("getRegionChunks", () => {
             it("should return an empty array if given params are invalid", () => {
                 wrapper = createWrapper();

@@ -1965,6 +1965,8 @@ export default {
          * @returns {void}
          */
         prepareGridCharts (filteredStatistics, preparedData, direction, differenceMode, renderAsLine = false) {
+            this.chartCounts = filteredStatistics.length;
+            this.destroyChartsByPrefix("specifics-region-");
             this.showGrid = true;
 
             this.$nextTick(() => {
@@ -1976,10 +1978,7 @@ export default {
                         return;
                     }
 
-                    if (chartContainer.hasChildNodes()) {
-                        chartContainer.childNodes[0].remove();
-                    }
-                    chartContainer.appendChild(ctx);
+                    chartContainer.replaceChildren(ctx);
 
                     if (renderAsLine) {
                         this.prepareChartData(statistic, preparedData[statistic], ctx, "line", undefined, differenceMode, true);
@@ -1987,6 +1986,22 @@ export default {
                     }
                     this.prepareChartData(statistic, preparedData[statistic], ctx, "bar", direction, differenceMode, true);
                 });
+            });
+        },
+        /**
+         * Destroys and removes all charts whose key in currentChart starts with the given prefix.
+         * @param {String} prefix The prefix of the chart keys to remove.
+         * @returns {void}
+         */
+        destroyChartsByPrefix (prefix) {
+            if (typeof prefix !== "string" || prefix === "") {
+                return;
+            }
+            Object.keys(this.currentChart).forEach(key => {
+                if (key.startsWith(prefix)) {
+                    this.currentChart[key]?.chart?.destroy();
+                    delete this.currentChart[key];
+                }
             });
         },
         /**
@@ -3252,6 +3267,7 @@ export default {
                 />
                 <GridComponent
                     v-else
+                    :key="isSpecificsRegionGrid ? 'region-grid' : 'statistic-grid'"
                     :charts-count="chartCounts"
                     :titles="isSpecificsRegionGrid ? selectedRegionsValues : selectedStatisticsNames"
                     :region-charts="isSpecificsRegionGrid"
