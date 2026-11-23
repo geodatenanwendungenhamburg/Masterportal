@@ -1889,6 +1889,7 @@ export default {
         prepareChartData (topic, preparedData, canvas, type, direction, differenceMode, renderSimple = false, renderToModal = false) {
             const canvasTmp = canvas || document.createElement("canvas"),
                   uniqueTopic = renderToModal ? `modal-${topic}` : topic,
+                  isDifferenceMode = typeof differenceMode === "string",
                   plugins = renderSimple || renderToModal ? [] : [this.createValueRangePlugin()];
 
             this.currentChart[uniqueTopic]?.chart?.destroy();
@@ -1905,7 +1906,7 @@ export default {
             if (type === "line") {
                 let name = topic;
 
-                if (typeof differenceMode === "string") {
+                if (isDifferenceMode) {
                     const differenceValue = differenceMode === "region" ? this.selectedReferenceData?.value : this.selectedReferenceData?.value?.title;
 
                     name += ChartProcessor.getDifferenceModeText(differenceValue);
@@ -1913,12 +1914,12 @@ export default {
 
                 const lineData = this.applyRegionLimit(preparedData, this.lineLimit, this.initialLimitedRegionCount);
 
-                this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, lineData, canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
+                this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, lineData, canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins, {highlightZeroLine: isDifferenceMode});
             }
             else if (type === "bar") {
                 const barData = this.applyRegionLimit(preparedData, this.barLimit, this.initialLimitedRegionCount);
 
-                if (typeof differenceMode === "string") {
+                if (isDifferenceMode) {
                     const differenceValue = differenceMode === "region" ? this.selectedReferenceData?.value : this.selectedReferenceData?.value?.title;
 
                     this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, barData, direction, canvasTmp, differenceValue, false, renderSimple, this.differenceChartColors, plugins);
@@ -1982,7 +1983,7 @@ export default {
 
             this.currentChart[title] = markRaw({
                 chart: asLine
-                    ? ChartProcessor.createLineChart(lineName, ChartProcessor.mergeStatisticsForLineChart(chartData), canvas, this.colorScheme.lineCharts, false, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay}, undefined, true)
+                    ? ChartProcessor.createLineChart(lineName, ChartProcessor.mergeStatisticsForLineChart(chartData), canvas, this.colorScheme.lineCharts, false, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay, highlightZeroLine: Boolean(differenceValue)}, undefined, true)
                     : ChartProcessor.createGroupedBarChart(name, chartData, direction, canvas, this.colorScheme.lineCharts, differenceValue, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay})
             });
 
@@ -2043,7 +2044,7 @@ export default {
                     chartContainer.replaceChildren(canvas);
 
                     this.currentChart[chartKey] = markRaw({
-                        chart: ChartProcessor.createLineChart(region, regionData, canvas, this.colorScheme.lineCharts, true, [this.createValueRangePlugin()], {}, yAxisBounds, true)
+                        chart: ChartProcessor.createLineChart(region, regionData, canvas, this.colorScheme.lineCharts, true, [this.createValueRangePlugin()], {highlightZeroLine: isObject(this.selectedReferenceData)}, yAxisBounds, true)
                     });
                 });
             });

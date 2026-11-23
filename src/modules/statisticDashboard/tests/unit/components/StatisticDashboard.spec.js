@@ -3108,7 +3108,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.prepareSpecificsChart(preparedData, "vertical");
 
                 expect(createLineChartStub.calledOnce).to.be.true;
-                expect(createLineChartStub.firstCall.args[6]).to.deep.equal({valueDisplay: "relative"});
+                expect(createLineChartStub.firstCall.args[6]).to.deep.equal({valueDisplay: "relative", highlightZeroLine: false});
             });
             it("prepareSpecificsChart should set the statistic name of chart", async () => {
                 await wrapper.setData({specificOption: "gender"});

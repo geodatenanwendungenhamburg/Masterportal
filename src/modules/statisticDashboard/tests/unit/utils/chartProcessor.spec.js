@@ -181,6 +181,65 @@ describe("src/modules/statisticDashboard/utils/chartProcessor.js", () => {
             expect(withoutOptions.config.options.scales.y.ticks.callback).to.be.undefined;
         });
     });
+    describe("zero line in difference mode", () => {
+        const canvas = {getContext: () => "context"},
+            colors = [[255, 0, 0, 1], [0, 255, 0, 1]],
+            groupedData = {
+                Male: {Hamburg: {1990: 6}, Bremen: {1990: -5}}
+            };
+
+        it("getZeroLineGridOptions should draw the zero line bold and black", () => {
+            const {color, lineWidth} = chartProcessor.getZeroLineGridOptions();
+
+            expect(lineWidth({tick: {value: 0}})).to.equal(2);
+            expect(color({tick: {value: 0}})).to.equal("rgb(0, 0, 0)");
+        });
+        it("getZeroLineGridOptions should draw the other grid lines with the default style", () => {
+            const {color, lineWidth} = chartProcessor.getZeroLineGridOptions();
+
+            expect(lineWidth({tick: {value: 5}})).to.equal(1);
+            expect(color({tick: {value: 5}})).to.equal("rgba(0, 0, 0, 0.1)");
+            expect(lineWidth({})).to.equal(1);
+        });
+        it("should highlight the zero line of the line chart if requested", () => {
+            const {config} = chartProcessor.createLineChart("Population", {Hamburg: {1990: 6, 1991: -7}}, canvas, colors, false, [], {highlightZeroLine: true});
+
+            expect(config.options.scales.y.grid.lineWidth).to.be.a("function");
+        });
+        it("should not highlight the zero line of the line chart by default", () => {
+            const {config} = chartProcessor.createLineChart("Population", {Hamburg: {1990: 6, 1991: -7}}, canvas, colors, false, []);
+
+            expect(config.options.scales.y.grid).to.be.undefined;
+        });
+        it("should highlight the zero line on the value axis of the bar chart in difference mode", () => {
+            const vertical = chartProcessor.createBarChart("Population", {Hamburg: {1990: 6}}, "vertical", canvas, "Bremen", false),
+                horizontal = chartProcessor.createBarChart("Population", {Hamburg: {1990: 6}}, "horizontal", canvas, "Bremen", false);
+
+            expect(vertical.config.options.scales.y.grid.lineWidth).to.be.a("function");
+            expect(vertical.config.options.scales.x.grid).to.be.undefined;
+            expect(horizontal.config.options.scales.x.grid.lineWidth).to.be.a("function");
+            expect(horizontal.config.options.scales.y.grid).to.be.undefined;
+        });
+        it("should not highlight the zero line of the bar chart without difference mode", () => {
+            const {config} = chartProcessor.createBarChart("Population", {Hamburg: {1990: 6}}, "vertical", canvas, false, false);
+
+            expect(config.options.scales.y.grid).to.be.undefined;
+        });
+        it("should highlight the zero line on the value axis of the grouped bar chart in difference mode", () => {
+            const vertical = chartProcessor.createGroupedBarChart("Population", groupedData, "vertical", canvas, colors, "Bremen"),
+                horizontal = chartProcessor.createGroupedBarChart("Population", groupedData, "horizontal", canvas, colors, "Bremen");
+
+            expect(vertical.config.options.scales.y.grid.lineWidth).to.be.a("function");
+            expect(vertical.config.options.scales.x.grid).to.be.undefined;
+            expect(horizontal.config.options.scales.x.grid.lineWidth).to.be.a("function");
+            expect(horizontal.config.options.scales.y.grid).to.be.undefined;
+        });
+        it("should not highlight the zero line of the grouped bar chart without difference mode", () => {
+            const {config} = chartProcessor.createGroupedBarChart("Population", groupedData, "vertical", canvas, colors);
+
+            expect(config.options.scales.y.grid).to.be.undefined;
+        });
+    });
     describe("parsePreparedDataToLineChartFormat", () => {
         it("should return an empty object if given param is not an object", () => {
             expect(chartProcessor.parsePreparedDataToLineChartFormat(null)).to.be.an("object").that.is.empty;

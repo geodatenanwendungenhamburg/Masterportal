@@ -40,6 +40,17 @@ function getValueDisplayOptions (valueDisplay, valueAxis) {
 }
 
 /**
+ * Gets the grid options of the value axis which draw the zero line bold.
+ * @returns {Object} The grid options.
+ */
+function getZeroLineGridOptions () {
+    return {
+        color: context => context.tick?.value === 0 ? "rgb(0, 0, 0)" : "rgba(0, 0, 0, 0.1)",
+        lineWidth: context => context.tick?.value === 0 ? 2 : 1
+    };
+}
+
+/**
  * Creates a line chart and returns the reference.
  * @param {String} topic The topic of the chart.
  * @param {Object} preparedData The prepared data.
@@ -49,6 +60,7 @@ function getValueDisplayOptions (valueDisplay, valueAxis) {
  * @param {Plugin[]} [plugins=[]] Plugins scoped to this chart.
  * @param {Object} [options={}] Additional options.
  * @param {String} [options.valueDisplay] "absolute" or "relative", relative values are shown with a percent sign.
+ * @param {Boolean} [options.highlightZeroLine] true to draw the zero line bold, e.g. in difference mode.
  * @param {Object} [yAxisBounds] Optional y-axis bounds.
  * @param {Boolean} [disableAnimation] Whether to disable chart animations.
  * @returns {Chart} The chart.
@@ -126,6 +138,9 @@ function createLineChart (topic, preparedData, canvas, colors, renderSimple = fa
     }
     if (yAxisBounds && lineChartConfig.options.scales?.y) {
         Object.assign(lineChartConfig.options.scales.y, yAxisBounds);
+    }
+    if (options.highlightZeroLine && lineChartConfig.options.scales?.y) {
+        lineChartConfig.options.scales.y.grid = getZeroLineGridOptions();
     }
     return new Chart(chart.getContext("2d"), lineChartConfig);
 }
@@ -225,6 +240,9 @@ function createBarChart (topic, preparedData, direction, canvas, differenceValue
         }
     }
     barChartConfig.options.scales.x.position = direction === "horizontal" ? "top" : "bottom";
+    if (differenceValue) {
+        barChartConfig.options.scales[direction === "horizontal" ? "x" : "y"].grid = getZeroLineGridOptions();
+    }
     return new Chart(chart.getContext("2d"), barChartConfig);
 }
 /**
@@ -257,50 +275,54 @@ function createGroupedBarChart (topic, dataByStatistic, direction, canvas, color
                 backgroundColor: color
             };
         }),
-        year = regions.length ? getYearFromPreparedData(firstData) : "";
-
-    return new Chart(canvas.getContext("2d"), {
-        type: "bar",
-        plugins,
-        data: {
-            labels: regions,
-            datasets
-        },
-        options: {
-            indexAxis: direction === "horizontal" ? "y" : "x",
-            responsive: true,
-            maintainAspectRatio: false,
-            aspectRatio: 2,
-            plugins: {
-                legend: {
-                    position: "bottom"
-                },
-                title: {
-                    display: true,
-                    text: topic + " " + year + getDifferenceModeText(differenceValue),
-                    font: {
-                        size: 14,
-                        family: "MasterPortalFont Bold",
-                        style: "normal"
-                    },
-                    color: "rgb(0, 0, 0)",
-                    padding: 10
-                },
-                tooltip
+        year = regions.length ? getYearFromPreparedData(firstData) : "",
+        groupedBarChartConfig = {
+            type: "bar",
+            plugins,
+            data: {
+                labels: regions,
+                datasets
             },
-            scales: {
-                x: {
-                    beginAtZero: true,
-                    position: direction === "horizontal" ? "top" : "bottom",
-                    ticks: valueAxis === "x" ? ticks : axisTicks
+            options: {
+                indexAxis: direction === "horizontal" ? "y" : "x",
+                responsive: true,
+                maintainAspectRatio: false,
+                aspectRatio: 2,
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    },
+                    title: {
+                        display: true,
+                        text: topic + " " + year + getDifferenceModeText(differenceValue),
+                        font: {
+                            size: 14,
+                            family: "MasterPortalFont Bold",
+                            style: "normal"
+                        },
+                        color: "rgb(0, 0, 0)",
+                        padding: 10
+                    },
+                    tooltip
                 },
-                y: {
-                    beginAtZero: true,
-                    ticks: valueAxis === "y" ? ticks : axisTicks
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        position: direction === "horizontal" ? "top" : "bottom",
+                        ticks: valueAxis === "x" ? ticks : axisTicks
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: valueAxis === "y" ? ticks : axisTicks
+                    }
                 }
             }
-        }
-    });
+        };
+
+    if (differenceValue) {
+        groupedBarChartConfig.options.scales[valueAxis].grid = getZeroLineGridOptions();
+    }
+    return new Chart(canvas.getContext("2d"), groupedBarChartConfig);
 }
 /**
  * Merges the prepared data of several statistics into one object with a line per statistic and region.
@@ -559,5 +581,6 @@ export default {
     getBarChartColors,
     splitTextByWordAndChunkSize,
     formatPercent,
-    getValueDisplayOptions
+    getValueDisplayOptions,
+    getZeroLineGridOptions
 };
