@@ -170,7 +170,7 @@ export default actions;
 
 ### Adding the source-metadata-property as payload
 
-If an action's payload needs to have a source-metadata-property (e.g. in order for tracking by the `userTracking` addon), add a `_source` property identifying the source (typically the component name). Use the `addSourceToPayload` helper instead of setting it manually:
+If an action's payload needs to have a source-metadata-property (e.g. in order for tracking by the `usageTracking` addon), add a `_source` property identifying the source (typically the component name). Use the `addSourceToPayload` helper instead of setting it manually:
 
 ```js
 import {addSourceToPayload} from "@shared/js/utils/addSourceToPayload.js";
@@ -191,7 +191,7 @@ import {addSourceToPayload} from "@shared/js/utils/addSourceToPayload.js";
 
 ### Notifying subscribers about changes without state
 
-The `userTracking` addon (and other store subscribers) only see committed mutations and dispatched actions. If an interaction changes no store state, the module can dispatch an action with an empty body that only serves as notification. Name it after the event in past tense, not after its consumer (e.g. `featureStyleChanged`):
+The `usageTracking` addon (and other store subscribers) only see committed mutations and dispatched actions. If an interaction changes no store state, the module can dispatch an action with an empty body that only serves as notification. Name it after the event in past tense, not after its consumer (e.g. `featureStyleChanged`):
 
 ```js
 const actions = {

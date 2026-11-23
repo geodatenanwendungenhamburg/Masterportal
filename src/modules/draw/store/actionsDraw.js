@@ -46,7 +46,7 @@ export default {
     },
 
     /**
-     * Does not change the state. Lets tools like userTracking observe style changes of drawn features,
+     * Does not change the state. Lets tools like usageTracking observe style changes of drawn features,
      * which are applied directly to the features and therefore trigger no mutation.
      * @param {Object} context Vuex action context.
      * @param {Object} payload The style change.
@@ -59,7 +59,7 @@ export default {
     },
 
     /**
-     * Does not change the state. Lets tools like userTracking observe actions of the edit toolbar and its dialogs
+     * Does not change the state. Lets tools like usageTracking observe actions of the edit toolbar and its dialogs
      * (e.g. undo, redo, deleteAll, download), which only affect the features and therefore trigger no mutation.
      * @param {Object} context Vuex action context.
      * @param {Object} payload The edit action.

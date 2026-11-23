@@ -61,7 +61,7 @@ export default {
 
     /**
      * Applies the style of a draw type at once, e.g. when the draw type changes.
-     * Separate from the setters for user input so that tools like userTracking can tell them apart.
+     * Separate from the setters for user input so that tools like usageTracking can tell them apart.
      * @param {Object} state store state.
      * @param {Object} styles The style parts to merge into the state.
      * @param {Object} [styles.circleOptions] The circle options.
