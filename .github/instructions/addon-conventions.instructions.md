@@ -5,7 +5,7 @@ applyTo: "addons/**"
 # Addon Conventions — Masterportal
 
 ## Overview
-The `addons/` folder is a **co-located independent Git repository** — not a submodule. It has its own `.git/` directory pointing to a separate remote (`bitbucket.org/geowerkstatt-hamburg/addons.git`), its own `package.json`, and its own `CHANGELOG.md`. Addons are optional feature plugins loaded dynamically at runtime.
+The `addons/` folder is a **co-located independent Git repository** — not a submodule. It has its own `.git/` directory pointing to a separate remote (`https://gitlab.opencode.de/lgvhh/urban-data-solutions/addons`), its own `package.json`, and its own `CHANGELOG.md`. Addons are optional feature plugins loaded dynamically at runtime.
 
 **Workflow**: Changes inside `addons/` must be committed and pushed to the addons remote separately from the main repo. The two repositories share a working directory but have completely independent Git histories and release cycles.
 

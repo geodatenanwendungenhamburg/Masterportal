@@ -8,11 +8,12 @@ const jiraUserEmail = "ahmed.alqassass@gv.hamburg.de";
 const jiraApiToken = process.env.JIRA_API_TOKEN;
 const jiraProjectKey = process.env.JIRA_PROJECT_KEY;
 const jiraIssueType = process.env.JIRA_ISSUE_TYPE || "Task";
-const bitbucketRepoFullName = process.env.BITBUCKET_REPO_FULL_NAME || "unknown-repo";
-const bitbucketBranch = process.env.BITBUCKET_BRANCH || "unknown-branch";
-const bitbucketCommit = process.env.BITBUCKET_COMMIT || "unknown-commit";
-const bitbucketBuildNumber = process.env.BITBUCKET_BUILD_NUMBER || "unknown-build";
-const buildContext = `${bitbucketRepoFullName} | branch ${bitbucketBranch} | commit ${bitbucketCommit} | build ${bitbucketBuildNumber}`;
+//todo opencode https://lgv-hamburg.atlassian.net/browse/BG-7748
+const repoFullName = process.env.BITBUCKET_REPO_FULL_NAME || "unknown-repo";
+const branch = process.env.BITBUCKET_BRANCH || "unknown-branch";
+const commit = process.env.BITBUCKET_COMMIT || "unknown-commit";
+const buildNumber = process.env.BITBUCKET_BUILD_NUMBER || "unknown-build";
+const buildContext = `${repoFullName} | branch ${branch} | commit ${commit} | build ${buildNumber}`;
 
 // Renders the ticket and skips the Jira request, so no Jira credentials are required.
 const dryRun = ["1", "true"].includes((process.env.OSV_DRY_RUN || "").toLowerCase());

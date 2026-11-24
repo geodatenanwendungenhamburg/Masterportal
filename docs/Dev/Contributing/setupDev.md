@@ -107,7 +107,7 @@ Globally installed packages will be stored in that path. For more information re
 Open a Git Bash shell with administrative rights and navigate to the folder in which you want to clone the repository.
 
 ```console title="Clone the repository and navigate inside"
-$ git clone https://bitbucket.org/geowerkstatt-hamburg/masterportal.git
+$ git clone https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal.git
 $ cd masterportal
 ```
 

@@ -4,7 +4,7 @@ This guide describes how to set up the Masterportal on your server and how to co
 
 ## Host an example application on your server
 
-1. To set up your portal, please download the **[last stable version from Bitbucket](https://bitbucket.org/geowerkstatt-hamburg/masterportal/downloads/examples.zip)** by clicking the link provided.
+1. To set up your portal, please download the **[last stable version from openCoDE](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/packages)**.
 
 2. To publish your portal (e.g. to the Internet) it's required to host the portal with a web server. For this purpose, move the ZIP file to your web server (e.g. to the `htdocs` folder of an Apache server) and unpack the archive.
 

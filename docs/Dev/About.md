@@ -20,4 +20,4 @@ To write code that's not supposed to be added to the Masterportal repository, fe
 Further links:
 
 * **[Community Board (Developer and user forum)](https://trello.com/c/qajdXkMa/110-willkommen)**
-* **[Issue tracker](https://bitbucket.org/geowerkstatt-hamburg/masterportal/issues?status=new&status=open)**
+* **[Issue tracker](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/work_items)**
