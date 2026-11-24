@@ -22,6 +22,14 @@ const mutations = {
      */
     setRoutingRestrictionIsValid: (state, {name, value}) => {
         state.routingRestrictionIsValid[name] = value;
+    },
+    /**
+     * Updates shaded factor
+     * @param {Object} state state
+     * @param {*} factor shaded factor
+     */
+    updateShadedFactor: (state, factor) => {
+        state.settings.shadedRoutingData.shadedFactor = factor;
     }
 };
 

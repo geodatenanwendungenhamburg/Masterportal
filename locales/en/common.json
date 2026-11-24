@@ -1178,6 +1178,45 @@
       "settings": {
         "submit": "Submit"
       },
+      "shadedRouting": {
+        "legend":  {
+          "highShadow": "heavily shaded",
+          "lowShadow": "barely shaded",
+          "mediumShadow": "slightly shaded",
+          "title": "Legende"
+        },
+        "modal": {
+          "classification": {
+            "classes": {
+              "highShadow": "High shade - the route is predominantly shaded and receives only limited direct sunlight (Solar Exposure Index 0-50%).",
+              "lowShadow": "Low shade - the route is predominantly exposed to direct sunlight (Solar Exposure Index 90-100%).",
+              "mediumShadow": "Partial shade - the route includes both shaded and sunny sections (Solar Exposure Index 50-90%)."
+            },
+            "header": "Shade Classification",
+            "introduction": "The shade level of a route segment is classified into three categories based on the proportion of sun-exposed walking surface (Solar Exposure Index):"
+          },
+          "description": "The calculation is based on openly available geospatial data. It uses a Digital Surface Model (DSM), a Digital Terrain Model (DTM), and the OpenStreetMap road and path network. A Solar Exposure Index is calculated for each street and path segment to describe the amount of sunlight reaching the walkable area. This is based on precomputed shadow simulations for the months of May through August at 09:00, 12:00, 15:00, and 18:00. These values are incorporated as weighting factors in the route calculation.",
+          "introduction": "Shaded routing calculates walking routes with the lowest possible solar exposure, helping to reduce heat stress, particularly on hot days.",
+          "researchLink": {
+            "introduction": "The scientific foundation of this method is described in: Kolaxidis, N. et al. (2025):",
+            "link": "https://onlinelibrary.wiley.com/doi/10.1111/tgis.70110",
+            "publicationTitle": "Mitigating Heat Stress by Reducing Solar Exposure in Pedestrian Routing. Transactions in GIS."
+          },
+          "restrictions": {
+            "bufferZone": "To ensure realistic routes, a buffer zone is applied around built-up urban areas. Outside these cities, comprehensive geospatial data are not available, so shade-optimized route calculation is not provided.",
+            "header": "Data Sources and Limitations",
+            "introduction": "The calculation accounts for shading from buildings, vegetation, and covered areas. Because the shading information is based on precomputed geospatial data, short-term influences such as cloud cover or temporary obstacles are not taken into account.",
+            "notice": "Route calculation is currently available only for cities in Germany with more than 100,000 inhabitants."
+          },
+          "title": "About Shaded Routing"
+        },
+        "shares": {
+          "fastestRoute": "Fastest route",
+          "shadedRoute": "Shaded route",
+          "title": "Route shares"
+        },
+        "title": "Shaded Routing"
+      },
       "speedprofiles": {
         "CAR": "Car",
         "CYCLING": "Bike",
@@ -1419,7 +1458,8 @@
         "year_one": "year",
         "year_other": "years",
         "statistic_one": "statistic",
-        "statistic_other": "statistics"
+        "statistic_other": "statistics",
+        "differenceWithSpecific": "The table view is currently unavailable for detailed specific statistics in difference mode."
       },
       "filterInputs": {
         "additional": "Additional"
@@ -1485,7 +1525,14 @@
       "backToStatisticDashboard": "Back to Overview",
       "carouselStatistics": "Statistic {{index}} of {{total}}",
       "carouselSpecifics": "Specifics: ",
-      "allStatistics": "All statistics"
+      "allStatistics": "All statistics",
+      "statisticDescription": {
+        "button": "Information about the statistic",
+        "close": "Close",
+        "showMetadata": "Show metadata",
+        "showMore": "show more",
+        "showLess": "show less"
+      }
     },
     "shadow": {
       "name": "Shadows",

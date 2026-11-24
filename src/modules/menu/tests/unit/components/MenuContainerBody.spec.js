@@ -1,5 +1,4 @@
 import {createStore} from "vuex";
-import {createPinia, setActivePinia} from "pinia";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import MenuContainerBody from "@modules/menu/components/MenuContainerBody.vue";
@@ -7,8 +6,8 @@ import MenuNavigation from "@modules/menu/components/MenuNavigation.vue";
 import MenuContainerBodyRoot from "@modules/menu/components/MenuContainerBodyRoot.vue";
 import sinon from "sinon";
 import {defineAsyncComponent} from "vue";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/menu/MenuContainerBody.vue", () => {
     let store,
@@ -44,9 +43,7 @@ describe("src/modules/menu/MenuContainerBody.vue", () => {
             }
         });
 
-        pinia = createPinia();
-        setActivePinia(pinia);
-        menuStore = useMenuStore();
+        ({pinia, menuStore} = initTestPinia());
         menuStore.mainMenu.navigation.currentComponent = {
             type: "type"
         };

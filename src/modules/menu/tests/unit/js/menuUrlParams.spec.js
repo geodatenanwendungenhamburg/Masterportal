@@ -2,17 +2,20 @@ import menuUrlParams from "@modules/menu/js/menuUrlParams.js";
 import store from "@appstore/index.js";
 import {expect} from "chai";
 import sinon from "sinon";
-import {createPinia, setActivePinia} from "pinia";
 import {useLayerInformationStore} from "@modules/layerInformation/store/layerInformationStore.js";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
+import {setActivePinia, createPinia} from "pinia";
+import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 
-describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
+describe("src/modules/menu/js/menuUrlParams.js", () => {
     const dispatchCalls = {};
     const originStoreGetter = store.getters,
         originStoreDispatch = store.dispatch;
+    let menuStore;
 
     beforeEach(() => {
+        setActivePinia(createPinia());
+        menuStore = useMenuStore();
         store.dispatch = (arg1, arg2) => {
             dispatchCalls[arg1] = arg2 !== undefined ? arg2 : "called";
         };
@@ -26,7 +29,6 @@ describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
 
     describe("setAttributesToComponent", () =>{
         beforeEach(() => {
-            const menuStore = useMenuStore();
 
             menuStore.mainMenu.sections = [[{type: "root"}]];
             menuStore.secondaryMenu.sections = [[
@@ -39,7 +41,6 @@ describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
             const params = {
                     MENU: "{\"main\":{\"currentComponent\":\"root\"},\"secondary\":{\"currentComponent\":\"measure\",\"attributes\":{\"selectedGeometry\":\"Polygon\",\"selectedUnit\":\"1\"}}}"
                 },
-                menuStore = useMenuStore(),
                 activateSpy = sinon.stub(menuStore, "activateCurrentComponent"),
                 updateSpy = sinon.stub(menuStore, "updateComponentState");
 
@@ -80,11 +81,8 @@ describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
 
         it("call 'restoreFromUrlParams' of a Pinia component which cannot be opened by menu", () => {
             const params = {
-                    MENU: "{\"main\":{\"currentComponent\":\"root\"},\"secondary\":{\"currentComponent\":\"layerInformation\",\"attributes\":{\"menuSide\":\"secondaryMenu\",\"foo\":\"bar\"}}}"
-                },
-                pinia = createPinia();
-
-            setActivePinia(pinia);
+                MENU: "{\"main\":{\"currentComponent\":\"root\"},\"secondary\":{\"currentComponent\":\"layerInformation\",\"attributes\":{\"menuSide\":\"secondaryMenu\",\"foo\":\"bar\"}}}"
+            };
 
             const layerInformationStore = useLayerInformationStore(),
                 restoreFromUrlParamsSpy = sinon.stub(layerInformationStore, "restoreFromUrlParams");
@@ -103,7 +101,6 @@ describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
             const params = {
                     MENU: "{\"main\":{\"currentComponent\":\"root\"},\"secondary\":{\"currentComponent\":\"bufferAnalysis\"}}"
                 },
-                menuStore = useMenuStore(),
                 activateSpy = sinon.stub(menuStore, "activateCurrentComponent");
 
             menuUrlParams.setAttributesToComponent(params);
@@ -118,7 +115,6 @@ describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
 
     describe("isInitOpen", () =>{
         beforeEach(() => {
-            const menuStore = useMenuStore();
 
             menuStore.mainMenu.sections = [[
                 {type: "fileImport"}
@@ -132,7 +128,6 @@ describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
 
         it("activate current component with ISINITOPEN", () => {
             const params = {ISINITOPEN: "fileimport"},
-                menuStore = useMenuStore(),
                 activateSpy = sinon.stub(menuStore, "activateCurrentComponent");
 
             menuUrlParams.isInitOpen(params);
@@ -146,7 +141,6 @@ describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
 
         it("activate current component with STARTUPMODUL", () => {
             const params = {STARTUPMODUL: "fileimport"},
-                menuStore = useMenuStore(),
                 activateSpy = sinon.stub(menuStore, "activateCurrentComponent");
 
             menuUrlParams.isInitOpen(params);
@@ -160,7 +154,6 @@ describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
 
         it("activates bufferAnalysis from ISINITOPEN legacy URL in correct menu", () => {
             const params = {ISINITOPEN: "bufferAnalysis"},
-                menuStore = useMenuStore(),
                 activateSpy = sinon.stub(menuStore, "activateCurrentComponent");
 
             menuUrlParams.isInitOpen(params);
@@ -174,7 +167,6 @@ describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
 
         it("activates bufferAnalysis from STARTUPMODUL legacy URL in correct menu", () => {
             const params = {STARTUPMODUL: "bufferAnalysis"},
-                menuStore = useMenuStore(),
                 activateSpy = sinon.stub(menuStore, "activateCurrentComponent");
 
             menuUrlParams.isInitOpen(params);
@@ -191,8 +183,6 @@ describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
         const searchType = "fileimport";
 
         beforeEach(() => {
-            const menuStore = useMenuStore();
-
             menuStore.mainMenu.sections = [[
                 {type: "fileImport"}
             ]];
@@ -211,8 +201,7 @@ describe.skip("src/modules/menu/js/menuUrlParams.js", () => {
             });
         });
         it("returns the current component and the correct side if the tool is in both menues", () => {
-            const menuSide = "SECONDARY",
-                menuStore = useMenuStore();
+            const menuSide = "SECONDARY";
 
             menuStore.mainMenu.sections = [[
                 {type: "fileImport"}

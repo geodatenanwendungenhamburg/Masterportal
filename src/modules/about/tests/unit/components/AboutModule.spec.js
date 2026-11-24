@@ -1,11 +1,10 @@
 import {createStore} from "vuex";
-import {createPinia, setActivePinia} from "pinia";
 import {mount, shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import AboutComponent from "@modules/about/components/AboutModule.vue";
 import {useAboutStore} from "@modules/about/store/aboutStore.js";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import sinon from "sinon";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/about/components/AboutModule.vue", () => {
     let store,
@@ -16,12 +15,8 @@ describe("src/modules/about/components/AboutModule.vue", () => {
 
     beforeEach(() => {
         contact = null;
-
-        pinia = createPinia();
-        setActivePinia(pinia);
-
+        ({pinia, menuStore} = initTestPinia());
         aboutStore = useAboutStore();
-        menuStore = useMenuStore();
         menuStore.mainMenu.sections = [[{type: "contact"}, {type: "about"}]];
         menuStore.secondaryMenu.sections = [[{type: "section1"}, {type: "section2"}]];
 
@@ -47,42 +42,8 @@ describe("src/modules/about/components/AboutModule.vue", () => {
         aboutStore.currentMasterportalVersionNumber = sinon.stub();
 
         store = createStore({
-            namespaced: true,
-            modules: {
-                namespaced: true,
-                Menu: {
-                    namespaced: true,
-                    getters: {
-                        mainMenu: () => {
-                            return {
-                                sections: [
-                                    [
-                                        {
-                                            type: "contact"
-                                        },
-                                        {
-                                            type: "about"
-                                        }
-                                    ]
-                                ]
-                            };
-                        },
-                        secondaryMenu: () => {
-                            return {
-                                sections: [
-                                    [
-                                        {
-                                            type: "section1"
-                                        },
-                                        {
-                                            type: "section2"
-                                        }
-                                    ]
-                                ]
-                            };
-                        }
-                    }
-                }
+            getters: {
+                configJs: () => ({})
             }
         });
     });

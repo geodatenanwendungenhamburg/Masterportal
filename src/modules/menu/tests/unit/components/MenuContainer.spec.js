@@ -1,10 +1,9 @@
 import {createStore} from "vuex";
-import {createPinia, setActivePinia} from "pinia";
 import {shallowMount} from "@vue/test-utils";
 import MenuContainer from "@modules/menu/components/MenuContainer.vue";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {expect} from "chai";
 import sinon from "sinon";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 import {mainMenu as mainMenuSide, secondaryMenu as secondaryMenuSide} from "@shared/js/utils/constants.js";
 
 describe("src/modules/menu/MenuContainer.vue", () => {
@@ -53,11 +52,7 @@ describe("src/modules/menu/MenuContainer.vue", () => {
             }
         });
 
-        pinia = createPinia();
-        setActivePinia(pinia);
-
-        menuStore = useMenuStore();
-
+        ({pinia, menuStore} = initTestPinia());
         menuStore.mainMenu.expanded = mainExpanded;
         menuStore.secondaryMenu.expanded = secondaryExpanded;
 

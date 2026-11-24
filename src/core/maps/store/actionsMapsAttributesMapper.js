@@ -2,6 +2,7 @@ import {markRaw} from "vue";
 import api from "@masterportal/masterportalapi/src/maps/api.js";
 import {transform, get} from "ol/proj.js";
 import findWhereJs from "@shared/js/utils/findWhereJs.js";
+import {useMapsStore} from "./indexMapsPinia.js";
 
 /**
  * Registers on events of the map and view to keep the attributes up to date.
@@ -142,7 +143,7 @@ export default {
         const map = mapCollection.getMap("2D"),
             mapView = mapCollection.getMapView("2D");
 
-        commit("setInitialCenter", mapView.getCenter());
+        useMapsStore().updateInitialCenter(mapView.getCenter());
         commit("setInitialRotation", mapView.getRotation());
         commit("setInitialZoom", mapView.getZoom());
         commit("setMode", map.mode);
@@ -200,7 +201,7 @@ export default {
             mapCenter = mapView.getCenter(),
             currentMapExtent = mapView.calculateExtent(map.getSize());
 
-        commit("setCenter", mapCenter);
+        useMapsStore().updateCenter(mapCenter);
         commit("setExtent", currentMapExtent);
 
         this.$app.config.globalProperties.$remoteInterface?.sendMessage({
@@ -255,7 +256,7 @@ export default {
         commit("setMinZoom", mapView.getMinZoom());
         commit("setResolution", mapView.getResolution());
         commit("setScale", options?.scale);
-        commit("setZoom", mapView.getZoom());
+        useMapsStore().updateZoom(mapView.getZoom());
 
         this.$app.config.globalProperties.$remoteInterface?.sendMessage({
             "zoomLevel": mapView.getZoom()

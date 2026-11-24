@@ -15,6 +15,7 @@ import RoutingAvoidFeatures from "../RoutingAvoidFeatures.vue";
 import RoutingRestrictionsInput from "../RoutingRestrictionsInput.vue";
 import RoutingElevationProfile from "../RoutingElevationProfile.vue";
 import RoutingContextMenu from "../RoutingContextMenu.vue";
+import RoutingShadedOption from "../RoutingShadedOption.vue";
 import InputText from "@shared/modules/inputs/components/InputText.vue";
 import * as constants from "../../store/directions/constantsDirections.js";
 import * as constantsRouting from "../../store/constantsRouting.js";
@@ -49,6 +50,7 @@ export default {
         RoutingElevationProfile,
         LightButton,
         RoutingContextMenu,
+        RoutingShadedOption,
         InputText
     },
     data () {
@@ -103,6 +105,13 @@ export default {
          */
         isRadiusValid () {
             return this.avoidRadius !== "" && this.avoidRadius <= this.settings.maxAvoidRadius && this.avoidRadius >= 0;
+        },
+        /**
+         * Checks if shaded routing is active
+         * @returns {Boolean} true if shaded routing is active
+         */
+        isShadedRoutingActive () {
+            return this.settings.shadedRoutingData.toggleState && this.directionsSettings.shadedRoutingData.shadedRoutingProfiles.includes(this.settings.speedProfile);
         }
     },
     watch: {
@@ -133,6 +142,7 @@ export default {
     methods: {
         ...mapMutations("Modules/Routing/Directions", [
             "setRoutingDirections",
+            "setRoutingDirectionsAlt",
             "setMapInteractionMode",
             "setKeepRoutes",
             "setRoutingAvoidFeaturesOptions"
@@ -226,6 +236,7 @@ export default {
             this.directionsRouteSource.getFeatures().forEach(feature => feature.getGeometry().setCoordinates([]));
             this.directionsWaypointsSource?.getFeatures().forEach(feature => this.directionsWaypointsSource.removeFeature(feature));
             this.setRoutingDirections(null);
+            this.setRoutingDirectionsAlt(null);
             this.directionsAvoidSource.clear();
             this.directionsAvoidPointSource.clear();
 
@@ -595,32 +606,37 @@ export default {
             </div>
         </template>
 
+        <div v-if="directionsSettings.shadedRoutingData.shadedRoutingProfiles.includes(settings.speedProfile) && directionsSettings.shadedRoutingData.isShadedRoutingEnabled">
+            <RoutingShadedOption id="routing-shaded" />
+        </div>
+
         <hr>
 
-        <label
-            for="routing-directions-preference"
-            class="routing-directions-preference-label"
-        >
-            {{ $t("common:modules.routing.directions.preferenceLabel") }}
-        </label>
-        <select
-            id="routing-directions-preference"
-            class="form-select form-select-sm"
-            @change="changePreference($event.target.value)"
-        >
-            <option
-                v-for="option in constants.preferenceOptions"
-                :id="option"
-                :key="'routing-directions-preference-' + option"
-                :value="option"
-                :selected="option === settings.preference"
-                :disabled="isInputDisabled"
+        <div v-if="!isShadedRoutingActive">
+            <label
+                for="routing-directions-preference"
+                class="routing-directions-preference-label"
             >
-                {{ $t('common:modules.routing.directions.preference.' + option) }}
-            </option>
-        </select>
-
-        <hr>
+                {{ $t("common:modules.routing.directions.preferenceLabel") }}
+            </label>
+            <select
+                id="routing-directions-preference"
+                class="form-select form-select-sm"
+                @change="changePreference($event.target.value)"
+            >
+                <option
+                    v-for="option in constants.preferenceOptions"
+                    :id="option"
+                    :key="'routing-directions-preference-' + option"
+                    :value="option"
+                    :selected="option === settings.preference"
+                    :disabled="isInputDisabled"
+                >
+                    {{ $t('common:modules.routing.directions.preference.' + option) }}
+                </option>
+            </select>
+            <hr>
+        </div>
 
         <div v-if="settings.speedProfile === 'HGV'">
             <RoutingRestrictionsInput />
@@ -776,7 +792,7 @@ export default {
                 <hr>
 
                 <div v-if="directionsSettings.elevation && routingDirections">
-                    <RoutingElevationProfile />
+                    <RoutingElevationProfile :key="routingDirections" />
                     <hr>
                 </div>
 

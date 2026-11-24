@@ -3,18 +3,16 @@ import {mount, shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import sinon from "sinon";
 import requestProvider from "@modules/wfsSearch/js/requests.js";
-
 import WfsSearchLiteral from "@modules/wfsSearch/components/WfsSearchLiteral.vue";
 import WfsSearch from "@modules/wfsSearch/components/WfsSearch.vue";
 import WfsSearchModule from "@modules/wfsSearch/store/indexWfsSearch.js";
-import {createPinia, setActivePinia} from "pinia";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
-
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/wfsSearch/components/WfsSearch.vue", () => {
     let instances,
         store,
         pinia,
+        menuStore,
         layer,
         placingPointMarkerSpy,
         placingPolygonMarkerSpy,
@@ -27,11 +25,7 @@ describe("src/modules/wfsSearch/components/WfsSearch.vue", () => {
         wrapper;
 
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
-
-        const menuStore = useMenuStore();
-
+        ({pinia, menuStore} = initTestPinia());
         menuStore.currentSecondaryMenuWidth = 0.25;
         const map = {
             id: "ol",

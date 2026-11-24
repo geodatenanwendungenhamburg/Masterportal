@@ -1,13 +1,11 @@
 import {createStore} from "vuex";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
-
 import WmsTimeComponent from "@modules/wmsTime/components/WmsTime.vue";
 import LayerSwiper from "@shared/modules/layerSwiper/components/LayerSwiper.vue";
 import TimeSlider from "@modules/wmsTime/components/TimeSlider.vue";
 import sinon from "sinon";
-import {createPinia, setActivePinia} from "pinia";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/wmsTime/components/WmsTime.vue", () => {
     let store,
@@ -82,9 +80,7 @@ describe("src/modules/wmsTime/components/WmsTime.vue", () => {
         });
         timeSliderActive = false;
         winWidth = 801;
-        pinia = createPinia();
-        setActivePinia(pinia);
-        useMenuStore();
+        ({pinia} = initTestPinia());
     });
 
     afterEach(() => {

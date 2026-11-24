@@ -3,8 +3,8 @@ import {expect} from "chai";
 import TableComponent from "@shared/modules/table/components/TableComponent.vue";
 import sinon from "sinon";
 import {createStore} from "vuex";
-import {createPinia, setActivePinia} from "pinia";
 import {secondaryMenu} from "@shared/js/utils/constants.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/shared/modules/table/components/TableComponent.vue", () => {
     let store, pinia, wrapper;
@@ -36,8 +36,7 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
     });
 
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
+        ({pinia} = initTestPinia());
         store = createStore({
             namespaced: true,
             modules: {

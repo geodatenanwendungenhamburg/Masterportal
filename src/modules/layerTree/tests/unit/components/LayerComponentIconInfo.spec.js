@@ -1,11 +1,10 @@
 import {createStore} from "vuex";
-import {createPinia, setActivePinia} from "pinia";
 import {shallowMount} from "@vue/test-utils";
 import {expect} from "chai";
 import sinon from "sinon";
-
 import LayerComponentIconInfo from "@modules/layerTree/components/LayerComponentIconInfo.vue";
 import {useLayerInformationStore} from "@modules/layerInformation/store/layerInformationStore.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/layerTree/components/LayerComponentIconInfo.vue", () => {
     let icon,
@@ -39,11 +38,8 @@ describe("src/modules/layerTree/components/LayerComponentIconInfo.vue", () => {
 
         icon = "bi-test";
         startLayerInformationSpy = sinon.spy();
-        setLayerInfoVisibleSpy = sinon.spy;
-
-        pinia = createPinia();
-        setActivePinia(pinia);
-
+        setLayerInfoVisibleSpy = sinon.spy();
+        ({pinia} = initTestPinia());
         layerInformationStore = useLayerInformationStore();
         layerInformationStore.icon = icon;
         layerInformationStore.startLayerInformation = startLayerInformationSpy;

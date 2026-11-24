@@ -2,6 +2,8 @@ import {expect} from "chai";
 import Map from "ol/Map.js";
 import sinon from "sinon";
 import View from "ol/View.js";
+import {useMapsStore} from "@core/maps/store/indexMapsPinia.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 import actions from "@core/maps/store/actionsMapsInteractions.js";
 
@@ -153,11 +155,15 @@ describe("src/core/maps/store/actionsMapsInteractions.js", () => {
 
     describe("resetView", () => {
         it("should reset the map view", () => {
+            initTestPinia();
+
             const state = {
                 initialCenter: [50, 50],
                 initialRotation: 0,
                 initialZoom: 5
             };
+
+            useMapsStore().updateInitialCenter(state.initialCenter);
 
             resetView({state});
 

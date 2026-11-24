@@ -1,8 +1,7 @@
 import actions from "@modules/searchBar/store/actions/actionsSearchBar.js";
 import {expect} from "chai";
 import sinon from "sinon";
-import {createPinia, setActivePinia} from "pinia";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 const {
     startLayerSelectionSearch,
@@ -14,10 +13,11 @@ const {
 describe("src/modules/searchBar/store/actions/actionsSearchBar.js", () => {
     let commit,
         rootGetters,
+        menuStore,
         rootState;
 
     beforeEach(() => {
-        setActivePinia(createPinia());
+        ({menuStore} = initTestPinia());
         rootGetters = {};
         rootState = {};
         commit = sinon.spy();
@@ -28,7 +28,6 @@ describe("src/modules/searchBar/store/actions/actionsSearchBar.js", () => {
 
     describe("startLayerSelectionSearch", () => {
         it("it updates the search navigation", () => {
-            const menuStore = useMenuStore();
 
             sinon.stub(menuStore, "handleModulesConfiguredMultipleTimes");
 

@@ -2,11 +2,9 @@ import {createStore} from "vuex";
 import {shallowMount, mount} from "@vue/test-utils";
 import {expect} from "chai";
 import sinon from "sinon";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
-import {createPinia, setActivePinia} from "pinia";
 import {mainMenu} from "@shared/js/utils/constants.js";
 import SearchBarComponent from "@modules/searchBar/components/SearchBar.vue";
-
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/searchBar/components/SearchBar.vue", () => {
     const searchInterfaceInstances = [
@@ -31,9 +29,7 @@ describe("src/modules/searchBar/components/SearchBar.vue", () => {
 
 
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
-        menuStore = useMenuStore();
+        ({pinia, menuStore} = initTestPinia());
         navigateBackSpy = sinon.stub(menuStore, "navigateBack");
         searchResults = [
             {

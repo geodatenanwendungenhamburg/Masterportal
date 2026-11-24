@@ -1,7 +1,7 @@
 import styleList from "@masterportal/masterportalapi/src/vectorStyle/styleList.js";
 import WMTSTileGrid from "ol/tilegrid/WMTS.js";
 import TileGrid from "ol/tilegrid/TileGrid.js";
-import {Style as OlStyle} from "ol/style.js";
+import {Style as OlStyle, Text as OlText, Fill as OlFill, Stroke as OlStroke} from "ol/style.js";
 import {TileWMS, ImageWMS, WMTS} from "ol/source.js";
 import {Tile, Vector} from "ol/layer.js";
 import {expect} from "chai";
@@ -1868,6 +1868,64 @@ describe("src/modules/print/js/buildSpec", function () {
             buildSpec.getLabelAlign = sinon.spy();
             expect(buildSpec.buildTextStyle(style).type).to.eql("text");
         });
+        describe("draw layer", function () {
+            const drawLayer = {get: key => key === "name" ? "importDrawLayer" : undefined},
+                otherLayer = {get: key => key === "name" ? "otherLayer" : undefined};
+            let ptPerScreenPxStub,
+                textStyle;
+
+            beforeEach(() => {
+                ptPerScreenPxStub = sinon.stub(buildSpec, "getPtPerScreenPx").returns(0.5);
+                textStyle = new OlText({
+                    text: "label",
+                    font: "40px Arial",
+                    fill: new OlFill({color: [255, 0, 0, 1]}),
+                    stroke: new OlStroke({color: [0, 0, 0, 1], width: 4}),
+                    textAlign: "left",
+                    textBaseline: "bottom",
+                    offsetX: 10,
+                    offsetY: 6
+                });
+            });
+
+            afterEach(() => {
+                ptPerScreenPxStub.restore();
+            });
+
+            it("should scale font size, offsets and outline and lift the label by the descent", function () {
+                const result = buildSpec.buildTextStyle(textStyle, drawLayer);
+
+                expect(result.fontSize).to.equal(20);
+                expect(result.labelXOffset).to.equal(5);
+                expect(result.labelOutlineWidth).to.equal(2);
+                expect(result.labelYOffset).to.be.closeTo(-3 + 4, 0.0001);
+                expect(result.labelAlign).to.equal("lb");
+            });
+            it("should not lift the label if the text baseline is not bottom", function () {
+                textStyle.setTextBaseline("middle");
+
+                const result = buildSpec.buildTextStyle(textStyle, drawLayer);
+
+                expect(result.labelYOffset).to.equal(-3);
+                expect(result.labelAlign).to.equal("lm");
+            });
+            it("should use factor 1 and no baseline correction if the layer is not the draw layer", function () {
+                const result = buildSpec.buildTextStyle(textStyle, otherLayer);
+
+                expect(result.fontSize).to.equal("40");
+                expect(result.labelXOffset).to.equal(10);
+                expect(result.labelOutlineWidth).to.equal(4);
+                expect(result.labelYOffset).to.equal(-6);
+            });
+            it("should use factor 1 if no print scale or resolution is available", function () {
+                ptPerScreenPxStub.returns(undefined);
+
+                const result = buildSpec.buildTextStyle(textStyle, drawLayer);
+
+                expect(result.fontSize).to.equal("40");
+                expect(result.labelXOffset).to.equal(10);
+            });
+        });
     });
     describe("getFontSize", function () {
         it("should return \"16\" as size", function () {
@@ -1915,27 +1973,55 @@ describe("src/modules/print/js/buildSpec", function () {
     describe("getLabelAlign", function () {
         it("should return lb if style text align is left", function () {
             style = {
-                getTextAlign: () => "left"
+                getTextAlign: () => "left",
+                getTextBaseline: () => undefined
             };
             expect(buildSpec.getLabelAlign(style)).to.eql("lb");
         });
-        it("should return lb if style text align is left", function () {
+        it("should return rb if style text align is right", function () {
             style = {
-                getTextAlign: () => "right"
+                getTextAlign: () => "right",
+                getTextBaseline: () => undefined
             };
             expect(buildSpec.getLabelAlign(style)).to.eql("rb");
         });
-        it("should return lb if style text align is left", function () {
+        it("should return cm if style text align is center", function () {
             style = {
-                getTextAlign: () => "center"
+                getTextAlign: () => "center",
+                getTextBaseline: () => undefined
             };
             expect(buildSpec.getLabelAlign(style)).to.eql("cm");
         });
         it("should return cb if nothing match", function () {
             style = {
-                getTextAlign: () => ""
+                getTextAlign: () => "",
+                getTextBaseline: () => undefined
             };
             expect(buildSpec.getLabelAlign(style)).to.eql("cb");
+        });
+        it("should use the text baseline for the vertical alignment", function () {
+            style = {
+                getTextAlign: () => "left",
+                getTextBaseline: () => "top"
+            };
+            expect(buildSpec.getLabelAlign(style)).to.eql("lt");
+            style = {
+                getTextAlign: () => "right",
+                getTextBaseline: () => "middle"
+            };
+            expect(buildSpec.getLabelAlign(style)).to.eql("rm");
+            style = {
+                getTextAlign: () => "center",
+                getTextBaseline: () => "bottom"
+            };
+            expect(buildSpec.getLabelAlign(style)).to.eql("cb");
+        });
+        it("should fall back to the default vertical alignment if the text baseline is unknown", function () {
+            style = {
+                getTextAlign: () => "left",
+                getTextBaseline: () => "unknown"
+            };
+            expect(buildSpec.getLabelAlign(style)).to.eql("lb");
         });
     });
     describe("buildPolygonStyle", function () {

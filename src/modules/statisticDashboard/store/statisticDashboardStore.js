@@ -24,6 +24,7 @@ import getters from "./gettersStatisticDashboard.js";
  * @property {Boolean} showAggregatedView If true, only aggregated statistics are offered in the statistics dropdown and their specific statistics can be selected in an accordion. (config-param)
  * @property {Number} specificsChipLimit The number of selected specific statistics shown per aggregated statistic before "show all" is offered. Values below 1 show all. (config-param)
  * @property {Record<string, string[]>} selectedSpecificsTags The selected tags per aggregated statistic key.
+ * @property {Record<string, string>} statisticDescriptions The descriptions of the statistics of the selected level per statistic key, loaded from the schema of the OAF collections.
  * @property {ReferenceData} referenceData The reference data used in the statistic dashboard.
  * @property {SelectedReferenceData|undefined} selectedReferenceData The selected reference data.
  * @property {string|undefined} selectedLevelName The levelName of the selected level. The level itself is provided by getter selectedLevel.
@@ -52,6 +53,7 @@ import getters from "./gettersStatisticDashboard.js";
  * @property {Boolean} addTotalCount If true, a row with total count will be inserted in table.
  * @property {Number|null} lineLimit The number of lines from which the line diagram is limited.
  * @property {Number|null} barLimit The number of bars from which the bar diagram is limited.
+ * @property {Number} initialLimitedRegionCount The number of regions shown initially in a limited chart.
  * @property {String} downloadFilename The exported file name.
  * @property {String} chosenStatisticName The clicked chosen statistic name.
  * @property {Boolean} isFeatureLoaded If true, the features of layer are loaded.
@@ -77,6 +79,7 @@ export const useStatisticDashboardStore = defineStore("statisticDashboard", {
         showAggregatedView: false,
         specificsChipLimit: 5,
         selectedSpecificsTags: {},
+        statisticDescriptions: {},
         referenceData: {},
         selectedReferenceData: undefined,
         selectedCategories: [],
@@ -113,6 +116,7 @@ export const useStatisticDashboardStore = defineStore("statisticDashboard", {
         lineLimit: null,
         downloadFilename: "Statistic Dashboard Download",
         barLimit: null,
+        initialLimitedRegionCount: 10,
         chosenStatisticName: "",
         isFeatureLoaded: true,
         valueDisplay: "absolute",

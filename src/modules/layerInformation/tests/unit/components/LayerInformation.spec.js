@@ -3,9 +3,8 @@ import {mount} from "@vue/test-utils";
 import {expect} from "chai";
 import LayerInformationComponent from "@modules/layerInformation/components/LayerInformation.vue";
 import sinon from "sinon";
-import {createPinia, setActivePinia} from "pinia";
 import {useLayerInformationStore} from "@modules/layerInformation/store/layerInformationStore.js";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/layerInformation/components/LayerInformation.vue", () => {
     let store,
@@ -16,11 +15,8 @@ describe("src/modules/layerInformation/components/LayerInformation.vue", () => {
         layerConfig;
 
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
-
+        ({pinia, menuStore} = initTestPinia());
         layerInformationStore = useLayerInformationStore();
-        menuStore = useMenuStore();
 
         layerInformationStore.layerInfo = {
             typ: "WMS",

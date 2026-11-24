@@ -2,7 +2,7 @@
 
 1.  Clone the current master portal Git repository (if not yet available).
 ```json
-git clone https://bitbucket.org/geowerkstatt-hamburg/masterportal.git
+git clone https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal.git
 ```
 
 2. Check out the current Masterportal 3.0.0 development branch via Git.

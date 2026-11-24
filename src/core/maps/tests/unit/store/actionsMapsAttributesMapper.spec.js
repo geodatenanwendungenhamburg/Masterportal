@@ -4,6 +4,9 @@ import sinon from "sinon";
 import View from "ol/View.js";
 
 import actions from "@core/maps/store/actionsMapsAttributesMapper.js";
+import {useMapsStore} from "@core/maps/store/indexMapsPinia.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
+import store from "@appstore/index.js";
 
 const {
     initTwoFingerPan,
@@ -72,6 +75,7 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
         });
     });
     beforeEach(() => {
+        initTestPinia();
         sinon.stub(console, "warn").callsFake(sinon.spy());
         commit = sinon.spy();
         dispatch = sinon.spy();
@@ -206,17 +210,17 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
     });
 
     describe("setInitialAttributes", () => {
+
         it("Should set initial attributes", () => {
             setInitialAttributes({commit});
 
-            expect(commit.callCount).to.equals(8);
-            expect(commit.firstCall.args).to.deep.equals(["setInitialCenter", [10, 20]]);
-            expect(commit.secondCall.args).to.deep.equals(["setInitialRotation", 0]);
-            expect(commit.thirdCall.args).to.deep.equals(["setInitialZoom", 5]);
-            expect(commit.getCall(3).args).to.deep.equals(["setMode", "2D"]);
-            expect(commit.getCall(4).args[0]).to.equals("setProjection");
-            expect(commit.getCall(4).args[1].code_).to.equals("EPSG:3857");
-            expect(commit.getCall(5).args).to.deep.equals(["setResolutions", [
+            expect(commit.callCount).to.equals(7);
+            expect(commit.firstCall.args).to.deep.equals(["setInitialRotation", 0]);
+            expect(commit.secondCall.args).to.deep.equals(["setInitialZoom", 5]);
+            expect(commit.thirdCall.args).to.deep.equals(["setMode", "2D"]);
+            expect(commit.getCall(3).args[0]).to.equals("setProjection");
+            expect(commit.getCall(3).args[1].code_).to.equals("EPSG:3857");
+            expect(commit.getCall(4).args).to.deep.equals(["setResolutions", [
                 66.14579761460263,
                 26.458319045841044,
                 15.874991427504629,
@@ -224,7 +228,7 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
                 5.2916638091682096,
                 2.6458319045841048
             ]]);
-            expect(commit.getCall(6).args).to.deep.equals(["setScales", [
+            expect(commit.getCall(5).args).to.deep.equals(["setScales", [
                 250000,
                 100000,
                 60000,
@@ -232,10 +236,32 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
                 20000,
                 10000
             ]]);
-            expect(commit.getCall(7).args).to.deep.equals(["setSize", [
-                50,
-                50
-            ]]);
+            expect(commit.getCall(6).args).to.deep.equals(["setSize", [50, 50]]);
+
+            expect(useMapsStore().initialCenter).to.deep.equals([10, 20]);
+            expect(store.state.Maps.initialCenter).to.deep.equals([10, 20]);
+        });
+
+    });
+    describe("initialCenter", () => {
+        it("should synchronize initialCenter from Pinia to Vuex", () => {
+            const mapsStore = useMapsStore(),
+                coordinates = [10, 20];
+
+            mapsStore.updateInitialCenter(coordinates);
+
+            expect(mapsStore.initialCenter).to.deep.equals(coordinates);
+            expect(store.state.Maps.initialCenter).to.deep.equals(coordinates);
+        });
+
+        it("should synchronize initialCenter from Vuex to Pinia", () => {
+            const mapsStore = useMapsStore(),
+                coordinates = [30, 40];
+
+            store.commit("Maps/setInitialCenter", coordinates);
+
+            expect(mapsStore.initialCenter).to.deep.equals(coordinates);
+            expect(store.state.Maps.initialCenter).to.deep.equals(coordinates);
         });
     });
 
@@ -266,12 +292,15 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
     describe("updateAttributesByMoveend", () => {
         it("Should update attributes by moveend event", () => {
             actions.updateAttributesByMoveend.call({$app: mockApp}, {commit});
+            expect(commit.callCount).to.equals(1);
+            expect(commit.firstCall.args).to.deep.equals([
+                "setExtent",
+                [-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]
+            ]);
 
-            expect(commit.callCount).to.equals(2);
-            expect(commit.firstCall.args).to.deep.equals(["setCenter", [10, 20]]);
-            expect(commit.secondCall.args).to.deep.equals(["setExtent", [-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]]);
+            expect(useMapsStore().center).to.deep.equals([10, 20]);
+            expect(store.state.Maps.center).to.deep.equals([10, 20]);
         });
-
         it("Should update attributes by moveend event and send message to remoteInterface", () => {
             const sendMessageSpy = sinon.spy();
 
@@ -281,28 +310,73 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
 
             actions.updateAttributesByMoveend.call({$app: mockApp}, {commit});
 
-            expect(commit.callCount).to.equals(2);
-            expect(commit.firstCall.args).to.deep.equals(["setCenter", [10, 20]]);
-            expect(commit.secondCall.args).to.deep.equals(["setExtent", [-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]]);
+            expect(commit.callCount).to.equals(1);
+            expect(commit.firstCall.args).to.deep.equals([
+                "setExtent",
+                [-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]
+            ]);
+
+            expect(useMapsStore().center).to.deep.equals([10, 20]);
+            expect(store.state.Maps.center).to.deep.equals([10, 20]);
 
             expect(sendMessageSpy.callCount).to.equals(2);
             expect(sendMessageSpy.firstCall.args[0]).to.deep.equal({centerPosition: [10, 20]});
-            expect(sendMessageSpy.secondCall.args[0]).to.deep.equal({currentExtent: [-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]});
-
+            expect(sendMessageSpy.secondCall.args[0]).to.deep.equal({
+                currentExtent: [-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]
+            });
             mockApp.config.globalProperties.$remoteInterface = null;
+        });
+
+        it("should synchronize center from Pinia to Vuex", () => {
+            const mapsStore = useMapsStore(),
+                coordinates = [30, 40];
+
+            mapsStore.updateCenter(coordinates);
+
+            expect(mapsStore.center).to.deep.equals(coordinates);
+            expect(store.state.Maps.center).to.deep.equals(coordinates);
+        });
+
+        it("should synchronize center from Vuex to Pinia", () => {
+            const mapsStore = useMapsStore(),
+                coordinates = [50, 60];
+
+            store.commit("Maps/setCenter", coordinates);
+
+            expect(store.state.Maps.center).to.deep.equals(coordinates);
+            expect(mapsStore.center).to.deep.equals(coordinates);
         });
     });
 
+
     describe("updateAttributesByChangeResolution", () => {
+
+        it("should synchronize zoom from Pinia to Vuex", () => {
+            const mapsStore = useMapsStore();
+
+            mapsStore.updateZoom(5);
+
+            expect(mapsStore.zoom).to.equals(5);
+            expect(store.state.Maps.zoom).to.equals(5);
+        });
+        it("should synchronize zoom from Vuex to Pinia", () => {
+            const mapsStore = useMapsStore();
+
+            store.commit("Maps/setZoom", 4);
+            expect(store.state.Maps.zoom).to.equals(4);
+            expect(mapsStore.zoom).to.equals(4);
+        });
+
         it("Should update attributes by change resolution event", () => {
             actions.updateAttributesByChangeResolution.call({$app: mockApp}, {commit});
 
-            expect(commit.callCount).to.equals(5);
+            expect(commit.callCount).to.equals(4);
             expect(commit.firstCall.args).to.deep.equals(["setMaxZoom", 5]);
             expect(commit.secondCall.args).to.deep.equals(["setMinZoom", 0]);
             expect(commit.thirdCall.args).to.deep.equals(["setResolution", 2.6458319045841048]);
             expect(commit.getCall(3).args).to.deep.equals(["setScale", 10000]);
-            expect(commit.getCall(4).args).to.deep.equals(["setZoom", 5]);
+            expect(useMapsStore().zoom).to.equals(5);
+            expect(store.state.Maps.zoom).to.equals(5);
         });
 
         it("Should update attributes by change resolution event and send message to remoteInterface", () => {
@@ -314,12 +388,13 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
 
             actions.updateAttributesByChangeResolution.call({$app: mockApp}, {commit});
 
-            expect(commit.callCount).to.equals(5);
+            expect(commit.callCount).to.equals(4);
             expect(commit.firstCall.args).to.deep.equals(["setMaxZoom", 5]);
             expect(commit.secondCall.args).to.deep.equals(["setMinZoom", 0]);
             expect(commit.thirdCall.args).to.deep.equals(["setResolution", 2.6458319045841048]);
             expect(commit.getCall(3).args).to.deep.equals(["setScale", 10000]);
-            expect(commit.getCall(4).args).to.deep.equals(["setZoom", 5]);
+            expect(useMapsStore().zoom).to.equals(5);
+            expect(store.state.Maps.zoom).to.equals(5);
 
             expect(sendMessageSpy.calledOnce).to.be.true;
             expect(sendMessageSpy.firstCall.args[0]).to.deep.equal({zoomLevel: 5});

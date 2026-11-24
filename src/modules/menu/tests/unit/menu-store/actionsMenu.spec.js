@@ -1,10 +1,9 @@
 import {expect} from "chai";
 import sinon from "sinon";
 import {nextTick} from "vue";
-import {createPinia, setActivePinia} from "pinia";
 import store from "@appstore/index.js";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/menu/menu-store/actionsMenu.js", () => {
     let menuStore,
@@ -12,8 +11,7 @@ describe("src/modules/menu/menu-store/actionsMenu.js", () => {
         dispatch;
 
     beforeEach(() => {
-        setActivePinia(createPinia());
-        menuStore = useMenuStore();
+        ({menuStore} = initTestPinia());
 
         commit = sinon.stub(store, "commit");
         dispatch = sinon.stub(store, "dispatch");

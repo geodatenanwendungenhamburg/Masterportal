@@ -1,7 +1,7 @@
 const EMPTY_ADDON_MODULES_ID = "\0empty-addon-modules";
 
 /**
- * Used by Bitbucket pipeline when addons/addonsConf.json is not present.
+ * Used by pipeline when addons/addonsConf.json is not present.
  * Provides an empty addon modules stub to allow the build to succeed.
  * @returns {void}
  */

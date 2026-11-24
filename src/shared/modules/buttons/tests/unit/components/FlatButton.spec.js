@@ -35,7 +35,7 @@ describe("src/shared/components/FlatButton.vue", () => {
 
         expect(iconWrapper.exists()).to.be.true;
         expect(iconWrapper.classes()).to.eql(["bi-list"]);
-        expect(iconWrapper.attributes("role")).to.equal("img");
+        expect(iconWrapper.attributes("aria-hidden")).to.equal("true");
     });
 
     it("should render the component without an icon if icon is passed but the spinner is set to true", () => {

@@ -16,6 +16,8 @@
 - ButtonGroup: Added an optional 'label' property to the component.
 - TableComponent: Added the optional property `clickableRows`, which shows a pointer cursor on the rows and emits `rowSelected` on clicking a row independent of the select mode. The table scrolls smoothly to the row selected by `selectedRowIds`. In grouped tables, the group header of a selected row is marked as well and clicking it selects the first row of the group.
 - Statistic Dashboard:
+    - The info button in the statistic carousel now opens a popover with the description of the statistic and a link to its metadata.
+    - The descriptions of the statistics are now loaded from the schema of the OAF collections of the selected level.
     - Statistics can now be displayed in table based on configured attributes (e.g., gender, age).
     - The table can be enlarged in a modal showing the statistic and the chosen specific as heading.
     - The table actions are displayed more compactly: the reset button is a round icon button.
@@ -37,6 +39,7 @@
 - StatisticDashboard:
     - The time periods of the year dropdown (e.g. "Last 5 years", "All years") are now entries above the list: selecting one checks all of its years, and selecting these years manually checks it as well.
     - If attributes (e.g. gender, age) are selected for a statistic, the chart of the first attribute is shown instead of the total chart.
+    - If more areas than the configured `barLimit` are selected, the bar charts of the total statistic and of the attributes (e.g. gender, age) show the first areas (configurable via `initialLimitedRegionCount`, default 10), which are selected in the area dropdown. Areas can be added or removed in the dropdown and the bars are displayed in the default colors. Line charts above the configured `lineLimit` also show these first areas initially. If all areas are removed, an empty chart is shown.
     - Migrated store from Vuex to Pinia.
 - Refactoring: Replaced hardcoded `mainMenu` and `secondaryMenu` values with shared constants in menu-related files.
 - Gitignore: Cleaned up outdated entries in `.gitignore`.
@@ -53,6 +56,7 @@
     - devDependencies:
         - @vue/compiler-sfc: "3.5.33" to "3.5.45"
         - @vue/server-renderer: "3.5.33" to "3.5.45"
+        - vite: "^8.1.4" to "^8.3.8"
 - Added allowScripts configuration to explicitly control dependency install scripts and resolve npm warnings when using Node.js 24.
 - Dropped support for Node.js 22. The minimum required Node.js version is now **24.22.1**.
 - Dropped support for npm 10. The minimum required npm version is now **11.19.1**.
@@ -64,6 +68,7 @@
 ### Fixed
 - Statistic Dashboard: The map stays colored after removing the year shown on the map from the time period; the first selected year is shown instead.
 - ModalItem: The close button is positioned in the upper right corner again.
+- Issue \#1653: AddWMS: Layers with identical titles in different groups or imported services now have distinct internal IDs, so selecting a layer requests the correct WMS layer.
 - Issue \#1667: Respect map rotation when displaying user moving direction.
 - Issue \#1672: Correct `fitCapabilitiesExtent` matching of WFS feature type names and namespaces and exact WMS names, including comma-separated layer lists and unnamed parent layers.
 - Issue \#1673: Read WFS bounding box corners separately so `fitCapabilitiesExtent` also works without whitespace between XML corner elements.
@@ -81,6 +86,7 @@
 - FileImport: Fixed a bug where custom attribute colors from a previous import were reused when the same file was uploaded again.
 - LayerInformation: Clear custom metadata when opening a layer without custom fields, preventing values from the previously selected layer from remaining visible.
 - Draw: Fixed missing opacity error for drawn geometries when printing.
+- Draw: Fixed text alignment and box strokes to look exactly like the drawing while printing.
 
 ---
 
@@ -119,6 +125,7 @@
         - DropdownAutocomplete: Added the prop `selectAllTitle` to set the title of the "Select all" option.
 - SearchInterfaceTopicTree: Added parameter `foldersFirst` to control the order of the result categories.
 - Make Pinia store available in addons
+- Routing: Shaded Routing added
 
 ### Changed
 - The following packages have been updated:
@@ -146,7 +153,6 @@
 ### Fixed
 - Issue \#1629: Fetch legendUrl with authorization header where needed.
 - Issue \#1646: Improved WMTS printing with raster reprojection for differing projections, correct opacity handling, more reliable raster fallbacks and rendering, and reduced 3D print payload sizes.
-- Issue \#1653: Layers with identical titles in different groups or imported services now have distinct internal IDs, so selecting a layer requests the correct WMS layer.
 - Issue \#1655, \#1663: It is now possible to configure modules with the same `type` multiple times. However, there are two restriction: the modules must have different names and they must be configured in the same menu (`mainMenu` or `secondaryMenu`). Only one of the modules configured multiple times can be open at a time; otherwise, the wrong content may be displayed.
 - Issue \#1664: Transform geometries returned by `wfsSearch` if their CRS differ from the portal CRS. Add new config parameter `dataProjection` for WFS configuration.
 - StatisticDashboard: 

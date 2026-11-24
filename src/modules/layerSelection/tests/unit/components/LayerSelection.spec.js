@@ -4,8 +4,8 @@ import {expect} from "chai";
 import sinon from "sinon";
 import LayerSelectionComponent from "@modules/layerSelection/components/LayerSelection.vue";
 import LayerSelection from "@modules/layerSelection/store/indexLayerSelection.js";
-import {createPinia, setActivePinia} from "pinia";
 import {mainMenu, treeSubjectsKey} from "@shared/js/utils/constants.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/layerSelection/components/LayerSelection.vue", () => {
     let addLayerButtonSearchActive,
@@ -37,8 +37,7 @@ describe("src/modules/layerSelection/components/LayerSelection.vue", () => {
         changeVisibilitySpy;
 
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
+        ({pinia} = initTestPinia());
         origActions = LayerSelection.actions;
         origState = LayerSelection.state;
         lastFolderNames = [];

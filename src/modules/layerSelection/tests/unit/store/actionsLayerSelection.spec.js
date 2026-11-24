@@ -2,10 +2,9 @@ import {expect} from "chai";
 import sinon from "sinon";
 import collectDataByFolderModule from "@modules/layerSelection/js/collectDataByFolder.js";
 import baselayerHandler from "@modules/layerSelection/js/handleSingleBaselayer.js";
-import {createPinia, setActivePinia} from "pinia";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {mainMenu} from "@shared/js/utils/constants.js";
 import actions from "@modules/layerSelection/store/actionsLayerSelection.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 const {changeVisibility, navigateForward, navigateBack, setNavigationByFolder, showLayer, reset} = actions;
 
@@ -21,8 +20,7 @@ describe("src/modules/layerSelection/store/actionsLayerSelection", () => {
         changeCurrentComponentSpy;
 
     beforeEach(() => {
-        setActivePinia(createPinia());
-        menuStore = useMenuStore();
+        ({menuStore} = initTestPinia());
         changeCurrentComponentSpy = sinon.stub(menuStore, "changeCurrentComponent");
         commit = sinon.spy();
         dispatch = sinon.spy();

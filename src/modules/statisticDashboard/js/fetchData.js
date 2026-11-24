@@ -124,10 +124,64 @@ async function getOAFFeatures (baseUrl, collection, propertyNames, featureProjec
     return getOAFFeature.readAllOAFToGeoJSON(features, {featureProjection, dataProjection});
 }
 
+/**
+ * Gets the descriptions of the statistics from the schemas of the OAF collections of the given layers.
+ * Layers which are not OAF or whose schema cannot be loaded are skipped.
+ * @param {String[]} layerIds The layer ids of the level.
+ * @returns {Promise<Object>} An object with the statistic key as key and its description as value. Empty if layerIds is not an array.
+ */
+async function getStatisticDescriptions (layerIds) {
+    if (!Array.isArray(layerIds)) {
+        return {};
+    }
+
+    const results = await Promise.all(layerIds.map(async id => {
+        const rawLayer = rawLayerList.getLayerWhere({id});
+
+        if (rawLayer?.typ !== "OAF") {
+            return {};
+        }
+        try {
+            const schema = await getOAFFeature.getCollectionSchema(rawLayer.url, rawLayer.collection);
+
+            return this.getDescriptionsFromSchema(schema);
+        }
+        catch (error) {
+            console.warn(`The schema of the collection ${rawLayer.collection} could not be loaded.`, error);
+            return {};
+        }
+    }));
+
+    return Object.assign({}, ...results);
+}
+
+/**
+ * Gets the descriptions of the properties of the given schema.
+ * @param {Object} schema The json schema of an OAF collection.
+ * @returns {Object} An object with the property name as key and its description as value. Properties without description are skipped.
+ */
+function getDescriptionsFromSchema (schema) {
+    if (!isObject(schema?.properties)) {
+        return {};
+    }
+
+    const descriptions = {};
+
+    Object.entries(schema.properties).forEach(([key, property]) => {
+        if (typeof property?.description === "string" && property.description !== "") {
+            descriptions[key] = property.description;
+        }
+    });
+
+    return descriptions;
+}
+
 export default {
     getUniqueValues,
     getAttributesWithType,
     fetchAllDataForWFS,
     getUniqueValuesFromFeatures,
-    getOAFFeatures
+    getOAFFeatures,
+    getStatisticDescriptions,
+    getDescriptionsFromSchema
 };

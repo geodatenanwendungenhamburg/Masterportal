@@ -1,4 +1,6 @@
 import {createStore} from "vuex";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
+import useAddWMSStore from "@modules/addWMS/store/indexAddWMS.js";
 import {shallowMount, mount} from "@vue/test-utils";
 import {expect} from "chai";
 import crs from "@masterportal/masterportalapi/src/crs.js";
@@ -12,9 +14,8 @@ import selectionActions from "@modules/layerSelection/store/actionsLayerSelectio
 describe("src/modules/addWMS/components/AddWMS.vue", () => {
     let addLayerToLayerConfigSpy,
         componentData,
-        featureCount,
-        visibility,
-        showInLayerTree,
+        addWMSStore,
+        pinia,
         store,
         wrapper,
         portalConfig;
@@ -23,28 +24,12 @@ describe("src/modules/addWMS/components/AddWMS.vue", () => {
         crs.registerProjections();
         addLayerToLayerConfigSpy = sinon.spy();
 
-        visibility = false;
-        showInLayerTree = false;
-        featureCount = undefined;
+        ({pinia} = initTestPinia());
+        addWMSStore = useAddWMSStore();
         portalConfig = {};
 
         store = createStore({
             modules: {
-                Modules: {
-                    namespaced: true,
-                    modules: {
-                        namespaced: true,
-                        AddWMS: {
-                            namespaced: true,
-                            getters: {
-                                exampleURLs: () => [],
-                                featureCount: () => featureCount,
-                                visibility: () => visibility,
-                                showInLayerTree: () => showInLayerTree
-                            }
-                        }
-                    }
-                },
                 Maps: {
                     namespaced: true,
                     getters: {
@@ -86,7 +71,7 @@ describe("src/modules/addWMS/components/AddWMS.vue", () => {
         }
         wrapper = shallowMount(AddWMSComponent, {
             global: {
-                plugins: [store],
+                plugins: [store, pinia],
                 components: {InputText}
             },
             data: componentData,
@@ -115,7 +100,7 @@ describe("src/modules/addWMS/components/AddWMS.vue", () => {
     it("sets focus to first input control", async () => {
         wrapper = mount(AddWMSComponent, {
             global: {
-                plugins: [store],
+                plugins: [store, pinia],
                 components: {InputText}
             },
             data: componentData,
@@ -286,7 +271,7 @@ describe("src/modules/addWMS/components/AddWMS.vue", () => {
                 },
                 level = 1;
 
-            featureCount = 5;
+            addWMSStore.featureCount = 5;
 
             wrapper.vm.wmsUrl = "https://geodienste.hamburg.de/HH_WMS_Solaratlas";
             wrapper.vm.version = "1.3.0";
@@ -352,8 +337,8 @@ describe("src/modules/addWMS/components/AddWMS.vue", () => {
                 },
                 level = 1;
 
-            visibility = true;
-            showInLayerTree = true;
+            addWMSStore.visibility = true;
+            addWMSStore.showInLayerTree = true;
 
             wrapper.vm.wmsUrl = "https://geodienste.hamburg.de/HH_WMS_Solaratlas";
             wrapper.vm.version = "1.3.0";
@@ -413,7 +398,7 @@ describe("src/modules/addWMS/components/AddWMS.vue", () => {
                 },
                 level = 1;
 
-            showInLayerTree = true;
+            addWMSStore.showInLayerTree = true;
 
             wrapper.vm.wmsUrl = "https://geodienste.hamburg.de/HH_WMS_Solaratlas";
             wrapper.vm.version = "1.3.0";

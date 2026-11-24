@@ -158,7 +158,7 @@ A translation is implemented this way:
 i18next.t("additional:modules.example.title"),
 ```
 
-[See this for an example.](https://bitbucket.org/geowerkstatt-hamburg/addons/src/dev/populationRequest/)
+[See this for an example.](https://gitlab.opencode.de/lgvhh/urban-data-solutions/addons/-/tree/dev/populationRequest?ref_type=heads)
 
 ## Interesting i18nxt translation functions
 

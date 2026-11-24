@@ -56,7 +56,9 @@ const filterMap = {
     "PropertyIsGreaterThan": ">",
     "PropertyIsGreaterThanOrEqualTo": ">="
 };
-const maxOafFilterLength = 2000;
+const maxOafFilterLength = 2000,
+      limitedChartBaseHeight = 400,
+      limitedChartBarHeight = 45;
 
 export default {
     name: "StatisticDashboard",
@@ -96,12 +98,11 @@ export default {
             showGrid: false,
             referenceFeatures: {},
             selectedColumn: undefined,
+            selectedMapStatisticName: undefined,
             legendValue: [],
             showNoLegendData: false,
             showLimitView: false,
             selectedFilteredRegions: [],
-            allFilteredRegions: [],
-            numberOfColouredBars: 3,
             diagramType: undefined,
             sideMenuWidth: undefined,
             canvasSize: undefined,
@@ -127,6 +128,7 @@ export default {
             valueRangeMinimum: 0,
             valueRangeMaximum: 100,
             selectedSpecificRegion: null,
+            showTotalOfChosenStatistic: false,
             statisticNameOfChart: [],
             specificsChartName: ""
         };
@@ -167,6 +169,7 @@ export default {
             "colorScheme",
             "lineLimit",
             "barLimit",
+            "initialLimitedRegionCount",
             "levelTitle",
             "subtitle",
             "addTotalCount",
@@ -176,7 +179,8 @@ export default {
             "selectedReferenceValueTag",
             "isFeatureLoaded",
             "downloadFilename",
-            "valueDisplay"
+            "valueDisplay",
+            "statisticDescriptions"
         ]),
         ...mapGetters("Maps", ["projection"]),
 
@@ -195,15 +199,24 @@ export default {
          * @returns {Object} The statistics data for the chosen statistic name.
          */
         statisticForStepValues () {
-            if (!isObject(this.statisticsData?.[this.chosenStatisticName])) {
+            if (!isObject(this.statisticsData?.[this.mapStatisticName])) {
                 return {};
             }
             if (this.selectedReferenceData?.type === "region") {
-                return Object.fromEntries(Object.entries(this.statisticsData[this.chosenStatisticName])
+                return Object.fromEntries(Object.entries(this.statisticsData[this.mapStatisticName])
                     .filter(([regionName]) => regionName !== this.selectedReferenceData.value)
                 );
             }
-            return this.statisticsData[this.chosenStatisticName];
+            return this.statisticsData[this.mapStatisticName];
+        },
+
+        /**
+         * Gets the name of the statistic shown on the map.
+         * This is the specific statistic selected in the table of the specific statistics, otherwise the chosen statistic.
+         * @returns {String} The name of the statistic shown on the map.
+         */
+        mapStatisticName () {
+            return this.selectedMapStatisticName ?? this.chosenStatisticName;
         },
 
         /**
@@ -228,6 +241,15 @@ export default {
             return [this.highlightedRegion];
         },
         /**
+         * Gets the statistic names to redraw in the current chart view.
+         * @returns {String[]} The statistic names.
+         */
+        statisticsForChartUpdate () {
+            return this.showGrid && !this.isSpecificsRegionGrid
+                ? this.selectedStatisticsNames
+                : this.statisticNameOfChart;
+        },
+        /**
          * Gets the names of the selected statistics.
          * @returns {String[]} The names.
          */
@@ -248,6 +270,13 @@ export default {
          */
         showTable () {
             return this.chartTableToggle === "table";
+        },
+        /**
+         * Checks if the difference mode is on with specific statistic.
+         * @returns {Boolean} true if the difference mode is on with sepecific statistic.
+         */
+        differenceWithSpecific () {
+            return isObject(this.selectedReferenceData) && (typeof this.specificOption === "string" && this.specificOption !== "total");
         },
         /**
          * Checks if the map settings should be shown.
@@ -281,6 +310,14 @@ export default {
          */
         defaultSpecificOption () {
             return this.activeSpecificTags[0] ?? "total";
+        },
+
+        /**
+         * Gets the default specific option together with the chosen statistic name it belongs to.
+         * @returns {Object} The chosen statistic name and its default specific option.
+         */
+        defaultSpecificOptionOfStatistic () {
+            return {statisticName: this.chosenStatisticName, option: this.defaultSpecificOption};
         },
 
         /**
@@ -349,6 +386,17 @@ export default {
         },
 
         /**
+         * Gets the export data of the specifics table grouped by region.
+         * @returns {Array[]|Boolean} The rows of the csv for the grouped specifics table, false otherwise to export the table as displayed.
+         */
+        specificsExportData () {
+            if (!this.isSpecificsRegionGrid) {
+                return false;
+            }
+            return this.getSpecificsExportData(this.getSpecificsChartData(this.statisticsData, this.specificsChartNames));
+        },
+
+        /**
          * Gets the table props which differ between the specifics table and the regular table.
          * @returns {Object} The props for the table component.
          */
@@ -357,8 +405,9 @@ export default {
                 return {
                     title: this.chosenStatisticName,
                     groupBy: this.isSpecificsRegionGrid ? this.regionColumnName : "",
+                    exportData: this.specificsExportData,
                     totalProp: this.getTotalProp(this.addTotalCount && this.valueDisplay !== "relative"),
-                    selectMode: false
+                    selectMode: this.selectMode
                 };
             }
             return {
@@ -407,6 +456,21 @@ export default {
         }
     },
     watch: {
+        /**
+         * Shows the chosen statistic on the map again when the specifics are switched to or from the grid by region,
+         * because the columns of the grouped table are dates and no specific statistic can be selected there.
+         * @returns {void}
+         */
+        isSpecificsRegionGrid () {
+            this.resetMapStatistic();
+        },
+        /**
+         * Shows the chosen statistic on the map again when the shown specific statistics change, e.g. by switching between absolute and relative values.
+         * @returns {void}
+         */
+        specificsChartNames () {
+            this.resetMapStatistic();
+        },
         selectedReferenceData (val) {
             if (this.selectedRegionsValues.length && this.selectedDates.length) {
                 this.checkFilterSettings(this.selectedRegionsValues, this.selectedDatesValues, val);
@@ -417,9 +481,6 @@ export default {
          * @returns {void}
          */
         selectedDates () {
-            if (this.showLimitView) {
-                this.updateLimitedData();
-            }
             this.checkFilterSettings(this.selectedRegionsValues, this.selectedDatesValues, this.selectedReferenceData);
         },
         /**
@@ -432,7 +493,7 @@ export default {
             }
 
             if (this.showLimitView) {
-                this.updateLimitedData();
+                this.removeDeselectedFilteredRegions();
             }
             if (!this.selectedRegionsValues.includes(this.highlightedRegion)) {
                 this.highlightedRegion = null;
@@ -444,9 +505,6 @@ export default {
          * @returns {void}
          */
         selectedStatisticsKeys () {
-            if (this.showLimitView) {
-                this.updateLimitedData();
-            }
             this.checkFilterSettings(this.selectedRegionsValues, this.selectedDatesValues, this.selectedReferenceData);
         },
         /**
@@ -479,10 +537,13 @@ export default {
         },
         /**
          * Updates the table and the chart data when the chosen statistic name changes.
+         * If the statistic is chosen by clicking its chart in the overview, the total statistic is shown as in the overview chart.
          * @param {String} statisticName - The new value of `chosenStatisticName`.
          */
         chosenStatisticName (statisticName) {
-            this.specificOption = this.defaultSpecificOption;
+            this.selectedMapStatisticName = undefined;
+            this.specificOption = this.showTotalOfChosenStatistic ? "total" : this.defaultSpecificOption;
+            this.showTotalOfChosenStatistic = false;
             this.statisticNameOfChart = [statisticName];
             this.$nextTick(() => {
                 this.chosenTableData = this.getTableData(this.statisticsData, statisticName);
@@ -509,11 +570,15 @@ export default {
         },
         /**
          * Activates the first specifics tag of the chosen statistic if the active specifics tags change.
-         * @param {String} option The new default specific option.
+         * A change of the chosen statistic is handled by the watcher of `chosenStatisticName`.
+         * @param {Object} current The chosen statistic name and its new default specific option.
+         * @param {Object} previous The previous chosen statistic name and default specific option.
          * @returns {void}
          */
-        defaultSpecificOption (option) {
-            this.specificOption = option;
+        defaultSpecificOptionOfStatistic (current, previous) {
+            if (current.statisticName === previous.statisticName && current.option !== previous.option) {
+                this.specificOption = current.option;
+            }
         },
         /**
          * Switches to the first active specifics tag if the tag of the chosen specific option is deactivated.
@@ -744,6 +809,7 @@ export default {
     },
     beforeUnmount () {
         this.removeHoverInteraction();
+        this.removeHoverOverlay();
         this.removeClickInteraction();
         this.abortController.abort();
     },
@@ -770,6 +836,34 @@ export default {
             }, "image/png");
         },
 
+        /**
+         * Gets the export data of the specific statistics with one row per region and specific statistic and the dates as columns.
+         * @param {Object|null} specificsData The prepared data per specific statistic, e.g. {"Einwohner weiblich": {Hamburg: {"2015": 1234}}}.
+         * @returns {Array[]} The rows of the csv including the header row, empty if there is no data.
+         */
+        getSpecificsExportData (specificsData) {
+            if (!isObject(specificsData) || !Object.keys(specificsData).length) {
+                return [];
+            }
+
+            const names = Object.keys(specificsData),
+                  regions = Object.keys(specificsData[names[0]]),
+                  dates = Object.keys(specificsData[names[0]][regions[0]] ?? {}),
+                  header = [
+                      this.$t("common:modules.statisticDashboard.label.area"),
+                      this.$t("common:modules.statisticDashboard.label.statistic_one"),
+                      ...dates
+                  ],
+                  rows = [];
+
+            regions.forEach(region => {
+                names.forEach(name => {
+                    rows.push([region, name, ...dates.map(date => specificsData[name][region]?.[date] ?? "")]);
+                });
+            });
+
+            return [header, ...rows];
+        },
         /**
          * Generates a filename based on the chart title and current date.
          * @returns {string} The filename.
@@ -830,7 +924,9 @@ export default {
             });
         },
         /**
-         * Prepares and downloads the statistic data.
+         * Prepares the statistic data for the CSV download.
+         * If a single statistic is chosen (chosenStatisticName), only this statistic is exported.
+         * If all statistics are shown (chosenStatisticName is "all" or empty), all selected statistics are exported.
          * @param {Function} onsuccess The function which is called when the data is ready to download.
          * @returns {void}
          */
@@ -846,10 +942,12 @@ export default {
 
             const csv = {},
                   csvHeader = [""],
-                  csvSubHeader = ["Gebiet"];
+                  csvSubHeader = ["Gebiet"],
+                  chosenStatistic = this.statisticsData?.[this.chosenStatisticName],
+                  statistics = isObject(chosenStatistic) ? {[this.chosenStatisticName]: chosenStatistic} : this.statisticsData;
             let elements = [];
 
-            Object.entries(this.statisticsData).forEach(([statisticName, statisticValues]) => {
+            Object.entries(statistics).forEach(([statisticName, statisticValues]) => {
                 const statisticAreaNames = Object.keys(statisticValues),
                       statisticTimeLabels = Object.keys(statisticValues[statisticAreaNames[0]]).reverse(),
                       amount = statisticTimeLabels.length;
@@ -1001,7 +1099,7 @@ export default {
         updateFeatureStyle (date, selectedReferenceData) {
             const regionNameAttribute = this.getSelectedLevelRegionNameAttributeInDepth(this.selectedLevel?.mappingFilter?.regionNameAttribute).attrName,
                   styleFunction = FeaturesHandler.getStyleFunction(
-                      this.statisticsData?.[this.chosenStatisticName],
+                      this.statisticsData?.[this.mapStatisticName],
                       this.colorPalette.map(v => [...v, this.opacity]),
                       date,
                       regionNameAttribute,
@@ -1023,8 +1121,8 @@ export default {
                 });
             });
 
-            if (isObject(this.statisticsData?.[this.chosenStatisticName])) {
-                this.featureWithoutValue = Object.values(this.statisticsData[this.chosenStatisticName]).some(
+            if (isObject(this.statisticsData?.[this.mapStatisticName])) {
+                this.featureWithoutValue = Object.values(this.statisticsData[this.mapStatisticName]).some(
                     regionValue => !isNumber(regionValue[date])
                 );
             }
@@ -1071,6 +1169,51 @@ export default {
         },
 
         /**
+         * Handles the click on a table column.
+         * In the table of the specific statistics, which is not grouped by region, the columns are the specific statistics, otherwise the dates.
+         * @param {String} columnName - The name of the selected column.
+         * @returns {void}
+         */
+        onColumnSelected (columnName) {
+            if (this.isSpecificsTable && !this.isSpecificsRegionGrid) {
+                this.setSelectedMapStatistic(columnName);
+                return;
+            }
+            this.setSelectedColumn(columnName);
+        },
+
+        /**
+         * Shows the given specific statistic on the map for the selected date.
+         * @param {String} statisticName - The name of the specific statistic.
+         * @returns {void}
+         */
+        setSelectedMapStatistic (statisticName) {
+            this.selectedMapStatisticName = statisticName;
+            this.updateMapStatistic();
+        },
+
+        /**
+         * Shows the chosen statistic on the map again instead of a selected specific statistic.
+         * @returns {void}
+         */
+        resetMapStatistic () {
+            if (typeof this.selectedMapStatisticName === "undefined") {
+                return;
+            }
+            this.selectedMapStatisticName = undefined;
+            this.updateMapStatistic();
+        },
+
+        /**
+         * Updates the classification and the style of the map for the statistic shown on the map.
+         * @returns {void}
+         */
+        updateMapStatistic () {
+            this.updateMapClassification();
+            this.updateFeatureStyle(this.selectedColumn, this.selectedReferenceData);
+        },
+
+        /**
          * Set the selected table column.
          * @param {String} value - The selected column (date).
          * @returns {void}
@@ -1081,11 +1224,19 @@ export default {
             }
 
             this.selectedColumn = value;
+            this.updateMapClassification();
+        },
+
+        /**
+         * Updates the classification of the map for the statistic shown on the map and the selected column.
+         * @returns {void}
+         */
+        updateMapClassification () {
             this.noDataInColumn = undefined;
 
             if (this.classificationMode === "custom") {
                 this.noDataInColumn =
-                    FeaturesHandler.getStatisticValuesByDate(this.statisticsData[this.chosenStatisticName], this.selectedColumn).length === 0;
+                    FeaturesHandler.getStatisticValuesByDate(this.statisticsData[this.mapStatisticName], this.selectedColumn).length === 0;
                 this.updateFeatureStyle(this.selectedColumn, this.selectedReferenceData);
                 return;
             }
@@ -1383,14 +1534,15 @@ export default {
                 return;
             }
 
-            this.overlay = markRaw(new Overlay({
-                element: this.$refs.hoverInfoOverlay,
-                positioning: "bottom-left",
-                stopEvent: false,
-                offset: [10, 10]
-            }));
-
-            map.addOverlay(this.overlay);
+            if (!this.overlay) {
+                this.overlay = markRaw(new Overlay({
+                    element: this.$refs.hoverInfoOverlay,
+                    positioning: "bottom-left",
+                    stopEvent: false,
+                    offset: [10, 10]
+                }));
+                map.addOverlay(this.overlay);
+            }
 
             this.hoverInteraction = new Select({
                 condition: pointerMove,
@@ -1554,7 +1706,8 @@ export default {
         },
 
         /**
-         * Removes the hover interaction and the info overlay from the map.
+         * Removes the hover interaction from the map and hides the info overlay.
+         * The overlay stays on the map to be reused, because ol-cesium keeps observing its element after the overlay is removed.
          * @returns {void}
          */
         removeHoverInteraction () {
@@ -1563,6 +1716,14 @@ export default {
                 this.removeInteraction(this.hoverInteraction);
                 this.hoverInteraction = null;
             }
+            this.overlay?.setPosition(undefined);
+            this.clearHoverInfo();
+        },
+        /**
+         * Removes the info overlay from the map.
+         * @returns {void}
+         */
+        removeHoverOverlay () {
             if (this.overlay) {
                 this.overlay.getMap()?.removeOverlay(this.overlay);
                 this.overlay = null;
@@ -1579,10 +1740,10 @@ export default {
                 return;
             }
 
-            const {selectedLevel, statisticsData, chosenStatisticName, selectedColumn, $refs, getSelectedLevelRegionNameAttributeInDepth, maxDecimalPlaces} = this,
+            const {selectedLevel, statisticsData, mapStatisticName, selectedColumn, $refs, getSelectedLevelRegionNameAttributeInDepth, maxDecimalPlaces} = this,
                   regionNameAttribute = getSelectedLevelRegionNameAttributeInDepth(selectedLevel?.mappingFilter?.regionNameAttribute).attrName,
                   region = feature.get(regionNameAttribute),
-                  statName = chosenStatisticName,
+                  statName = mapStatisticName,
                   statisticData = statisticsData?.[statName],
                   rawValue = statisticData?.[region]?.[selectedColumn],
                   groupSeparator = Intl.NumberFormat(i18next.language).formatToParts(1000.1).find(part => part.type === "group").value,
@@ -1667,7 +1828,7 @@ export default {
                 });
             }
 
-            else if (regions.length >= 1 && preparedData?.[filteredStatistics[0]]) {
+            else if ((regions.length >= 1 || this.showLimitView) && preparedData?.[filteredStatistics[0]]) {
                 if (this.isLineChart) {
                     this.$nextTick(() => {
                         this.prepareChartData(filteredStatistics[0], preparedData[filteredStatistics[0]], undefined, "line", undefined, differenceMode);
@@ -1736,7 +1897,7 @@ export default {
                 if (this.$refs.chartContainer.hasChildNodes()) {
                     this.$refs.chartContainer.childNodes[0].remove();
                 }
-                this.$refs.chartContainer.style.height = typeof this.canvasSize !== "undefined" && type === "bar" ? this.canvasSize : "";
+                this.$refs.chartContainer.style.height = this.getChartContainerHeight(type);
                 this.$refs.chartContainer.appendChild(canvasTmp);
             }
             this.diagramType = type;
@@ -1750,41 +1911,20 @@ export default {
                     name += ChartProcessor.getDifferenceModeText(differenceValue);
                 }
 
-                if (this.lineLimit !== null && preparedData && Object.keys(preparedData)?.length > this.lineLimit) {
-                    if (!this.showLimitView) {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, this.limitingDataForChart(preparedData, 3), canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
-                    }
-                    else {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, this.getNewLimitedData(this.selectedFilteredRegions, preparedData), canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
-                    }
+                const lineData = this.applyRegionLimit(preparedData, this.lineLimit, this.initialLimitedRegionCount);
 
-                }
-                else {
-                    this.showLimitView = false;
-                    this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, preparedData, canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
-                }
+                this.currentChart[uniqueTopic].chart = ChartProcessor.createLineChart(name, lineData, canvasTmp, this.colorScheme.lineCharts, renderSimple, plugins);
             }
             else if (type === "bar") {
-                if (this.barLimit !== null && preparedData && Object.keys(preparedData)?.length > this.barLimit) {
-                    if (typeof differenceMode === "string") {
-                        const differenceValue = differenceMode === "region" ? this.selectedReferenceData?.value : this.selectedReferenceData?.value?.title;
+                const barData = this.applyRegionLimit(preparedData, this.barLimit, this.initialLimitedRegionCount);
 
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceValue, false, renderSimple, this.differenceChartColors, plugins);
-                    }
-                    else {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, !this.showLimitView ? this.limitingDataForChart(preparedData, this.barLimit) : this.getNewLimitedData(this.allFilteredRegions, preparedData), direction, canvasTmp, differenceMode, this.numberOfColouredBars, renderSimple, ["#B8CCF2", "#d3d3d3"], plugins);
-                    }
+                if (typeof differenceMode === "string") {
+                    const differenceValue = differenceMode === "region" ? this.selectedReferenceData?.value : this.selectedReferenceData?.value?.title;
+
+                    this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, barData, direction, canvasTmp, differenceValue, false, renderSimple, this.differenceChartColors, plugins);
                 }
                 else {
-                    this.showLimitView = false;
-                    if (typeof differenceMode === "string") {
-                        const differenceValue = differenceMode === "region" ? this.selectedReferenceData?.value : this.selectedReferenceData?.value?.title;
-
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceValue, false, renderSimple, this.differenceChartColors, plugins);
-                    }
-                    else {
-                        this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, preparedData, direction, canvasTmp, differenceMode, false, renderSimple, undefined, plugins);
-                    }
+                    this.currentChart[uniqueTopic].chart = ChartProcessor.createBarChart(topic, barData, direction, canvasTmp, differenceMode, false, renderSimple, undefined, plugins);
                 }
                 if (renderSimple) {
                     this.currentChart[uniqueTopic].chart.canvas.addEventListener("mousemove", (e) => {
@@ -1833,19 +1973,40 @@ export default {
             if (chartContainer.hasChildNodes()) {
                 chartContainer.childNodes[0].remove();
             }
-            chartContainer.style.height = "";
-            chartContainer.appendChild(canvas);
-
-            this.showLimitView = false;
             this.diagramType = asLine ? "line" : "bar";
+
+            const chartData = asLine ? dataByStatistic : this.limitSpecificsChartData(dataByStatistic);
+
+            chartContainer.style.height = this.getChartContainerHeight(this.diagramType);
+            chartContainer.appendChild(canvas);
 
             this.currentChart[title] = markRaw({
                 chart: asLine
-                    ? ChartProcessor.createLineChart(lineName, ChartProcessor.mergeStatisticsForLineChart(dataByStatistic), canvas, this.colorScheme.lineCharts, false, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay}, undefined, true)
-                    : ChartProcessor.createGroupedBarChart(name, dataByStatistic, direction, canvas, this.colorScheme.lineCharts, differenceValue, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay})
+                    ? ChartProcessor.createLineChart(lineName, ChartProcessor.mergeStatisticsForLineChart(chartData), canvas, this.colorScheme.lineCharts, false, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay}, undefined, true)
+                    : ChartProcessor.createGroupedBarChart(name, chartData, direction, canvas, this.colorScheme.lineCharts, differenceValue, [this.createValueRangePlugin()], {valueDisplay: this.valueDisplay})
             });
 
             this.specificsChartName = name;
+        },
+
+        /**
+         * Limits the regions of the grouped bar chart to the filtered regions of the limit view, if more regions than the bar limit are selected.
+         * Shows the limit view with the same regions as in the total statistic.
+         * @param {Object} dataByStatistic The prepared data per specific statistic.
+         * @returns {Object} The data per specific statistic, limited to the filtered regions.
+         */
+        limitSpecificsChartData (dataByStatistic) {
+            const regionData = Object.values(dataByStatistic)[0];
+
+            if (!isObject(regionData)) {
+                return dataByStatistic;
+            }
+            this.applyRegionLimit(regionData, this.barLimit, this.initialLimitedRegionCount);
+            if (!this.showLimitView) {
+                return dataByStatistic;
+            }
+
+            return Object.fromEntries(Object.entries(dataByStatistic).map(([statistic, data]) => [statistic, this.pickRegions(data, this.selectedFilteredRegions)]));
         },
 
         /**
@@ -1881,105 +2042,80 @@ export default {
                     this.currentChart[chartKey]?.chart?.destroy();
                     chartContainer.replaceChildren(canvas);
 
-                    this.currentChart[chartKey] = {
-                        chart: ChartProcessor.createLineChart(region, regionData, canvas, this.colorScheme.lineCharts, true, [], {}, yAxisBounds, true)
-                    };
+                    this.currentChart[chartKey] = markRaw({
+                        chart: ChartProcessor.createLineChart(region, regionData, canvas, this.colorScheme.lineCharts, true, [this.createValueRangePlugin()], {}, yAxisBounds, true)
+                    });
                 });
             });
         },
 
         /**
-         * Limiting the number of data for charts.
-         * @param {Object} data The data.
-         * @param {Number} number Number of data in the chart.
-         * @returns {Object} The trimmed data.
+         * Applies the region limit to the chart data and updates the limit view accordingly.
+         * If more regions than the limit are given, the limit view is shown and the data is limited to the regions selected in it.
+         * When the limit view is opened, the first regions up to the given count are selected.
+         * Otherwise the limit view is hidden.
+         * @param {Object} data The data per region.
+         * @param {Number|null} limit The number of regions from which the chart is limited, null for no limit.
+         * @param {Number} initialCount The number of regions filtered initially.
+         * @returns {Object} The limited data or the given data if the chart is not limited.
          */
-        limitingDataForChart (data, number) {
-            const limitData = Object.fromEntries(Object.entries(data).slice(0, number));
-
-            this.selectedFilteredRegions = this.diagramType === "line" ? Object.keys(limitData) : Object.keys(limitData).slice(0, 3);
-            this.allFilteredRegions = Object.keys(limitData);
-            this.showLimitView = true;
-
-            return limitData;
+        applyRegionLimit (data, limit, initialCount) {
+            if (limit === null || !isObject(data) || Object.keys(data).length <= limit) {
+                this.showLimitView = false;
+                return data;
+            }
+            if (!this.showLimitView) {
+                this.selectedFilteredRegions = Object.keys(data).slice(0, initialCount);
+                this.canvasSize = undefined;
+                this.showLimitView = true;
+            }
+            return this.pickRegions(data, this.selectedFilteredRegions);
         },
         /**
-         * Adds the selected region to chart data.
+         * Sets the regions selected in the limit view and redraws the chart with them.
          * @param {String[]} regions The selected regions.
          * @returns {void}
          */
         addSelectedFilteredRegions (regions) {
-            if (regions.length < this.selectedFilteredRegions.length) {
-                const singleRegion = this.selectedFilteredRegions.filter(item => !regions.includes(item))[0];
+            this.selectedFilteredRegions = regions;
 
-                this.removeRegion(singleRegion);
-                return;
-            }
-
-            if (this.allFilteredRegions.length > this.barLimit && this.diagramType === "bar") {
+            if (this.diagramType === "bar") {
                 this.updateChartSize();
             }
-
-            const singleRegion = regions.filter(item => !this.selectedFilteredRegions.includes(item))[0];
-
-            this.selectedFilteredRegions.unshift(singleRegion);
-            this.allFilteredRegions = this.allFilteredRegions.filter(item => item !== singleRegion);
-            this.allFilteredRegions.unshift(singleRegion);
-            this.numberOfColouredBars = this.selectedFilteredRegions.length;
-            this.handleChartData(this.statisticNameOfChart, this.diagramType === "line" ? this.selectedFilteredRegions : this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
+            this.handleChartData(this.statisticsForChartUpdate, this.selectedFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
         },
         /**
-         * Increases the canvas size by 45 pixels.
+         * Increases the canvas size by the bar height for each selected region exceeding the bar limit.
          * @returns {void}
          */
         updateChartSize () {
-            const chart = document.querySelector(".chart-container"),
-                  totalBars = this.allFilteredRegions.length,
-                  chartHeight = 400,
-                  newHeight = (totalBars - this.barLimit) * 45 + chartHeight;
+            const exceedingBars = this.selectedFilteredRegions.length - this.barLimit;
 
-            this.canvasSize = chart.style.height = newHeight + "px";
+            this.canvasSize = exceedingBars > 0 ? exceedingBars * limitedChartBarHeight + limitedChartBaseHeight + "px" : undefined;
         },
         /**
-         * Remove the selected region.
-         * @param {String} region The selected region.
+         * Gets the height of the chart container, which is enlarged for a limited bar chart with more regions than the bar limit.
+         * @param {String} type The type of the chart, bar or line.
+         * @returns {String} The enlarged height or an empty string for the default height.
+         */
+        getChartContainerHeight (type) {
+            return type === "bar" && this.showLimitView && typeof this.canvasSize === "string" ? this.canvasSize : "";
+        },
+        /**
+         * Picks the data of the given regions in the order of the regions.
+         * @param {Object} data The data per region.
+         * @param {String[]} regions The regions to pick.
+         * @returns {Object} The data of the given regions that exist in the data.
+         */
+        pickRegions (data, regions) {
+            return Object.fromEntries(regions.filter(region => Object.hasOwn(data, region)).map(region => [region, data[region]]));
+        },
+        /**
+         * Removes the regions from the limit view that are no longer selected in the filter.
          * @returns {void}
          */
-        removeRegion (region) {
-            if (this.diagramType === "line") {
-                this.selectedFilteredRegions = this.selectedFilteredRegions.filter(item => item !== region);
-                this.handleChartData(this.statisticNameOfChart, this.selectedFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
-            }
-            else if (this.diagramType === "bar") {
-                const index = this.allFilteredRegions.indexOf(region);
-
-                this.selectedFilteredRegions = this.selectedFilteredRegions.filter(item => item !== region);
-                this.allFilteredRegions.push(this.allFilteredRegions.splice(index, 1)[0]);
-                this.numberOfColouredBars = this.selectedFilteredRegions.length;
-                this.handleChartData(this.statisticNameOfChart, this.allFilteredRegions, this.selectedDatesValues, this.chartData, this.selectedReferenceData?.type, this.specificsChartNames);
-            }
-        },
-        /**
-         * Returns only the data from the selected regions.
-         * @param {String} region The selected region.
-         * @param {String} preparedData The data.
-         * @returns {Object} The new data.
-         */
-        getNewLimitedData (selectedRegions, preparedData) {
-            const limitedData = selectedRegions.filter(key => Object.keys(preparedData).includes(key)).reduce((obj, key) => {
-                obj[key] = preparedData[key];
-                return obj;
-            }, {});
-
-            return limitedData;
-        },
-        /**
-         * Update limit view when the filter settings change.
-         * @returns {void}
-         */
-        updateLimitedData () {
+        removeDeselectedFilteredRegions () {
             this.selectedFilteredRegions = this.selectedFilteredRegions.filter(name => this.selectedRegionsValues.includes(name));
-            this.numberOfColouredBars = this.selectedFilteredRegions.length;
         },
         /**
          * Gets the filter based on given regions and dates array.
@@ -2404,7 +2540,21 @@ export default {
             this.chosenTableData = [];
             this.statisticsData = undefined;
             this.canvasSize = undefined;
-            this.numberOfColouredBars = 3;
+        },
+
+        /**
+         * Loads the descriptions of the statistics of the given level from the schema of its collections.
+         * The result is only stored if the level is still selected when the request is finished.
+         * @param {StatisticDashboardLevel} level - The level to load the descriptions for.
+         * @returns {Promise<void>}
+         */
+        async loadStatisticDescriptions (level) {
+            this.statisticDescriptions = {};
+            const descriptions = await FetchDataHandler.getStatisticDescriptions(level?.layerId);
+
+            if (this.selectedLevelName === level?.levelName) {
+                this.statisticDescriptions = descriptions;
+            }
         },
 
         /**
@@ -2419,6 +2569,7 @@ export default {
 
             this.levelTitle = selectedLevel.levelTitle
                 ?? this.getRawLayerByLayerId(selectedLevel.layerId?.[0])?.datasets?.[0]?.md_name;
+            this.loadStatisticDescriptions(selectedLevel);
 
             const uniqueValues = await this.getUniqueValuesForLevel(selectedLevel),
                   selectedLevelDateAttribute = this.getSelectedLevelDateAttribute(selectedLevel);
@@ -2525,6 +2676,7 @@ export default {
          * @returns {void}
          */
         resetLevel () {
+            this.selectedMapStatisticName = undefined;
             this.loadedFilterData = false;
             this.regions = [];
             this.allRegions = [];
@@ -2533,7 +2685,6 @@ export default {
             this.showLimitView = false;
             this.diagramType = undefined;
             this.selectedFilteredRegions = [];
-            this.showLineLimitView = false;
             this.flattenedRegions = [];
             this.selectedCategories = [];
             this.selectedStatisticsKeys = [];
@@ -2580,6 +2731,13 @@ export default {
          */
         setTableSubtitle (val) {
             this.referenceSubTitle = val;
+        },
+        /**
+         * Shows the total statistic for the statistic chosen by clicking its chart in the overview.
+         * @returns {void}
+         */
+        handleSelectStatisticChart () {
+            this.showTotalOfChosenStatistic = true;
         },
         /**
          * Handles the grid view.
@@ -2663,10 +2821,17 @@ export default {
         },
 
         /**
-         * Updates the chart using the value range plugin to apply the current value range.
+         * Updates the charts using the value range plugin to apply the current value range.
+         * In the specifics grid all region charts are updated, otherwise only the displayed main chart.
          * @returns {void}
          */
         updateValueRangeChart () {
+            if (this.showGrid && this.isSpecificsRegionGrid) {
+                Object.entries(this.currentChart)
+                    .filter(([key]) => key.startsWith("specifics-region-"))
+                    .forEach(([, entry]) => entry.chart?.update());
+                return;
+            }
             const canvas = this.$refs.chartContainer?.firstElementChild,
                   chart = canvas && Object.values(this.currentChart).find(entry => entry.chart?.canvas === canvas
                       && entry.chart?.config.plugins?.some(plugin => plugin.id === "statistic-dashboard-value-range"))?.chart;
@@ -2695,7 +2860,12 @@ export default {
          */
         updateSpecificOption (sign) {
             this.specificOption = sign;
-            this.redrawChart();
+            if (sign === "total" && this.showGrid) {
+                this.showGrid = false;
+            }
+            else {
+                this.redrawChart();
+            }
         },
         /**
          * Opens the detailed specifics chart for the selected region.
@@ -2786,17 +2956,16 @@ export default {
                 v-model:value-range-minimum="valueRangeMinimum"
                 v-model:value-range-maximum="valueRangeMaximum"
                 :is-value-range-valid="isValueRangeValid"
-                :show-chart="showChart"
                 class="mb-3"
-                :show-grid="showGrid"
                 :specific-option="specificOption"
                 :is-specifics-region-grid="isSpecificsRegionGrid"
+                :show-grid="showGrid"
                 @show-chart-table="toggleChartTable"
                 @set-table-subtitle="setTableSubtitle"
                 @show-charts-in-grid="handleGrid"
                 @update-specific-option="updateSpecificOption"
             />
-            <div v-show="showTable">
+            <div v-show="showTable && !differenceWithSpecific">
                 <div
                     v-if="!isSpecificsTable && tableData.length === 1 && referenceSubTitle !== ''"
                     class="statistic-name col col-auto mb-3 text-center"
@@ -2827,7 +2996,7 @@ export default {
                     :clickable-rows="highlightRegions"
                     sort-by-numeric-value
                     @set-sorted-rows="setSortedRows"
-                    @column-selected="setSelectedColumn"
+                    @column-selected="onColumnSelected"
                     @row-selected="setHighlightedRegionFromTable"
                     @toggle-modal-view="showTableModal = true"
                 />
@@ -2870,11 +3039,20 @@ export default {
                             :selected-row-ids="selectedTableRowIds"
                             sort-by-numeric-value
                             @set-sorted-rows="setSortedRows"
-                            @column-selected="setSelectedColumn"
+                            @column-selected="onColumnSelected"
                             @toggle-modal-view="showTableModal = false"
                         />
                     </template>
                 </ModalItem>
+            </div>
+            <div
+                v-if="showTable && differenceWithSpecific"
+                class="mt-2"
+            >
+                <AlertMessage
+                    :text="$t('common:modules.statisticDashboard.label.differenceWithSpecific')"
+                    type="info"
+                />
             </div>
             <div
                 v-show="showChart"
@@ -2896,11 +3074,12 @@ export default {
                     <div class="row justify-content-center mb-4 mx-4">
                         <label
                             class="col-form-label-sm"
-                            for="line-limit-search"
+                            for="statistic-dashboard-limit-regions"
                         >
                             {{ $t("common:modules.statisticDashboard.label.area") }}
                         </label>
                         <DropdownAutocomplete
+                            id="statistic-dashboard-limit-regions"
                             class="mb-2"
                             :label="$t('common:modules.statisticDashboard.reference.placeholder')"
                             :items="selectedRegionsValues"
@@ -2934,6 +3113,7 @@ export default {
                     :charts-count="chartCounts"
                     :titles="isSpecificsRegionGrid ? selectedRegionsValues : selectedStatisticsNames"
                     :region-charts="isSpecificsRegionGrid"
+                    @select-statistic-chart="handleSelectStatisticChart"
                     @show-charts-in-grid="handleGrid"
                     @select-region-chart="openSpecificRegionChart"
                 >
@@ -2960,7 +3140,7 @@ export default {
                 </h5>
                 <div v-if="chosenStatisticName !== 'all'">
                     <div class="mb-2">
-                        {{ chosenStatisticName }} - {{ selectedColumn }}
+                        {{ mapStatisticName }} - {{ selectedColumn }}
                     </div>
                     <div class="row mb-2 ms-2">
                         <div

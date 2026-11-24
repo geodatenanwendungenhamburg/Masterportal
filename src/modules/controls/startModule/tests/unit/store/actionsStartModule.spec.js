@@ -1,9 +1,8 @@
 import {expect} from "chai";
 import sinon from "sinon";
 import actions from "@modules/controls/startModule/store/actionsStartModule.js";
-import {createPinia, setActivePinia} from "pinia";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {secondaryMenu} from "@shared/js/utils/constants.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 const {
     setConfiguredModuleStates,
@@ -16,11 +15,12 @@ describe("src/modules/controls/startModule/store/actionsStartModule.js", () => {
     let commit,
         dispatch,
         map,
-        rootState;
+        rootState,
+        menuStore;
 
     beforeEach(() => {
         mapCollection.clear();
-
+        ({menuStore} = initTestPinia());
         commit = sinon.spy();
         dispatch = sinon.spy();
         rootState = {
@@ -42,7 +42,6 @@ describe("src/modules/controls/startModule/store/actionsStartModule.js", () => {
 
         mapCollection.addMap(map, "2D");
 
-        setActivePinia(createPinia());
     });
     afterEach(() => {
         sinon.restore();
@@ -145,7 +144,6 @@ describe("src/modules/controls/startModule/store/actionsStartModule.js", () => {
                     name: "common:xyz"
                 },
                 menuSide = "secondaryMenu",
-                menuStore = useMenuStore(),
                 changeCurrentComponentSpy = sinon.stub(menuStore, "changeCurrentComponent"),
                 toggleMenuSpy = sinon.spy(menuStore, "toggleMenu");
 
@@ -170,7 +168,6 @@ describe("src/modules/controls/startModule/store/actionsStartModule.js", () => {
                     name: "common:xyz"
                 },
                 menuSide = "secondaryMenu",
-                menuStore = useMenuStore(),
                 resetCurrentMouseMapInteractionsComponentSpy = sinon.spy(
                     menuStore,
                     "resetCurrentMouseMapInteractionsComponent"

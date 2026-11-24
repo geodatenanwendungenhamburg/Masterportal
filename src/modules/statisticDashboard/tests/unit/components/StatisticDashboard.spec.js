@@ -264,6 +264,18 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             expect(addHoverInteractionStub.notCalled).to.be.true;
             addHoverInteractionStub.restore();
         });
+        it("should remove the hover interaction and the overlay before unmount", () => {
+            const removeHoverInteractionStub = sinon.stub(StatisticDashboard.methods, "removeHoverInteraction"),
+                removeHoverOverlayStub = sinon.stub(StatisticDashboard.methods, "removeHoverOverlay");
+
+            wrapper = createWrapper();
+            wrapper.unmount();
+
+            expect(removeHoverInteractionStub.calledOnce).to.be.true;
+            expect(removeHoverOverlayStub.calledOnce).to.be.true;
+            removeHoverInteractionStub.restore();
+            removeHoverOverlayStub.restore();
+        });
     });
     describe("showAggregatedView", () => {
         let warnStub;
@@ -505,9 +517,72 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
             expect(wrapper.findComponent({name: "AlertMessage"}).exists()).to.be.true;
         });
+
+        it("should not render TableComponent component", () => {
+            wrapper = createWrapper();
+
+            expect(wrapper.findComponent({name: "TableComponent"}).exists()).to.be.false;
+        });
+
+        it("should not render TableComponent component if there are no reference value with specific statistic", () => {
+            wrapper = createWrapper();
+
+            dashboardStore.chartTableToggle = "table";
+
+            expect(wrapper.findComponent({name: "TableComponent"}).exists()).to.be.false;
+        });
+
+        it("should not render TableComponent component if there are reference value with specific statistic", async () => {
+            wrapper = createWrapper();
+
+            dashboardStore.chartTableToggle = "table";
+            dashboardStore.selectedReferenceData = {type: "region", value: "refRegion"};
+            await wrapper.setData({specificOption: "gender"});
+
+            expect(wrapper.findComponent({name: "TableComponent"}).exists()).to.be.false;
+        });
+
+        it("should render AlertMessage component if there are reference value with specific statistic", async () => {
+            wrapper = createWrapper();
+
+            dashboardStore.chartTableToggle = "table";
+            dashboardStore.selectedReferenceData = {type: "region", value: "refRegion"};
+            dashboardStore.selectedDates = [{value: "too"}];
+            dashboardStore.selectedRegions = [{value: "too"}];
+            dashboardStore.selectedStatisticsKeys = ["key1"];
+            dashboardStore.isFeatureLoaded = true;
+            await wrapper.setData({specificOption: "gender"});
+
+            expect(wrapper.findComponent({name: "AlertMessage"}).exists()).to.be.true;
+        });
     });
 
     describe("computed properties", () => {
+        describe("differenceWithSpecific", () => {
+            it("should return false there is no selected reference data", () => {
+                wrapper = createWrapper();
+                wrapper.vm.selectedReferenceData = undefined;
+
+                expect(wrapper.vm.differenceWithSpecific).to.be.false;
+            });
+
+            it("should return false if the specific option is not a string or 'total'", async () => {
+                wrapper = createWrapper();
+                wrapper.vm.selectedReferenceData = {type: "region", value: "refRegion"};
+                wrapper.setData({specificOption: undefined});
+                expect(wrapper.vm.differenceWithSpecific).to.be.false;
+                wrapper.setData({specificOption: "total"});
+                expect(wrapper.vm.differenceWithSpecific).to.be.false;
+            });
+
+            it("should return true if the difference mode is on with non-'total' string's specific option ", () => {
+                wrapper = createWrapper();
+                wrapper.vm.selectedReferenceData = {type: "region", value: "refRegion"};
+                wrapper.setData({specificOption: "gender"});
+
+                expect(wrapper.vm.differenceWithSpecific).to.be.true;
+            });
+        });
         describe("tableModalSubtitle", () => {
             it("should return an empty string if no specific option is chosen", async () => {
                 wrapper = createWrapper();
@@ -543,6 +618,31 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.selectedReferenceData = {type: "region", value: "refRegion"};
 
                 expect(wrapper.vm.statisticForStepValues).to.deep.equal({"otherRegion": {}});
+            });
+            it("should return the data of the specific statistic selected for the map", async () => {
+                dashboardStore.chosenStatisticName = "statName";
+                wrapper = createWrapper();
+                await wrapper.setData({
+                    statisticsData: {statName: {regionName: {"2020": 10}}, specificName: {regionName: {"2020": 4}}},
+                    selectedMapStatisticName: "specificName"
+                });
+
+                expect(wrapper.vm.statisticForStepValues).to.deep.equal({regionName: {"2020": 4}});
+            });
+        });
+
+        describe("mapStatisticName", () => {
+            it("should return the specific statistic selected for the map", async () => {
+                wrapper = createWrapper();
+                await wrapper.setData({selectedMapStatisticName: "Female"});
+
+                expect(wrapper.vm.mapStatisticName).to.equal("Female");
+            });
+            it("should return the chosen statistic if no specific statistic is selected for the map", () => {
+                dashboardStore.chosenStatisticName = "Population";
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.mapStatisticName).to.equal("Population");
             });
         });
 
@@ -631,6 +731,27 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper = createWrapper();
 
                 expect(wrapper.vm.defaultSpecificOption).to.equal("total");
+            });
+        });
+
+        describe("defaultSpecificOptionOfStatistic", () => {
+            it("should return the chosen statistic name with its default specific option", () => {
+                setLevel({mappingFilter: {statisticsAttributes: {
+                    popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM"]}},
+                    popM: {name: "Male", category: "Pop"}
+                }}});
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "popM"];
+                dashboardStore.selectedSpecificsTags = {popTotal: ["gender"]};
+                dashboardStore.chosenStatisticName = "Population";
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.defaultSpecificOptionOfStatistic).to.deep.equal({statisticName: "Population", option: "gender"});
+            });
+            it("should return total as option if no statistic is chosen", () => {
+                dashboardStore.chosenStatisticName = "";
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.defaultSpecificOptionOfStatistic).to.deep.equal({statisticName: "", option: "total"});
             });
         });
 
@@ -809,98 +930,158 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
         });
         describe("activeTableData", () => {
-            const context = {
-                specificsTableData: [{headers: [], items: ["specifics"]}],
-                chosenTableData: [{headers: [], items: ["chosen"]}]
-            };
+            const specificsTableData = [{headers: [], items: ["specifics"]}],
+                chosenTableData = [{headers: [], items: ["chosen"]}];
 
-            it("should return the specifics table data if the specifics table is shown", () => {
-                const result = StatisticDashboard.computed.activeTableData.call({...context, isSpecificsTable: true});
+            it("should return the specifics table data if the specifics table is shown", async () => {
+                wrapper = createWrapper({isSpecificsTable: () => true, specificsTableData: () => specificsTableData});
+                await wrapper.setData({chosenTableData});
 
-                expect(result).to.deep.equal(context.specificsTableData);
+                expect(wrapper.vm.activeTableData).to.deep.equal(specificsTableData);
             });
-            it("should return the chosen table data if the specifics table is not shown", () => {
-                const result = StatisticDashboard.computed.activeTableData.call({...context, isSpecificsTable: false});
+            it("should return the chosen table data if the specifics table is not shown", async () => {
+                wrapper = createWrapper({isSpecificsTable: () => false, specificsTableData: () => specificsTableData});
+                await wrapper.setData({chosenTableData});
 
-                expect(result).to.deep.equal(context.chosenTableData);
+                expect(wrapper.vm.activeTableData).to.deep.equal(chosenTableData);
             });
         });
         describe("tableKeyPrefix", () => {
-            it("should contain the specific option and the value display for the specifics table", () => {
-                const result = StatisticDashboard.computed.tableKeyPrefix.call({
-                    isSpecificsTable: true,
-                    specificOption: "gender",
-                    valueDisplay: "relative"
-                });
+            it("should contain the specific option and the value display for the specifics table", async () => {
+                dashboardStore.valueDisplay = "relative";
+                wrapper = createWrapper({isSpecificsTable: () => true});
+                await wrapper.setData({specificOption: "gender"});
 
-                expect(result).to.equal("specifics-gender-relative");
+                expect(wrapper.vm.tableKeyPrefix).to.equal("specifics-gender-relative");
             });
             it("should return the static prefix for the regular table", () => {
-                const result = StatisticDashboard.computed.tableKeyPrefix.call({
-                    isSpecificsTable: false,
-                    specificOption: "gender",
-                    valueDisplay: "relative"
-                });
+                wrapper = createWrapper({isSpecificsTable: () => false});
 
-                expect(result).to.equal("statistic");
+                expect(wrapper.vm.tableKeyPrefix).to.equal("statistic");
             });
         });
         describe("tableBindings", () => {
-            const context = {
-                chosenStatisticName: "Population",
-                tableData: [{}],
-                referenceSubTitle: "",
-                exportTableData: [["foo"]],
-                fixedColumn: "fixedColumn",
-                fixedRow: "fixedRow",
-                testFixedData: "fixedData",
-                selectMode: "column",
-                addTotalCount: true,
-                valueDisplay: "absolute",
-                getTotalProp: enabled => ({enabled})
-            };
+            beforeEach(() => {
+                dashboardStore.chosenStatisticName = "Population";
+                dashboardStore.addTotalCount = true;
+                dashboardStore.valueDisplay = "absolute";
+            });
 
-            it("should return the props of the specifics table without export and fixed data", () => {
-                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true});
+            it("should return the props of the specifics table with selectable columns and without export and fixed data", () => {
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => false});
+                const result = wrapper.vm.tableBindings;
 
-                expect(result).to.deep.equal({
-                    title: "Population",
-                    groupBy: "",
-                    totalProp: {enabled: true},
-                    selectMode: false
-                });
+                expect(result.title).to.equal("Population");
+                expect(result.groupBy).to.equal("");
+                expect(result.exportData).to.be.false;
+                expect(result.totalProp.enabled).to.be.true;
+                expect(result.selectMode).to.equal("column");
+                expect(result).to.not.have.any.keys("fixedColumnWithOrder", "fixedRow", "fixedBottomData");
             });
             it("should group the specifics table by region for multiple dates and regions", () => {
-                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true, isSpecificsRegionGrid: true, regionColumnName: "Gebiet"});
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => true});
 
-                expect(result.groupBy).to.equal("Gebiet");
+                expect(wrapper.vm.tableBindings.groupBy).to.equal("Gebiet");
             });
             it("should disable the total row of the specifics table for relative values", () => {
-                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: true, valueDisplay: "relative"});
+                dashboardStore.valueDisplay = "relative";
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => false});
 
-                expect(result.totalProp).to.deep.equal({enabled: false});
+                expect(wrapper.vm.tableBindings.totalProp.enabled).to.be.false;
             });
             it("should return the props of the regular table", () => {
-                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: false});
+                const fixedData = {items: ["fixed"]};
 
-                expect(result).to.deep.equal({
-                    title: "Population",
-                    exportData: [["foo"]],
-                    fixedColumnWithOrder: "fixedColumn",
-                    fixedRow: "fixedRow",
-                    fixedBottomData: "fixedData",
-                    totalProp: {enabled: true},
-                    selectMode: "column"
-                });
+                wrapper = createWrapper({isSpecificsTable: () => false});
+                wrapper.vm.tableData = [{}];
+                wrapper.vm.exportTableData = [["foo"]];
+                wrapper.vm.fixedColumn = "fixedColumn";
+                wrapper.vm.fixedRow = "fixedRow";
+                wrapper.vm.testFixedData = fixedData;
+                const result = wrapper.vm.tableBindings;
+
+                expect(result.title).to.equal("Population");
+                expect(result.exportData).to.deep.equal([["foo"]]);
+                expect(result.fixedColumnWithOrder).to.equal("fixedColumn");
+                expect(result.fixedRow).to.equal("fixedRow");
+                expect(result.fixedBottomData).to.deep.equal(fixedData);
+                expect(result.totalProp.enabled).to.be.true;
+                expect(result.selectMode).to.equal("column");
             });
-            it("should return an empty title for the regular table if a reference subtitle is set", () => {
-                const result = StatisticDashboard.computed.tableBindings.call({...context, isSpecificsTable: false, referenceSubTitle: "reference"});
+            it("should return an empty title for the regular table if a reference subtitle is set", async () => {
+                wrapper = createWrapper({isSpecificsTable: () => false});
+                await wrapper.setData({tableData: [{}], referenceSubTitle: "reference"});
 
-                expect(result.title).to.equal("");
+                expect(wrapper.vm.tableBindings.title).to.equal("");
+            });
+        });
+        describe("statisticsForChartUpdate", () => {
+            const context = {
+                selectedStatisticsNames: ["Population", "Employment"],
+                statisticNameOfChart: ["Population"],
+                showGrid: true
+            };
+
+            it("should return all selected statistics in the statistics grid", () => {
+                const result = StatisticDashboard.computed.statisticsForChartUpdate.call({
+                    ...context,
+                    isSpecificsRegionGrid: false
+                });
+
+                expect(result).to.deep.equal(context.selectedStatisticsNames);
+            });
+
+            it("should return the current statistic in the region grid", () => {
+                const result = StatisticDashboard.computed.statisticsForChartUpdate.call({
+                    ...context,
+                    isSpecificsRegionGrid: true
+                });
+
+                expect(result).to.deep.equal(context.statisticNameOfChart);
             });
         });
     });
     describe("watchers", () => {
+        describe("map statistic", () => {
+            it("should show the chosen statistic on the map again if the grid by region is switched", async () => {
+                wrapper = createWrapper({
+                    specificsChartNames: () => [],
+                    isSpecificsRegionGrid () {
+                        return this.specificOption !== "total";
+                    }
+                });
+                const resetMapStatistic = sinon.stub(wrapper.vm, "resetMapStatistic");
+
+                await wrapper.setData({specificOption: "age"});
+
+                expect(resetMapStatistic.calledOnce).to.be.true;
+            });
+            it("should show the chosen statistic on the map again if the shown specific statistics change", async () => {
+                wrapper = createWrapper({
+                    specificsChartNames () {
+                        return this.specificOption === "total" ? [] : ["Female"];
+                    },
+                    isSpecificsRegionGrid: () => false
+                });
+                const resetMapStatistic = sinon.stub(wrapper.vm, "resetMapStatistic");
+
+                await wrapper.setData({specificOption: "age"});
+
+                expect(resetMapStatistic.calledOnce).to.be.true;
+            });
+            it("should reset the specific statistic of the map if chosenStatisticName is changed", async () => {
+                wrapper = createWrapper();
+                sinon.stub(wrapper.vm, "getTableData");
+                sinon.stub(wrapper.vm, "handleChartData");
+
+                await wrapper.setData({statisticsData: {foo: {}}, selectedMapStatisticName: "Female"});
+                dashboardStore.chosenStatisticName = "foo";
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.vm.selectedMapStatisticName).to.be.undefined;
+            });
+        });
+
         it("should reset the specific option to total if chosenStatisticName is changed", async () => {
             wrapper = createWrapper();
             sinon.stub(wrapper.vm, "getTableData");
@@ -929,6 +1110,37 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             await wrapper.vm.$nextTick();
 
             expect(wrapper.vm.specificOption).to.equal("gender");
+        });
+
+        describe("chosenStatisticName from the overview", () => {
+            beforeEach(() => {
+                setLevel({mappingFilter: {statisticsAttributes: {
+                    popTotal: {name: "Population", category: "Pop", specifics: {gender: ["popM"]}},
+                    popM: {name: "Male", category: "Pop"}
+                }}});
+                dashboardStore.selectedStatisticsKeys = ["popTotal", "popM"];
+                dashboardStore.selectedSpecificsTags = {popTotal: ["gender"]};
+                dashboardStore.chosenStatisticName = "all";
+                wrapper = createWrapper();
+                sinon.stub(wrapper.vm, "getTableData");
+                sinon.stub(wrapper.vm, "handleChartData");
+            });
+
+            it("should set the specific option to total if the statistic is chosen by clicking its chart", async () => {
+                wrapper.vm.handleSelectStatisticChart();
+                dashboardStore.chosenStatisticName = "Population";
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.vm.specificOption).to.equal("total");
+                expect(wrapper.vm.showTotalOfChosenStatistic).to.be.false;
+            });
+
+            it("should set the first active specifics tag if the statistic is chosen without clicking its chart", async () => {
+                dashboardStore.chosenStatisticName = "Population";
+                await wrapper.vm.$nextTick();
+
+                expect(wrapper.vm.specificOption).to.equal("gender");
+            });
         });
 
         it("should set the first active specifics tag if a tag is activated", async () => {
@@ -1174,40 +1386,95 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(onsuccess.getCall(0).args[0]).to.deep.equal(expected);
                 wrapper.vm.statisticsData = statisticsData;
             });
-        });
-        describe("loadTableExportData", () => {
-            it("should set exportTableData to empty object when downloadData returns null", () => {
-                // eslint-disable-next-line no-shadow
-                const wrapper = shallowMount(StatisticDashboard, {
-                        global: {
-                            plugins: [store, pinia]
-                        }
-                    }),
-                    downloadDataStub = sinon.stub(wrapper.vm, "downloadData").callsFake((callback) => {
-                        callback(null);
-                    });
+            it("should only export the chosen statistic", () => {
+                dashboardStore.chosenStatisticName = "Arbeitslose";
+                wrapper = createWrapper();
+                const onsuccess = sinon.stub();
 
-                wrapper.vm.loadTableExportData();
+                wrapper.vm.statisticsData = {
+                    "Arbeitslose": {
+                        "Harburg": {"2020": 6166, "2021": 6186}
+                    },
+                    "Arbeitslose 15 bis unter 25 Jahre": {
+                        "Harburg": {"2020": 670, "2021": 591}
+                    }
+                };
+                wrapper.vm.downloadData(onsuccess);
 
-                expect(downloadDataStub.calledOnce).to.be.true;
-                expect(wrapper.vm.exportTableData).to.deep.equal({});
+                expect(onsuccess.firstCall.args[0]).to.deep.equal([
+                    ["", "Arbeitslose", "Arbeitslose"],
+                    ["Gebiet", "2021", "2020"],
+                    ["Harburg", 6186, 6166]
+                ]);
             });
-            it("should set exportTableData when downloadData returns data", () => {
-                // eslint-disable-next-line no-shadow
-                const wrapper = shallowMount(StatisticDashboard, {
-                        global: {
-                            plugins: [store, pinia]
-                        }
-                    }),
-                    fakeData = [["header1", "header2"], ["val1", "val2"]],
-                    stub = sinon.stub(wrapper.vm, "downloadData").callsFake((callback) => {
-                        callback(fakeData);
-                    });
+            it("should export all statistics if all statistics are chosen", () => {
+                dashboardStore.chosenStatisticName = "all";
+                wrapper = createWrapper();
+                const onsuccess = sinon.stub();
 
-                wrapper.vm.loadTableExportData();
+                wrapper.vm.statisticsData = {
+                    "Arbeitslose": {
+                        "Harburg": {"2020": 6166, "2021": 6186}
+                    },
+                    "Arbeitslose 15 bis unter 25 Jahre": {
+                        "Harburg": {"2020": 670, "2021": 591}
+                    }
+                };
+                wrapper.vm.downloadData(onsuccess);
 
-                expect(stub.calledOnce).to.be.true;
-                expect(wrapper.vm.exportTableData).to.deep.equal(fakeData);
+                expect(onsuccess.firstCall.args[0]).to.deep.equal([
+                    ["", "Arbeitslose", "Arbeitslose", "Arbeitslose 15 bis unter 25 Jahre", "Arbeitslose 15 bis unter 25 Jahre"],
+                    ["Gebiet", "2021", "2020", "2021", "2020"],
+                    ["Harburg", 6186, 6166, 591, 670]
+                ]);
+            });
+        });
+        describe("specificsExportData", () => {
+            it("should return false if the specifics are not shown grouped by region", () => {
+                expect(StatisticDashboard.computed.specificsExportData.call({isSpecificsRegionGrid: false})).to.be.false;
+            });
+            it("should return the export data of the specific statistics if they are grouped by region", () => {
+                const getSpecificsChartData = sinon.stub().returns({specific: true}),
+                    getSpecificsExportData = sinon.stub().returns([["header"]]);
+
+                expect(StatisticDashboard.computed.specificsExportData.call({
+                    isSpecificsRegionGrid: true,
+                    statisticsData: {data: true},
+                    specificsChartNames: ["Female", "Male"],
+                    getSpecificsChartData,
+                    getSpecificsExportData
+                })).to.deep.equal([["header"]]);
+                expect(getSpecificsChartData.calledOnceWith({data: true}, ["Female", "Male"])).to.be.true;
+                expect(getSpecificsExportData.calledOnceWith({specific: true})).to.be.true;
+            });
+        });
+        describe("getSpecificsExportData", () => {
+            it("should return an empty array if there is no data", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.getSpecificsExportData(null)).to.deep.equal([]);
+                expect(wrapper.vm.getSpecificsExportData({})).to.deep.equal([]);
+            });
+            it("should return one row per region and specific statistic with the dates as columns", () => {
+                wrapper = createWrapper();
+                const data = {
+                    "Einwohner weiblich": {
+                        Cuxhaven: {"2015": 100, "2016": 101},
+                        Hamburg: {"2015": 200, "2016": 201}
+                    },
+                    "Einwohner männlich": {
+                        Cuxhaven: {"2015": 110, "2016": 111},
+                        Hamburg: {"2015": 210, "2016": undefined}
+                    }
+                };
+
+                expect(wrapper.vm.getSpecificsExportData(data)).to.deep.equal([
+                    [wrapper.vm.$t("common:modules.statisticDashboard.label.area"), wrapper.vm.$t("common:modules.statisticDashboard.label.statistic_one"), "2015", "2016"],
+                    ["Cuxhaven", "Einwohner weiblich", 100, 101],
+                    ["Cuxhaven", "Einwohner männlich", 110, 111],
+                    ["Hamburg", "Einwohner weiblich", 200, 201],
+                    ["Hamburg", "Einwohner männlich", 210, ""]
+                ]);
             });
         });
         describe("getUniqueValuesForLevel", () => {
@@ -1269,6 +1536,26 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     fowWaw: {Hamburg: true},
                     otherRegion: {Bremen: true}
                 });
+            });
+        });
+        describe("loadStatisticDescriptions", () => {
+            it("should store the loaded descriptions if the level is still selected", async () => {
+                wrapper = createWrapper();
+                const stub = sinon.stub(fetchData, "getStatisticDescriptions").resolves({einwohner: "Anzahl der Einwohner"});
+
+                await wrapper.vm.loadStatisticDescriptions({levelName: "test", layerId: ["1"]});
+
+                expect(stub.calledOnceWith(["1"])).to.be.true;
+                expect(dashboardStore.statisticDescriptions).to.deep.equal({einwohner: "Anzahl der Einwohner"});
+            });
+            it("should reset the descriptions and not store the loaded ones if another level is selected", async () => {
+                dashboardStore.statisticDescriptions = {old: "Old description"};
+                wrapper = createWrapper();
+                sinon.stub(fetchData, "getStatisticDescriptions").resolves({einwohner: "Anzahl der Einwohner"});
+
+                await wrapper.vm.loadStatisticDescriptions({levelName: "other", layerId: ["1"]});
+
+                expect(dashboardStore.statisticDescriptions).to.deep.equal({});
             });
         });
         describe("getAllRegions", () => {
@@ -1695,6 +1982,91 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(stubGetStepValue.calledWith({}, 5, "2022")).to.be.true;
             });
+            it("should set the selected column and update the classification of the map", () => {
+                wrapper = createWrapper();
+                const updateMapClassification = sinon.stub(wrapper.vm, "updateMapClassification");
+
+                wrapper.vm.setSelectedColumn("2021");
+
+                expect(wrapper.vm.selectedColumn).to.equal("2021");
+                expect(updateMapClassification.calledOnce).to.be.true;
+            });
+        });
+        describe("onColumnSelected", () => {
+            it("should select the specific statistic for the map in the table of the specific statistics", () => {
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => false});
+                const setSelectedMapStatistic = sinon.stub(wrapper.vm, "setSelectedMapStatistic"),
+                    setSelectedColumn = sinon.stub(wrapper.vm, "setSelectedColumn");
+
+                wrapper.vm.onColumnSelected("Female");
+
+                expect(setSelectedMapStatistic.calledOnceWith("Female")).to.be.true;
+                expect(setSelectedColumn.notCalled).to.be.true;
+            });
+            it("should select the date in the table of the specific statistics grouped by region", () => {
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => true});
+                const setSelectedMapStatistic = sinon.stub(wrapper.vm, "setSelectedMapStatistic"),
+                    setSelectedColumn = sinon.stub(wrapper.vm, "setSelectedColumn");
+
+                wrapper.vm.onColumnSelected("2020");
+
+                expect(setSelectedColumn.calledOnceWith("2020")).to.be.true;
+                expect(setSelectedMapStatistic.notCalled).to.be.true;
+            });
+            it("should select the date in the regular table", () => {
+                wrapper = createWrapper({isSpecificsTable: () => false, isSpecificsRegionGrid: () => false});
+                const setSelectedMapStatistic = sinon.stub(wrapper.vm, "setSelectedMapStatistic"),
+                    setSelectedColumn = sinon.stub(wrapper.vm, "setSelectedColumn");
+
+                wrapper.vm.onColumnSelected("2020");
+
+                expect(setSelectedColumn.calledOnceWith("2020")).to.be.true;
+                expect(setSelectedMapStatistic.notCalled).to.be.true;
+            });
+        });
+        describe("setSelectedMapStatistic", () => {
+            it("should show the given specific statistic on the map", () => {
+                wrapper = createWrapper();
+                const updateMapStatistic = sinon.stub(wrapper.vm, "updateMapStatistic");
+
+                wrapper.vm.setSelectedMapStatistic("Female");
+
+                expect(wrapper.vm.selectedMapStatisticName).to.equal("Female");
+                expect(updateMapStatistic.calledOnce).to.be.true;
+            });
+        });
+        describe("resetMapStatistic", () => {
+            it("should show the chosen statistic on the map again", async () => {
+                wrapper = createWrapper();
+                await wrapper.setData({selectedMapStatisticName: "Female"});
+                const updateMapStatistic = sinon.stub(wrapper.vm, "updateMapStatistic");
+
+                wrapper.vm.resetMapStatistic();
+
+                expect(wrapper.vm.selectedMapStatisticName).to.be.undefined;
+                expect(updateMapStatistic.calledOnce).to.be.true;
+            });
+            it("should not update the map if no specific statistic is selected", () => {
+                wrapper = createWrapper();
+                const updateMapStatistic = sinon.stub(wrapper.vm, "updateMapStatistic");
+
+                wrapper.vm.resetMapStatistic();
+
+                expect(updateMapStatistic.notCalled).to.be.true;
+            });
+        });
+        describe("updateMapStatistic", () => {
+            it("should update the classification and the style of the map", async () => {
+                wrapper = createWrapper();
+                await wrapper.setData({selectedColumn: "2020"});
+                const updateMapClassification = sinon.stub(wrapper.vm, "updateMapClassification"),
+                    updateFeatureStyle = sinon.stub(wrapper.vm, "updateFeatureStyle");
+
+                wrapper.vm.updateMapStatistic();
+
+                expect(updateMapClassification.calledOnce).to.be.true;
+                expect(updateFeatureStyle.calledOnceWith("2020", wrapper.vm.selectedReferenceData)).to.be.true;
+            });
         });
         describe("prepareStatisticsData", () => {
             it("should return an object representing the statistics from the features", () => {
@@ -1759,6 +2131,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 mapsActions.addInteraction.resetHistory();
                 addOverlaySpy.resetHistory();
                 wrapper.vm.layer = {};
+                wrapper.vm.overlay = null;
 
                 wrapper.vm.addHoverInteraction();
 
@@ -1767,6 +2140,26 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 expect(addOverlaySpy.calledOnceWith(wrapper.vm.overlay)).to.be.true;
                 expect(mapsActions.addInteraction.calledOnce).to.be.true;
                 expect(toRaw(mapsActions.addInteraction.firstCall.args[1])).to.equal(toRaw(wrapper.vm.hoverInteraction));
+            });
+            it("should reuse an existing overlay instead of adding a new one", async () => {
+                wrapper = shallowMount(StatisticDashboard, {
+                    global: {
+                        plugins: [store, pinia]
+                    }
+                });
+                await flushPromises();
+                wrapper.vm.layer = {};
+                wrapper.vm.addHoverInteraction();
+
+                const overlay = wrapper.vm.overlay;
+
+                addOverlaySpy.resetHistory();
+                wrapper.vm.hoverInteraction = null;
+                wrapper.vm.addHoverInteraction();
+
+                expect(wrapper.vm.overlay).to.equal(overlay);
+                expect(addOverlaySpy.notCalled).to.be.true;
+                expect(wrapper.vm.hoverInteraction).to.be.instanceOf(Select);
             });
             it("should not add overlay and interaction if there is no map", async () => {
                 wrapper = shallowMount(StatisticDashboard, {
@@ -2174,28 +2567,24 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 getMapStub.restore();
             });
 
-            it("should remove the overlay from its map and the interaction via the store", () => {
+            it("should remove the interaction via the store and hide the overlay without removing it", () => {
                 const overlayMap = {removeOverlay: sinon.spy()},
-                    overlay = {getMap: () => overlayMap},
-                    hoverInteraction = {};
+                    overlay = {getMap: () => overlayMap, setPosition: sinon.spy()},
+                    hoverInteraction = {},
+                    clearHoverInfoStub = sinon.stub(wrapper.vm, "clearHoverInfo");
 
                 wrapper.vm.overlay = overlay;
                 wrapper.vm.hoverInteraction = hoverInteraction;
 
                 wrapper.vm.removeHoverInteraction();
 
-                expect(overlayMap.removeOverlay.calledOnce).to.be.true;
-                expect(toRaw(overlayMap.removeOverlay.firstCall.args[0])).to.equal(overlay);
+                expect(overlayMap.removeOverlay.notCalled).to.be.true;
+                expect(overlay.setPosition.calledOnceWith(undefined)).to.be.true;
+                expect(clearHoverInfoStub.calledOnce).to.be.true;
                 expect(mapsActions.removeInteraction.calledOnce).to.be.true;
                 expect(toRaw(mapsActions.removeInteraction.firstCall.args[1])).to.equal(hoverInteraction);
-                expect(wrapper.vm.overlay).to.be.null;
+                expect(toRaw(wrapper.vm.overlay)).to.equal(overlay);
                 expect(wrapper.vm.hoverInteraction).to.be.null;
-            });
-            it("should reset the overlay if it is not added to a map", () => {
-                wrapper.vm.overlay = {getMap: () => null};
-
-                expect(() => wrapper.vm.removeHoverInteraction()).not.to.throw();
-                expect(wrapper.vm.overlay).to.be.null;
             });
             it("should reset the map cursor", () => {
                 const target = document.createElement("div");
@@ -2214,6 +2603,36 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 wrapper.vm.removeHoverInteraction();
 
                 expect(mapsActions.removeInteraction.notCalled).to.be.true;
+            });
+        });
+        describe("removeHoverOverlay", () => {
+            beforeEach(async () => {
+                wrapper = createWrapper();
+                await flushPromises();
+            });
+
+            it("should remove the overlay from its map", () => {
+                const overlayMap = {removeOverlay: sinon.spy()},
+                    overlay = {getMap: () => overlayMap};
+
+                wrapper.vm.overlay = overlay;
+
+                wrapper.vm.removeHoverOverlay();
+
+                expect(overlayMap.removeOverlay.calledOnce).to.be.true;
+                expect(toRaw(overlayMap.removeOverlay.firstCall.args[0])).to.equal(overlay);
+                expect(wrapper.vm.overlay).to.be.null;
+            });
+            it("should reset the overlay if it is not added to a map", () => {
+                wrapper.vm.overlay = {getMap: () => null};
+
+                expect(() => wrapper.vm.removeHoverOverlay()).not.to.throw();
+                expect(wrapper.vm.overlay).to.be.null;
+            });
+            it("should do nothing if there is no overlay", () => {
+                wrapper.vm.overlay = null;
+
+                expect(() => wrapper.vm.removeHoverOverlay()).not.to.throw();
             });
         });
         describe("getChartDataOutOfDifference", () => {
@@ -2386,6 +2805,20 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                     .to.deep.equal([area(), "Male", "Female"]);
             });
         });
+        describe("handleSelectStatisticChart", () => {
+            it("should mark the next chosen statistic to show its total statistic", () => {
+                wrapper = createWrapper();
+
+                wrapper.vm.handleSelectStatisticChart();
+
+                expect(wrapper.vm.showTotalOfChosenStatistic).to.be.true;
+            });
+            it("should not show the total statistic before a chart is clicked", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.showTotalOfChosenStatistic).to.be.false;
+            });
+        });
         describe("handleChartData", () => {
             it("should call prepareGridCharts with expected params", () => {
                 wrapper = createWrapper();
@@ -2423,6 +2856,25 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 await wrapper.vm.$nextTick();
 
                 expect(prepareChartDataStub.calledWith("foo", "bar", undefined, "bar", "horizontal")).to.be.true;
+            });
+            it("should call prepareChartData to render an empty chart if all regions are removed in the limit view", async () => {
+                wrapper = createWrapper();
+                const prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
+
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.handleChartData(["foo"], [], ["date1"], {foo: "bar"}, false, []);
+                await wrapper.vm.$nextTick();
+
+                expect(prepareChartDataStub.calledWith("foo", "bar", undefined, "bar")).to.be.true;
+            });
+            it("should not call prepareChartData without regions if the limit view is hidden", async () => {
+                wrapper = createWrapper();
+                const prepareChartDataStub = sinon.stub(wrapper.vm, "prepareChartData");
+
+                wrapper.vm.handleChartData(["foo"], [], ["date1"], {foo: "bar"}, false, []);
+                await wrapper.vm.$nextTick();
+
+                expect(prepareChartDataStub.called).to.be.false;
             });
             it("isLineChart should be true for at least two selected dates and false otherwise", () => {
                 wrapper = createWrapper();
@@ -3018,6 +3470,36 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(update.calledOnce).to.be.true;
             });
+            it("should update all region charts in the specifics grid", () => {
+                wrapper = createWrapper({isSpecificsRegionGrid: () => true});
+                const regionUpdate = sinon.spy(),
+                    otherUpdate = sinon.spy();
+
+                wrapper.vm.showGrid = true;
+                wrapper.vm.currentChart = {
+                    "specifics-region-Hamburg": {chart: {update: regionUpdate}},
+                    "specifics-region-Bremen": {chart: {update: regionUpdate}},
+                    topic: {chart: {update: otherUpdate}}
+                };
+
+                wrapper.vm.updateValueRangeChart();
+
+                expect(regionUpdate.calledTwice).to.be.true;
+                expect(otherUpdate.notCalled).to.be.true;
+            });
+            it("should not update the region charts outside of the specifics grid", () => {
+                wrapper = createWrapper({isSpecificsRegionGrid: () => false});
+                const regionUpdate = sinon.spy();
+
+                wrapper.vm.showGrid = true;
+                wrapper.vm.currentChart = {
+                    "specifics-region-Hamburg": {chart: {update: regionUpdate}}
+                };
+
+                wrapper.vm.updateValueRangeChart();
+
+                expect(regionUpdate.notCalled).to.be.true;
+            });
         });
         describe("formatFilterExpression", () => {
             it("should return the input if first param is undefined", () => {
@@ -3144,136 +3626,227 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 });
             });
         });
-        describe("limitingDataForChart", () => {
-            const data = {
-                    "Region1": {
-                        "2021": 80395,
-                        "2022": 73800
-                    },
-                    "Region2": {
-                        "2021": 4478,
-                        "2022": 4260
-                    },
-                    "Region3": {
-                        "2021": 6186,
-                        "2022": 6065
-                    },
-                    "Region4": {
-                        "2021": 6186,
-                        "2022": 6065
-                    }
-                },
-                expectedObject = {
-                    "Region1": {
-                        "2021": 80395,
-                        "2022": 73800
-                    },
-                    "Region2": {
-                        "2021": 4478,
-                        "2022": 4260
-                    },
-                    "Region3": {
-                        "2021": 6186,
-                        "2022": 6065
-                    }
-                },
-                expectedBarObject = {
-                    "Region1": {
-                        "2021": 80395,
-                        "2022": 73800
-                    },
-                    "Region2": {
-                        "2021": 4478,
-                        "2022": 4260
-                    },
-                    "Region3": {
-                        "2021": 6186,
-                        "2022": 6065
-                    },
-                    "Region4": {
-                        "2021": 6186,
-                        "2022": 6065
-                    }
-                },
-                expectedArray = [
-                    "Region1",
-                    "Region2",
-                    "Region3"
-                ],
-                expectedBarArray = [
-                    "Region1",
-                    "Region2",
-                    "Region3",
-                    "Region4"
-                ];
+        describe("applyRegionLimit", () => {
+            const regionNames = Array.from({length: 12}, (value, index) => `Region${index + 1}`),
+                data = Object.fromEntries(regionNames.map((region, index) => [region, {2021: index}]));
 
-            it("should return trimmed object for line charts", async () => {
+            it("should limit the data to the first ten regions, select them and reset the chart size if more regions than the limit are given", () => {
                 wrapper = createWrapper();
+                wrapper.vm.canvasSize = "500px";
 
-                await wrapper.setData({diagramType: "line"});
-
-                expect(wrapper.vm.limitingDataForChart(data, 3)).to.deep.equal(expectedObject);
+                expect(Object.keys(wrapper.vm.applyRegionLimit(data, 11, 10))).to.deep.equal(regionNames.slice(0, 10));
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(regionNames.slice(0, 10));
                 expect(wrapper.vm.showLimitView).to.be.true;
-                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(expectedArray);
+                expect(wrapper.vm.canvasSize).to.be.undefined;
             });
-            it("should return trimmed object for bar charts", async () => {
+            it("should limit the data to the selected regions if the limit view is shown", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.selectedFilteredRegions = ["Region12", "Region1"];
+
+                expect(wrapper.vm.applyRegionLimit(data, 11, 10)).to.deep.equal({Region12: {2021: 11}, Region1: {2021: 0}});
+            });
+            it("should return the data unchanged and hide the limit view if the limit is not exceeded", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = true;
+
+                expect(wrapper.vm.applyRegionLimit(data, 12, 10)).to.equal(data);
+                expect(wrapper.vm.showLimitView).to.be.false;
+            });
+            it("should return the data unchanged if no limit is configured", () => {
                 wrapper = createWrapper();
 
-                await wrapper.setData({diagramType: "bar"});
+                expect(wrapper.vm.applyRegionLimit(data, null, 10)).to.equal(data);
+                expect(wrapper.vm.showLimitView).to.be.false;
+            });
+            it("should return undefined data unchanged", () => {
+                wrapper = createWrapper();
 
-                expect(wrapper.vm.limitingDataForChart(data, 4)).to.deep.equal(expectedBarObject);
+                expect(wrapper.vm.applyRegionLimit(undefined, 11, 10)).to.be.undefined;
+                expect(wrapper.vm.showLimitView).to.be.false;
+            });
+        });
+        describe("getChartContainerHeight", () => {
+            it("should return the enlarged height for a limited bar chart", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.canvasSize = "490px";
+
+                expect(wrapper.vm.getChartContainerHeight("bar")).to.equal("490px");
+            });
+            it("should return an empty string for a line chart", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.canvasSize = "490px";
+
+                expect(wrapper.vm.getChartContainerHeight("line")).to.equal("");
+            });
+            it("should return an empty string if the limit view is hidden", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = false;
+                wrapper.vm.canvasSize = "490px";
+
+                expect(wrapper.vm.getChartContainerHeight("bar")).to.equal("");
+            });
+            it("should return an empty string if the chart is not enlarged", () => {
+                wrapper = createWrapper();
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.canvasSize = undefined;
+
+                expect(wrapper.vm.getChartContainerHeight("bar")).to.equal("");
+                expect(wrapper.vm.getChartContainerHeight(undefined)).to.equal("");
+            });
+        });
+        describe("pickRegions", () => {
+            const data = {Region1: {2021: 1}, Region2: {2021: 2}, Region3: {2021: 3}};
+
+            it("should return the data of the given regions in the order of the regions", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.pickRegions(data, ["Region3", "Region1"])).to.deep.equal({Region3: {2021: 3}, Region1: {2021: 1}});
+            });
+            it("should ignore regions that do not exist in the data", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.pickRegions(data, ["Region4", "Region2"])).to.deep.equal({Region2: {2021: 2}});
+            });
+            it("should return an empty object for no regions or empty data", () => {
+                wrapper = createWrapper();
+
+                expect(wrapper.vm.pickRegions(data, [])).to.deep.equal({});
+                expect(wrapper.vm.pickRegions({}, ["Region1"])).to.deep.equal({});
+            });
+        });
+        describe("removeDeselectedFilteredRegions", () => {
+            it("should remove the regions that are no longer selected in the filter", () => {
+                dashboardStore.selectedRegions = [{label: "Region1", value: "Region1"}, {label: "Region3", value: "Region3"}];
+                wrapper = createWrapper();
+                wrapper.vm.selectedFilteredRegions = ["Region1", "Region2", "Region3"];
+
+                wrapper.vm.removeDeselectedFilteredRegions();
+
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["Region1", "Region3"]);
+            });
+            it("should remove all regions if no region is selected in the filter", () => {
+                dashboardStore.selectedRegions = [];
+                wrapper = createWrapper();
+                wrapper.vm.selectedFilteredRegions = ["Region1"];
+
+                wrapper.vm.removeDeselectedFilteredRegions();
+
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal([]);
+            });
+        });
+        describe("limitSpecificsChartData", () => {
+            const regionNames = Array.from({length: 12}, (value, index) => `Region${index + 1}`),
+                dataByStatistic = {
+                    Male: Object.fromEntries(regionNames.map((region, index) => [region, {2021: index}])),
+                    Female: Object.fromEntries(regionNames.map((region, index) => [region, {2021: index + 100}]))
+                };
+
+            it("should limit the regions of all specific statistics to the first ten regions if more regions than the bar limit are selected", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 11;
+
+                const result = wrapper.vm.limitSpecificsChartData(dataByStatistic);
+
+                expect(Object.keys(result.Male)).to.deep.equal(regionNames.slice(0, 10));
+                expect(Object.keys(result.Female)).to.deep.equal(regionNames.slice(0, 10));
                 expect(wrapper.vm.showLimitView).to.be.true;
-                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(expectedArray);
-                expect(wrapper.vm.allFilteredRegions).to.deep.equal(expectedBarArray);
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(regionNames.slice(0, 10));
+            });
+            it("should limit the regions to the configured initial region count", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 11;
+                dashboardStore.initialLimitedRegionCount = 3;
+
+                const result = wrapper.vm.limitSpecificsChartData(dataByStatistic);
+
+                expect(Object.keys(result.Male)).to.deep.equal(regionNames.slice(0, 3));
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(regionNames.slice(0, 3));
+            });
+            it("should use the selected regions if the limit view is shown", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 11;
+                wrapper.vm.showLimitView = true;
+                wrapper.vm.selectedFilteredRegions = ["Region3", "Region1"];
+
+                expect(wrapper.vm.limitSpecificsChartData(dataByStatistic)).to.deep.equal({
+                    Male: {Region3: {2021: 2}, Region1: {2021: 0}},
+                    Female: {Region3: {2021: 102}, Region1: {2021: 100}}
+                });
+            });
+            it("should return the data unchanged and hide the limit view if the bar limit is not exceeded", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 12;
+                wrapper.vm.showLimitView = true;
+
+                expect(wrapper.vm.limitSpecificsChartData(dataByStatistic)).to.equal(dataByStatistic);
+                expect(wrapper.vm.showLimitView).to.be.false;
+            });
+            it("should return the data unchanged if no bar limit is configured", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = null;
+
+                expect(wrapper.vm.limitSpecificsChartData(dataByStatistic)).to.equal(dataByStatistic);
+                expect(wrapper.vm.showLimitView).to.be.false;
+            });
+            it("should return the data unchanged for empty data", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 2;
+
+                expect(wrapper.vm.limitSpecificsChartData({})).to.deep.equal({});
+                expect(wrapper.vm.showLimitView).to.be.false;
             });
         });
         describe("addSelectedFilteredRegions", () => {
-            it("should add region", async () => {
+            it("should set the selected regions, resize the bar chart and redraw it", () => {
                 wrapper = createWrapper();
+                const handleChartDataStub = sinon.stub(wrapper.vm, "handleChartData"),
+                    updateChartSizeStub = sinon.stub(wrapper.vm, "updateChartSize");
 
-                wrapper.vm.selectedFilteredRegions = ["aaaa", "bbbb", "ccccc"];
-                wrapper.vm.allFilteredRegions = ["aaaa", "bbbb", "ccccc", "ddddd"];
-                wrapper.vm.addSelectedFilteredRegions(["aaaa", "bbbb", "ccccc", "ddddd"]);
-                await wrapper.vm.$nextTick();
+                wrapper.vm.diagramType = "bar";
+                wrapper.vm.selectedFilteredRegions = ["aaaa", "bbbb"];
+                wrapper.vm.addSelectedFilteredRegions(["aaaa", "bbbb", "cccc"]);
 
-                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["ddddd", "aaaa", "bbbb", "ccccc"]);
-                expect(wrapper.vm.allFilteredRegions).to.deep.equal(["ddddd", "aaaa", "bbbb", "ccccc"]);
-                expect(wrapper.vm.numberOfColouredBars).to.be.equal(4);
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["aaaa", "bbbb", "cccc"]);
+                expect(updateChartSizeStub.calledOnce).to.be.true;
+                expect(handleChartDataStub.calledOnce).to.be.true;
+                expect(handleChartDataStub.firstCall.args[1]).to.deep.equal(["aaaa", "bbbb", "cccc"]);
+            });
+            it("should remove deselected regions without resizing a line chart", () => {
+                wrapper = createWrapper();
+                const handleChartDataStub = sinon.stub(wrapper.vm, "handleChartData"),
+                    updateChartSizeStub = sinon.stub(wrapper.vm, "updateChartSize");
+
+                wrapper.vm.diagramType = "line";
+                wrapper.vm.selectedFilteredRegions = ["aaaa", "bbbb"];
+                wrapper.vm.addSelectedFilteredRegions(["bbbb"]);
+
+                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["bbbb"]);
+                expect(updateChartSizeStub.notCalled).to.be.true;
+                expect(handleChartDataStub.firstCall.args[1]).to.deep.equal(["bbbb"]);
             });
         });
-        describe("removeRegion", () => {
-            it("should remove selected region", async () => {
-                // eslint-disable-next-line no-shadow
-                const wrapper = shallowMount(StatisticDashboard, {
-                    global: {
-                        plugins: [store, pinia]
-                    }
-                });
+        describe("updateChartSize", () => {
+            it("should enlarge the chart by 45 pixels per selected region exceeding the bar limit", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 2;
+                wrapper.vm.selectedFilteredRegions = ["a", "b", "c", "d"];
 
-                await wrapper.setData({diagramType: "line"});
-                wrapper.vm.selectedFilteredRegions = ["aaaa", "bbbb", "ccccc", "ddddd"];
-                wrapper.vm.removeRegion("ddddd");
-                await wrapper.vm.$nextTick();
+                wrapper.vm.updateChartSize();
 
-                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["aaaa", "bbbb", "ccccc"]);
+                expect(wrapper.vm.canvasSize).to.equal("490px");
             });
-            it("should remove region", async () => {
-                // eslint-disable-next-line no-shadow
-                const wrapper = shallowMount(StatisticDashboard, {
-                    global: {
-                        plugins: [store, pinia]
-                    }
-                });
+            it("should reset the chart size if the bar limit is not exceeded", () => {
+                wrapper = createWrapper();
+                dashboardStore.barLimit = 2;
+                wrapper.vm.canvasSize = "490px";
+                wrapper.vm.selectedFilteredRegions = ["a"];
 
-                await wrapper.setData({diagramType: "bar", allFilteredRegions: ["aaaa", "bbbb", "ccccc", "ddddd"]});
-                wrapper.vm.selectedFilteredRegions = ["aaaa", "bbbb", "ccccc", "ddddd"];
-                wrapper.vm.allFilteredRegions = ["aaaa", "bbbb", "ccccc", "ddddd", "eeeee"];
-                wrapper.vm.removeRegion("ddddd");
-                await wrapper.vm.$nextTick();
+                wrapper.vm.updateChartSize();
 
-                expect(wrapper.vm.selectedFilteredRegions).to.deep.equal(["aaaa", "bbbb", "ccccc"]);
-                expect(wrapper.vm.allFilteredRegions).to.deep.equal(["aaaa", "bbbb", "ccccc", "eeeee", "ddddd"]);
-                expect(wrapper.vm.numberOfColouredBars).to.be.equal(3);
+                expect(wrapper.vm.canvasSize).to.be.undefined;
             });
         });
         describe("createColorPalette", () => {

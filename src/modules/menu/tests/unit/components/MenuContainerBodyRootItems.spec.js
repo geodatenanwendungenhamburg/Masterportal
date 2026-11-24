@@ -1,11 +1,10 @@
 import {createStore} from "vuex";
-import {createPinia, setActivePinia} from "pinia";
 import {shallowMount} from "@vue/test-utils";
 import MenuContainerBodyRootItems from "@modules/menu/components/MenuContainerBodyRootItems.vue";
 import MenuContainerBodyRootItemElement from "@modules/menu/components/MenuContainerBodyRootItemElement.vue";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {expect} from "chai";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
     let store,
@@ -41,9 +40,7 @@ describe("src/modules/menu/MenuContainerBodyRootItems.vue", () => {
                 }
             }
         });
-        pinia = createPinia();
-        setActivePinia(pinia);
-        menuStore = useMenuStore();
+        ({pinia, menuStore} = initTestPinia());
         menuStore.customMenuElementIcon = "bi-customMenuElementIcon";
         menuStore.mainMenu.sections = [sections];
         menuStore.secondaryMenu.sections = [sections];

@@ -1,6 +1,6 @@
 # config.json 3.0
 
-The *config.json* file contains all configuration of the portal interface. It controls which elements are placed where on the menu bar, how the map is to be centered initially, and which layers are to be loaded. See **[this file for an example](https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/portal/basic/config.json)**.
+The *config.json* file contains all configuration of the portal interface. It controls which elements are placed where on the menu bar, how the map is to be centered initially, and which layers are to be loaded. See **[this file for an example](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/blob/dev/portal/basic/config.json?ref_type=heads)**.
 The configuration is separated into two sections, **[portalConfig](#portalconfig)** and **[layerConfig](#layerconfig)**
 
 **Example**
@@ -814,7 +814,7 @@ Defines the initial map view and a background shown when no layer or map is sele
 
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
-|backgroundImage|no|String|"https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/doc/config.json.md#portalconfigmapview"|Path to an alternative background image.|false|
+|backgroundImage|no|String|"https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/blob/dev/doc/config.json.md#portalconfigmapview"|Path to an alternative background image.|false|
 |epsg|no|String|"EPSG:25832"|Coordinate reference system EPSG code. The code must be defined as a `namedProjection`.|false|
 |extent|no|**[Extent](#datatypesextent)**|[510000.0, 5850000.0, 625000.4, 6000000.0]|Map extent - map may not be moved outside these boundaries.|false|
 |mapInteractions|nein|**[mapInteractions](#portalconfigmapmapviewmapinteractions)**||Overrides the ol map interactions. Provides further configuration possibilities for control behaviour and keyboardEventTarget.|false|
@@ -2009,7 +2009,7 @@ If `cswUrl` is configured, the following properties are not displayed: `abstract
 |showAdditionalMetaData|no|Boolean|true|Metadata link to show extended metadata.|false|
 |title|no|String|""|Title of the metadata. Only displayed if `cswUrl` is not set. May contain HTML elements. |false|
 |version|no|Boolean/String|true|Version specification of the master portal. With `true` the master portal version is determined automatically. With `false` the version is hidden.|false|
-|versionLink|no|String|"https://bitbucket.org/geowerkstatt-hamburg/masterportal/downloads/"|Link that opens in a new tab when you click on the version.|false|
+|versionLink|no|String|"https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/packages/"|Link that opens in a new tab when you click on the version.|false|
 |ustId|no|String|""|Sales tax identification number in accordance with Section 27 of the Sales Tax Act.|false|
 |privacyStatementText|no|String|"common:modules.about.privacyStatementText"|.|false|
 |privacyStatementUrl|no|String|""|URL to data privacy policy site.|false|
@@ -2963,7 +2963,7 @@ The following example uses only a layer id to generate the filter automatically.
         "visible": true
     },
     "closeGfi": false,
-    "questionLink": "https://bitbucket.org/geowerkstatt-hamburg/addons/src/dev/cosi/manuals/005filter.md",
+    "questionLink": "https://example_help.md",
     "showCurrentlyActiveFilters": true,
     "layerGroups":
     [
@@ -3737,6 +3737,24 @@ Routing module. Enables user to plan routes between multiple points with multipl
             "active": false,
             "limit": 1000,
             "maximumConcurrentRequests": 3
+        },
+        "shadedRoutingData": {
+            "serviceId": "heigit_ors_shaded",
+            "isShadedRoutingEnabled": true,
+            "shadedRoutingProfiles": ["FOOT"],
+            "shadedFactor": 0.8,
+            "monthReferences": [
+                "141",
+                "172",
+                "202",
+                "233"
+            ],
+            "timeReferences": [
+                "9",
+                "12",
+                "15",
+                "18"
+            ]
         }
     },
     "isochronesSettings": {
@@ -3915,6 +3933,7 @@ Routing-tool geosearch reverse options.
 [type:StyleRoute]: # (Datatypes.StyleRoute)
 [type:CustomPreferences]: # (Datatypes.CustomPreferences)
 [type:CustomAvoidFeatures]: # (Datatypes.CustomAvoidFeatures)
+[type:ShadedRoutingData]: # (Datatypes.ShadedRoutingData)
 
 Routing-tool directions options.
 
@@ -3931,6 +3950,7 @@ Routing-tool directions options.
 |styleWaypoint|no|**[StyleWaypoint](#datatypesstylewaypoint)**||Stylewaypointoptions|false|
 |styleAvoidAreas|no|**[StyleAvoidAreas](#datatypesstyleavoidareas)**||Styleavoidareasoptions|false|
 |batchProcessing|no|**[BatchProcessing](#datatypesbatchprocessing)**||Batchprocessingoptions|false|
+|shadedRoutingData|no|**[ShadedRoutingData](#datatypesshadedroutingdata)**||Shadedroutingdataoptions|false|
 
 **Example**
 
@@ -3979,6 +3999,24 @@ Routing-tool directions options.
             "active": false,
             "limit": 1000,
             "maximumConcurrentRequests": 3
+        },
+        "shadedRoutingData": {
+            "serviceId": "heigit_ors_shaded",
+            "isShadedRoutingEnabled": true,
+            "shadedRoutingProfiles": ["FOOT"],
+            "shadedFactor": 0.8,
+            "monthReferences": [
+                "141",
+                "172",
+                "202",
+                "233"
+            ],
+            "timeReferences": [
+                "9",
+                "12",
+                "15",
+                "18"
+            ]
         }
     }
 }
@@ -4256,6 +4294,8 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 [inherits]: # (portalConfig.menu.sections.modules)
 
+Tool for displaying and comparing statistical data. Statistics can be selected by category, region and time period and displayed as a table, a chart (line or bar chart) or as a choropleth map with legend. In addition, a reference region or reference value can be selected for a difference comparison, and the displayed data can be downloaded as a CSV file. Vector layers (e.g. WFS or OAF) whose features contain the statistical values as attributes are used as data source.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
 |name|yes|String|"common:menu.statisticDashboard"|The Name of the Tool.|false|
@@ -4343,6 +4383,8 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.colorScheme {data-toc-label='Color Scheme'}
 
+Color scheme for the charts and the reference region. All colors are given as RGBA arrays.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
 |referenceRegion|yes|Float[]|[]|The RGBA color of the Reference region.|false|
@@ -4364,19 +4406,21 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.selectableColorPalettes {data-toc-label='Selectable Color Palettes'}
 
+List of color palettes that can be selected in the legend for coloring the choropleth map. The colors of the individual classes are derived from the given **[ColorBrewer](https://colorbrewer2.org/)** color scheme. If the parameter is not set, the palettes "YlGn", "YlOrRd", "Blues", "Greys", "Greens", "Reds", "Oranges" and "Purples" are offered.
+
 |Name|Required|Type|Default|Description|Expert|
-|----|-------------|---|-------|------------|------|
+|----|--------|----|-------|-----------|------|
 |label|yes|String||The displayed name of the color palette.|false|
-|baseColor|yes|Number[]||The base color as an rgb array|false|
+|key|yes|String||The key of the ColorBrewer color scheme, e.g. "Blues" or "YlGn".|false|
 
 **Example**
 
 ```json
 [
-        {
-            "label": "Blau",
-            "key": "Blues"
-        }
+    {
+        "label": "Blau",
+        "key": "Blues"
+    }
 ]
 ```
 
@@ -4384,12 +4428,14 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data {data-toc-label='Data'}
 
+Configuration of the data source of the statistic dashboard. Defines the layers containing the statistical data and the mapping of their attributes to time, region and statistics.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|----|-----------|------|
-|layerId|yes|String|""|The id of the Layer.|false|
+|layerId|yes|String[]|""|The ids of the Layer.|false|
 |oafRequestCRS|no|String|""|Only for OAF Service - The coordinate reference system of the response geometries. I.e.: 'http://www.opengis.net/def/crs/EPSG/0/25832'|false|
 |oafDataProjectionCode|no|String|""|Only for OAF Service - The projection code of the data. Is needed to render the features on the map. I.e.: 'EPSG:25832'|false|
-|geometryAttribute|yes|String|""|Type of the geometry attribute.|false|
+|geometryAttribute|yes|String[]|""|Type of the geometry attributes (the order must match the order in the layerId parameter).|false|
 |chartDirectionValue|no|String|""|Specifies the number above which the bars in the chart will be switched from vertical to horizontal.|false|
 |timeStepsFilter|yes|**[timeStepsFilter](#portalconfigmenusectionsmodulesstatisticdashboarddatatimestepsfilter)**|""|An object consisting of keys and values where the key contains the number of time groupings and the value contains the description for the grouping.|false|
 |mappingFilter|yes|**[mappingFilter](#portalconfigmenusectionsmodulesstatisticdashboarddatamappingfilter)**|""|This object contains attributes used to filter the map by its values.|false|
@@ -4398,10 +4444,10 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ```json
 {
-    "layerId": "28992",
+    "layerId": ["28992"],
     "oafRequestCRS": "http://www.opengis.net/def/crs/EPSG/0/25832",
     "oafDataProjectionCode": "EPSG:25832",
-    "geometryAttribute": "geom",
+    "geometryAttribute": ["geom"],
     "chartDirectionValue": 10,
     "timeStepsFilter": {
         "5": "Die letzten 5 Jahre",
@@ -4416,7 +4462,7 @@ The shadow tool provides a UI element to define a point in time by using sliders
             "outputFormat": "YYYY"
         },
         "regionNameAttribute": {
-            "attrName": "statistisches_gebiet",
+            "attrName": ["statistisches_gebiet"],
             "name": "Statistisches Gebiet"
         },
         "statisticsAttributes": {
@@ -4453,6 +4499,8 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.timeStepsFilter {data-toc-label='Time Steps Filter'}
 
+Predefined time periods offered in the time selection dropdown in addition to the individual points in time. The key specifies the number of most recent points in time to be selected; the key `all` selects all available points in time.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|-------------|---|-------|------------|------|
 |key:value|ja|String|""|Key: The key is the number of the last "key" entry for dropdown options. Value: The description for the grouping.|false|
@@ -4471,6 +4519,8 @@ The shadow tool provides a UI element to define a point in time by using sliders
 ***
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter {data-toc-label='Mapping Filter'}
+
+Mapping of the feature attributes of the data source to the filters of the tool (time, region and statistic). The values of these attributes are used to fill the filter options.
 
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
@@ -4525,12 +4575,14 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.timeAttribute {data-toc-label='Time Attribute'}
 
+Feature attribute containing the point in time of a statistical value. With `inputFormat` and `outputFormat` the date format of the data can be converted into a display format (e.g. from "YYYY-MM-DD" to "YYYY").
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
 |attrName|yes|String|""|The attribute for the time filters.|false|
 |name|no|String|""|The name of the attribute.|false|
-|inputFormat|no|String|""|Input Format|false|
-|outputFormat|no|String|""|Output Format|false|
+|inputFormat|no|String|""|The date format of the point in time in the data, e.g. "YYYY-MM-DD".|false|
+|outputFormat|no|String|""|The date format in which the point in time is displayed in the tool, e.g. "YYYY".|false|
 
 **Example**
 
@@ -4547,16 +4599,18 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.regionNameAttribute {data-toc-label='Region Name Attribute'}
 
+Feature attribute containing the name of the region. Its values are used to fill the selectable regions in the tool.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
-|attrName|yes|String|""|The attribute of the region.|false|
+|attrName|yes|String[]|""|The attributes for the region (the order must match the order in the layerId parameter).|false|
 |name|no|String|""|The name of the region attribute.|false|
 
 **Example**
 
 ```json
 {
-    "attrName": "statistisches_gebiet",
+    "attrName": ["statistisches_gebiet"],
     "name": "Kreis"
 }
 ```
@@ -4565,12 +4619,15 @@ The shadow tool provides a UI element to define a point in time by using sliders
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.statisticsAttributes {data-toc-label='Statistics Attributes'}
 
+Object containing the statistics selectable in the tool. Each key corresponds to the name of a feature attribute containing the statistical values; the associated value describes the display name, category and further properties of the statistic.
+
 |Name|Required|Type|Default|Description|Expert|
 |----|--------|----|-------|-----------|------|
 |key|yes|String|""|The key of the Statistic attributes.|false|
 |name|yes|String|""|The name of the statisticsAttributes.|false|
 |Category|yes|String|""|The category of the statisticsAttributes. If the category is set, it will be grouped under this category in the category selection.|false|
 |isRelative|no|Boolean|false|Marks the statistic as relative (percentage). Used for the switch between absolute and relative values.|false|
+|specifics|no|**[specifics](#portalconfigmenusectionsmodulesstatisticdashboarddatamappingfilterstatisticsattributesspecifics)**||Statistics can be broken down by characteristics such as age or gender and displayed together in a chart or a table.|false|
 
 **Example**
 
@@ -4580,9 +4637,16 @@ The shadow tool provides a UI element to define a point in time by using sliders
         "name": "Arbeitnehmer (Inland) in 1.000",
         "category": "Beschäftigte"
     },
-    "arbeitslose_jahresdurchschnitt": {
-        "name": "Arbeitslose",
-        "category": "Beschäftigte"
+    "arbeitslose_jahresdurchschnitt":  {
+        "name": "Arbeitslose, Jahresdurchschnitt",
+        "category": "Beschäftigte",
+        "specifics": {
+            "Alter": [
+                "arbeitslose_15_bis_u25_jahresdurchschnitt",
+                "arbeitslose_15_bis_u25_prozent_aller_arbeitslosen_jd",
+                "arbeitslose_55_bis_u65_jahresdurchschnitt"
+            ]
+        }
     },
     "arbeitslose_15_bis_u25_jahresdurchschnitt": {
         "name": "Arbeitslose 15 bis unter 25 Jahre",
@@ -4593,6 +4657,31 @@ The shadow tool provides a UI element to define a point in time by using sliders
         "category": "Beschäftigte",
         "isRelative": true
     }
+}
+```
+
+***
+
+###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.statisticsAttributes.specifics {data-toc-label='Specifics'}
+
+Breakdown of a statistic by characteristics (e.g. age or gender). Each characteristic is shown as a selectable tag in the tool. When a tag is selected, the assigned statistics are displayed together in a chart or a table.
+
+|Name|Required|Type|Default|Description|Expert|
+|----|--------|----|-------|-----------|------|
+|key:value|no|String[]||Key: The name of the characteristic, e.g. "Age". Value: List of keys from **[statisticsAttributes](#portalconfigmenusectionsmodulesstatisticdashboarddatamappingfilterstatisticsattributes)** belonging to this characteristic. Keys not defined in `statisticsAttributes` are ignored with a console warning.|false|
+
+**Example**
+
+```json
+{
+    "Alter": [
+        "arbeitslose_15_bis_u25_jahresdurchschnitt",
+        "arbeitslose_55_bis_u65_jahresdurchschnitt"
+    ],
+    "Geschlecht": [
+        "arbeitslose_maennlich_jahresdurchschnitt",
+        "arbeitslose_weiblich_jahresdurchschnitt"
+    ]
 }
 ```
 
@@ -7060,6 +7149,44 @@ Routing-tool directions batch processing options.
     }
 }
 ```
+
+***
+
+### Datatypes.ShadedRoutingData {data-toc-label='ShadedRoutingData'}
+Routing-tool directions for shaded routing
+
+|Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
+|----|-------------|---|-------|------------|------|
+|serviceId|no|String||The service id to be used.|false|
+|isShadedRoutingEnabled|no|Boolean|false|If shaded routing should be enabled.|false|
+|shadedRoutingProfiles|no|String[]|["FOOT"]|Which profiles should be used for shaded routing (currently only "FOOT").|false|
+|shadedFactor|no|Number|0.8|The factor determining how much emphasis should be placed on shaded routes when calculating a route. Minimum 0, maximum 1|false|
+|monthReferences|nein|String[]|["141","172","202","233"]|The monthly reference dates (day of the year) sent to the service.|false|
+|timeReferences|nein|String[]|["9","12","15","18"]|The time references sent to the service.|false|
+
+**Beispiel**
+
+```json
+{
+    "shadedRoutingData": {
+        "serviceId": "heigit_ors_shaded",
+        "isShadedRoutingEnabled": true,
+        "shadedRoutingProfiles": ["FOOT"],
+        "shadedFactor": 0.8,
+        "monthReferences": [
+            "141",
+            "172",
+            "202",
+            "233"
+        ],
+        "timeReferences": [
+            "9",
+            "12",
+            "15",
+            "18"
+        ]
+    }
+}
 
 ***
 

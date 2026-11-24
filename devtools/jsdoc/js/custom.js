@@ -15,7 +15,7 @@ const THEME = {
 };
 
 const BITBUCKET_BASE = "https://bitbucket.org/geowerkstatt-hamburg/masterportal/";
-const BITBUCKET_SRC_PATH = "src/dev/src/";
+const BITBUCKET_SRC_PATH = "-/blob/dev/src/";
 
 function initTheme () {
     const isDark = localStorage.getItem(THEME.STORAGE_KEY) === THEME.DARK;
@@ -77,7 +77,7 @@ function convertLinksToBitbucketUrl (href) {
     let url = `${BITBUCKET_BASE}${BITBUCKET_SRC_PATH}${file}`;
 
     if (line) {
-        url += `#lines-${line}`;
+        url += `#L-${line}`;
     }
 
     return url;

@@ -13,7 +13,7 @@
   "description": "The MasterPortal as OpenSource Geoportal",
   "repository": {
     "type": "git",
-    "url": "https://bitbucket.org/geowerkstatt-hamburg/masterportal.git"
+    "url": "https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal"
   },
   "main": "src/masterportal.js",
   "scripts": {
@@ -112,7 +112,7 @@
     "shelljs": "^0.10.0",
     "sinon": "22.0.0",
     "sinon-chai": "^4.0.1",
-    "vite": "^8.1.4",
+    "vite": "^8.3.8",
     "vite-plugin-cp": "^6.0.3",
     "vite-plugin-dynamic-import": "^1.6.0",
     "vite-plugin-node-polyfills": "^0.28.0",

@@ -1,6 +1,6 @@
 # config.json 3.0
 
-Die *config.json* enthält die gesamte Konfiguration der Portal-Oberfläche. In ihr wird geregelt welche Elemente sich wo in der Menüleiste befinden, worauf die Karte zentriert werden soll und welche Layer geladen werden sollen. Hier geht es zu einem **[Beispiel](https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/portal/basic/config.json)**.
+Die *config.json* enthält die gesamte Konfiguration der Portal-Oberfläche. In ihr wird geregelt welche Elemente sich wo in der Menüleiste befinden, worauf die Karte zentriert werden soll und welche Layer geladen werden sollen. Hier geht es zu einem **[Beispiel](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/blob/dev/portal/basic/config.json?ref_type=heads)**.
 Die config.json besteht aus der **[portalConfig](#portalconfig)** und der **[layerConfig](#layerconfig)**
 
 **Beispiel**
@@ -816,7 +816,7 @@ Mit verschiedenen Parametern wird die Startansicht der Karte konfiguriert und de
 
 |Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
 |----|-------------|---|-------|------------|------|
-|backgroundImage|nein|String|"https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/doc/config.json.md#portalconfigmapview"|Pfad zum alternativen Hintergrund angeben.|false|
+|backgroundImage|nein|String|"https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/blob/dev/doc/config.json.md#portalconfigmapview"|Pfad zum alternativen Hintergrund angeben.|false|
 |epsg|nein|String|"EPSG:25832"|Der EPSG-Code der Projektion der Karte. Der EPSG-Code muss als namedProjection definiert sein.|false|
 |extent|nein|**[Extent](#datatypesextent)**|[510000.0, 5850000.0, 625000.4, 6000000.0]|Der Map-Extent.|false|
 |mapInteractions|nein|**[mapInteractions](#portalconfigmapmapviewmapinteractions)**||Überschreibt die ol map Interaktionen. Bietet weitere Konfigurationsmöglichkeiten für Steuerungsverhalten und keyboardEventTarget.|false|
@@ -1492,7 +1492,7 @@ Suche bei **[Komoot Photon](https://photon.komoot.io/)**.
 |limit|nein|Number||Gibt die maximale Zahl der gewünschten, ungefilterten Ergebnisse an.|false|
 |lon|nein|Number||Längengrad für den Suchmittelpunkt.|false|
 |osm_tag|nein|string||Filterung für OSM Tags (siehe https://github.com/komoot/photon#filter-results-by-tags-and-values).|false|
-|serviceId|ja|String||Gibt die ID für die URL in der **[rest-services.json](https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/0d136a44a59dd3b64ec986c258763ac08603bf15/doc/rest-services.json.md)** vor.|false|
+|serviceId|ja|String||Gibt die ID für die URL in der **[rest-services.json](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/blob/dev/docs/User/Global-Config/rest-services.json.md?ref_type=heads)** vor.|false|
 |resultEvents|nein|**[resultEvents](#portalconfigmenusearchbarsearchinterfacesresultevents)**|{"onClick": ["setMarker", "zoomToResult"], "onHover": ["setMarker"], "buttons": ["startRouting"]}|Aktionen, die ausgeführt werden, wenn eine Interaktion, z. B. ein Hover oder ein Klick, mit einem Element der Ergebnisliste erfolgt. Folgende events sind möglich: "setMarker", "startRouting", "zoomToResult", "highlight3DTileByCoordinates".|false|
 |type|ja|String|"komootPhoton"|Type der Such-Schnittstelle. Definiert welche Such-Schnittstelle konfiguriert ist.|false|
 
@@ -2004,7 +2004,7 @@ Wenn die `cswUrl` konfiguriert ist, dann werden folgende Properties nicht angeze
 |showAdditionalMetaData|nein|Boolean|true|Metadatenlink zu erweiterten Metadaten anzeigen.|false|
 |title|nein|String|""|Titel der Metadaten. Wird nur angezeigt, wenn `cswUrl` nicht gesetzt ist.  Kann HTML Elemente enthalten.|false|
 |version|nein|Boolean/String|true|Versionsangabe des Masterportals. Mit `true` wird die Masterportalversion automatisch ermittelt. Mit `false` wird die Version ausgeblendet.|false|
-|versionLink|nein|String|"https://bitbucket.org/geowerkstatt-hamburg/masterportal/downloads/"|Link der bei Klick auf die version in einem neuen Tab aufgerufen wird.|false|
+|versionLink|nein|String|"https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/packages/"|Link der bei Klick auf die version in einem neuen Tab aufgerufen wird.|false|
 |ustId|nein|String|""|Umsatzsteueridentifikationsnummer gem. § 27 Umsatzsteuergesetz|false|
 |privacyStatementText|nein|String|"common:modules.about.privacyStatementText"|Text für den Datenschutzabschnitt.|false|
 |privacyStatementUrl|nein|String|""|URL zu der Datenschutzerklärungsseite.|false|
@@ -2956,7 +2956,7 @@ Beispiel für die Konfiguration eines Filters mit einem einzigen Layer. Der Laye
         "visible": true
     },
     "closeGfi": false,
-    "questionLink": "https://bitbucket.org/geowerkstatt-hamburg/addons/src/dev/cosi/manuals/005filter.md",
+    "questionLink": "https://example_help.md",
     "showCurrentlyActiveFilters": true,
     "layerGroups":
     [
@@ -3726,6 +3726,24 @@ Routing-Werkzeug. Ermöglicht Nutzern das Planen von Routen zwischen mehreren Pu
             "active": false,
             "limit": 1000,
             "maximumConcurrentRequests": 3
+        },
+        "shadedRoutingData": {
+            "serviceId": "heigit_ors_shaded",
+            "isShadedRoutingEnabled": true,
+            "shadedRoutingProfiles": ["FOOT"],
+            "shadedFactor": 0.8,
+            "monthReferences": [
+                "141",
+                "172",
+                "202",
+                "233"
+            ],
+            "timeReferences": [
+                "9",
+                "12",
+                "15",
+                "18"
+            ]
         }
     },
     "isochronesSettings": {
@@ -3904,6 +3922,7 @@ Routing-Werkzeug Geosuche Reverse Optionen.
 [type:StyleRoute]: # (Datatypes.StyleRoute)
 [type:CustomPreferences]: # (Datatypes.CustomPreferences)
 [type:CustomAvoidFeatures]: # (Datatypes.CustomAvoidFeatures)
+[type:ShadedRoutingData]: # (Datatypes.ShadedRoutingData)
 
 Routing-Werkzeug Routenplanung Optionen.
 
@@ -3920,6 +3939,7 @@ Routing-Werkzeug Routenplanung Optionen.
 |styleWaypoint|nein|**[StyleWaypoint](#datatypesstylewaypoint)**||Stylewaypointoptionen|false|
 |styleAvoidAreas|nein|**[StyleAvoidAreas](#datatypesstyleavoidareas)**||Styleavoidareasoptionen|false|
 |batchProcessing|nein|**[BatchProcessing](#datatypesbatchprocessing)**||Batchprocessingoptionen|false|
+|shadedRoutingData|nein|**[ShadedRoutingData](#datatypesshadedroutingdata)**||Shadedroutingoptionen|false|
 
 **Beispiel**
 
@@ -3968,6 +3988,24 @@ Routing-Werkzeug Routenplanung Optionen.
             "active": false,
             "limit": 1000,
             "maximumConcurrentRequests": 3
+        },
+        "shadedRoutingData": {
+            "serviceId": "heigit_ors_shaded",
+            "isShadedRoutingEnabled": true,
+            "shadedRoutingProfiles": ["FOOT"],
+            "shadedFactor": 0.8,
+            "monthReferences": [
+                "141",
+                "172",
+                "202",
+                "233"
+            ],
+            "timeReferences": [
+                "9",
+                "12",
+                "15",
+                "18"
+            ]
         }
     }
 }
@@ -4243,6 +4281,8 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
 
 [inherits]: # (portalConfig.menu.sections.modules)
 
+Werkzeug zur Anzeige und zum Vergleich statistischer Daten. Statistiken können nach Kategorie, Region und Zeitraum ausgewählt und als Tabelle, Diagramm (Linien- bzw. Balkendiagramm) oder als Choroplethenkarte mit Legende dargestellt werden. Zusätzlich kann eine Referenzregion bzw. ein Referenzwert für einen Differenzvergleich gewählt und die angezeigten Daten als CSV-Datei heruntergeladen werden. Als Datenquelle werden Vektorlayer (z.B. WFS oder OAF) verwendet, deren Features die statistischen Werte als Attribute enthalten.
+
 |Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
 |----|-------------|---|-------|------------|------|
 |name|ja|String|"common:menu.statisticDashboard"|Der Name des StatisticDashboard Werkzeug.|false|
@@ -4330,6 +4370,8 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.colorScheme {data-toc-label='Color Scheme'}
 
+Farbschema für die Darstellung der Diagramme und der Referenzregion. Alle Farben werden als RGBA-Array angegeben.
+
 |Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
 |----|-------------|---|-------|------------|------|
 |referenceRegion|ja|Float[]|[]|Die RGBA-Farbe der Referenzregions.|false|
@@ -4351,20 +4393,22 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.selectableColorPalettes {data-toc-label='Selectable Color Palettes'}
 
+Liste der Farbpaletten, die in der Legende für die Einfärbung der Choroplethenkarte ausgewählt werden können. Die Farben der einzelnen Klassen werden aus dem angegebenen **[ColorBrewer](https://colorbrewer2.org/)**-Farbschema abgeleitet. Wird der Parameter nicht gesetzt, werden die Paletten "YlGn", "YlOrRd", "Blues", "Greys", "Greens", "Reds", "Oranges" und "Purples" angeboten.
+
 |Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
 |----|-------------|---|-------|------------|------|
 |label|ja|String||Der im Dropdown anzuzeigende Name der Palette.|false|
-|baseColor|ja|Number[]||Die Basisfarbe als rgb-Array.|false|
+|key|ja|String||Der Schlüssel des ColorBrewer-Farbschemas, z.B. "Blues" oder "YlGn".|false|
 
 **Beispiel**
 
 ```json
-{
-        {
-            "label": "Blau",
-            "key": "Blues"
-        }
-}
+[
+    {
+        "label": "Blau",
+        "key": "Blues"
+    }
+]
 ```
 
 ***
@@ -4372,12 +4416,14 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data {data-toc-label='Data'}
 
+Konfiguration der Datenquelle des Statistik Dashboards. Hier werden die Layer mit den statistischen Daten sowie die Zuordnung ihrer Attribute zu Zeit, Region und Statistiken festgelegt.
+
 |Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
 |----|-------------|---|------|------------|------|
-|layerId|ja|String|""|Die ID des Layers.|false|
+|layerId|ja|String[]|""|Die IDs der Layer.|false|
 |oafRequestCRS|no|String|""|Nur für OAF-Dienste - Das Koordinatenreferenzsystem in dem die Antwort des OAF Dienstes erfolgen soll. Zum Beispiel: 'http://www.opengis.net/def/crs/EPSG/0/25832'|false|
 |oafDataProjectionCode|no|String|""|Nur für OAF-Dienste - Der Projektionscode der Daten, die vom Dienst als Antwort kommen. Wird benötigt, um die Features auf der Karte anzeigen zu können. Zum Beispiel: 'EPSG:25832'|false|
-|geometryAttribute|ja|String|""|Typ des Geometrieattributs.|false|
+|geometryAttribute|ja|String[]|""|Typ des Geometrieattributs der Layer (Reihenfolge muss zur Reihenfolge im Parameter 'layerId' passen).|false|
 |chartDirectionValue|nein|String|""|Gibt die Anzahl an, ab der die Balken im Diagramm von vertikal zu horizontal wechseln.|false|
 |timeStepsFilter|yes|**[timeStepsFilter](#portalconfigmenusectionsmodulesstatisticdashboarddatatimestepsfilter)**|""|Ein Objekt welches aus Schlüsseln und Werten besteht bei denen der Schlüssel die Anzahl an Zeitgruppierungen und der Wert die Beschreibung für die Gruppierung beinhaltet.|false|
 |mappingFilter|ja|**[mappingFilter](#portalconfigmenusectionsmodulesstatisticdashboarddatamappingfilter)**|""|Dieses Objekt beinhaltet Attribute, die dazu dienen die Filter mit den Werten zu befüllen.|false|
@@ -4386,10 +4432,10 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
 
 ```json
 {
-    "layerId": "28992",
+    "layerId": ["28992"],
     "oafRequestCRS": "http://www.opengis.net/def/crs/EPSG/0/25832",
     "oafDataProjectionCode": "EPSG:25832",
-    "geometryAttribute": "geom",
+    "geometryAttribute": ["geom"],
     "chartDirectionValue": 10,
     "timeStepsFilter": {
         "5": "Die letzten 5 Jahre",
@@ -4404,7 +4450,7 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
             "outputFormat": "YYYY"
         },
         "regionNameAttribute": {
-            "attrName": "statistisches_gebiet",
+            "attrName": ["statistisches_gebiet"],
             "name": "Statistisches Gebiet"
         },
         "statisticsAttributes": {
@@ -4441,6 +4487,8 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.timeStepsFilter {data-toc-label='Time Steps Filter'}
 
+Vordefinierte Zeiträume, die zusätzlich zu den einzelnen Zeitpunkten im Dropdown der Zeitauswahl angeboten werden. Der Schlüssel gibt die Anzahl der jüngsten Zeitpunkte an, die ausgewählt werden; mit dem Schlüssel `all` werden alle verfügbaren Zeitpunkte ausgewählt.
+
 |Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
 |----|-------------|---|-------|------------|------|
 |key:value|ja|String|""|Key: Der Schlüssel ist die Anzahl des letzten "key"-Eintrags für Dropdown-Optionen. Value: Die Beschreibung für die Gruppierung.|false|
@@ -4459,6 +4507,8 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
 ***
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter {data-toc-label='Mapping Filter'}
+
+Zuordnung der Feature-Attribute der Datenquelle zu den Filtern des Werkzeugs (Zeit, Region und Statistik). Aus den Werten dieser Attribute werden die Auswahlmöglichkeiten der Filter befüllt.
 
 |Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
 |----|-------------|---|-------|------------|------|
@@ -4513,12 +4563,14 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.timeAttribute {data-toc-label='Time Attribute'}
 
+Attribut der Features, das den Zeitpunkt eines statistischen Wertes enthält. Über `inputFormat` und `outputFormat` kann das Datumsformat der Daten in ein Anzeigeformat umgewandelt werden (z.B. von "YYYY-MM-DD" nach "YYYY").
+
 |Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
 |----|-------------|---|-------|------------|------|
 |attrName|ja|String|""|Das Attribut für die Zeit-Filter.|false|
 |name|nein|String|""|Die Bezeichnung des Attributes.|false|
-|inputFormat|nein|String|""|Eingabeformat|false|
-|outputFormat|nein|String|""|Ausgabeformat|false|
+|inputFormat|nein|String|""|Das Datumsformat, in dem der Zeitpunkt in den Daten vorliegt, z.B. "YYYY-MM-DD".|false|
+|outputFormat|nein|String|""|Das Datumsformat, in dem der Zeitpunkt im Werkzeug angezeigt wird, z.B. "YYYY".|false|
 
 **Beispiel**
 
@@ -4535,16 +4587,18 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.regionNameAttribute {data-toc-label='Region Name Attribute'}
 
+Attribut der Features, das den Namen der Region enthält. Aus den Werten werden die auswählbaren Regionen im Werkzeug befüllt.
+
 |Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
 |----|-------------|---|-------|------------|------|
-|attrName|ja|String|""|Das Attribut für die Region.|false|
+|attrName|ja|String[]|""|Die Attribute für die Region (die Reihenfolge muss mit der Reihenfolge im Parameter layerId übereinstimmen).|false|
 |name|no|String|""|Der Name des Region Attributs.|false|
 
 **Beispiel**
 
 ```json
 {
-    "attrName": "statistisches_gebiet",
+    "attrName": ["statistisches_gebiet"],
     "name": "Kreis"
 }
 ```
@@ -4553,12 +4607,15 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
 
 ###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.statisticsAttributes {data-toc-label='Statistics Attributes'}
 
+Objekt mit den im Werkzeug auswählbaren Statistiken. Jeder Schlüssel entspricht dem Namen eines Feature-Attributs, das die statistischen Werte enthält; der zugehörige Wert beschreibt Anzeigename, Kategorie und weitere Eigenschaften der Statistik.
+
 |Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
 |----|-------------|---|-------|------------|------|
 |key|ja|String|""|Der Schlüssel des statistik Attributes.|false|
 |name|ja|String|""|Die Bezeichnung des statistik Attributes.|false|
 |Category|ja|String|""|Die Kategorie des statistik Attributes. Wenn die Kategorie gesetzt ist, wird es in der Kategorieauswahl unter dieser Kategorie gruppiert.|false|
 |isRelative|nein|Boolean|false|Kennzeichnet die Statistik als relativ (Prozentwert). Wird für den Umschalter zwischen absoluten und relativen Werten verwendet.|false|
+|specifics|nein|**[specifics](#portalconfigmenusectionsmodulesstatisticdashboarddatamappingfilterstatisticsattributesspecifics)**||Statistiken lassen sich nach Merkmalen wie Alter oder Geschlecht aufschlüsseln und gemeinsam in einem Diagramm oder Tabelle darstellen.|false|
 
 **Beispiel**
 
@@ -4568,9 +4625,16 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
         "name": "Arbeitnehmer (Inland) in 1.000",
         "category": "Beschäftigte"
     },
-    "arbeitslose_jahresdurchschnitt": {
-        "name": "Arbeitslose",
-        "category": "Beschäftigte"
+    "arbeitslose_jahresdurchschnitt":  {
+        "name": "Arbeitslose, Jahresdurchschnitt",
+        "category": "Beschäftigte",
+        "specifics": {
+            "Alter": [
+                "arbeitslose_15_bis_u25_jahresdurchschnitt",
+                "arbeitslose_15_bis_u25_prozent_aller_arbeitslosen_jd",
+                "arbeitslose_55_bis_u65_jahresdurchschnitt"
+            ]
+        }
     },
     "arbeitslose_15_bis_u25_jahresdurchschnitt": {
         "name": "Arbeitslose 15 bis unter 25 Jahre",
@@ -4581,6 +4645,31 @@ Das ShadowTool bietet eine Oberfläche zur Definition einer Zeitangabe. Über Sl
         "category": "Beschäftigte",
         "isRelative": true
     }
+}
+```
+
+***
+
+###### portalConfig.menu.sections.modules.statisticDashboard.data.mappingFilter.statisticsAttributes.specifics {data-toc-label='Specifics'}
+
+Aufschlüsselung einer Statistik nach Merkmalen (z.B. Alter oder Geschlecht). Jedes Merkmal wird im Werkzeug als auswählbarer Tag angezeigt. Bei Auswahl eines Tags werden die zugeordneten Statistiken gemeinsam in einem Diagramm oder einer Tabelle dargestellt.
+
+|Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
+|----|-------------|---|-------|------------|------|
+|key:value|nein|String[]||Key: Die Bezeichnung des Merkmals, z.B. "Alter". Value: Liste von Schlüsseln aus **[statisticsAttributes](#portalconfigmenusectionsmodulesstatisticdashboarddatamappingfilterstatisticsattributes)**, die zu diesem Merkmal gehören. Schlüssel, die in `statisticsAttributes` nicht definiert sind, werden mit einer Warnung in der Konsole ignoriert.|false|
+
+**Beispiel**
+
+```json
+{
+    "Alter": [
+        "arbeitslose_15_bis_u25_jahresdurchschnitt",
+        "arbeitslose_55_bis_u65_jahresdurchschnitt"
+    ],
+    "Geschlecht": [
+        "arbeitslose_maennlich_jahresdurchschnitt",
+        "arbeitslose_weiblich_jahresdurchschnitt"
+    ]
 }
 ```
 
@@ -7042,6 +7131,46 @@ Routing-Werkzeug Routenplanung und Erreichbarkeitsanalysen Stapelverarbeitung Op
         "active": false,
         "limit": 1000,
         "maximumConcurrentRequests": 3
+    }
+}
+
+```
+
+***
+
+### Datatypes.ShadedRoutingData {data-toc-label='ShadedRoutingData'}
+Routing-Werkzeug Routenplanung für schattige Wegführung
+
+|Name|Verpflichtend|Typ|Default|Beschreibung|Expert|
+|----|-------------|---|-------|------------|------|
+|serviceId|nein|String||Welche Service ID verwendet werden soll.|false|
+|isShadedRoutingEnabled|nein|Boolean|false|Ob schattige Wegführung aktiviert sein soll.|false|
+|shadedRoutingProfiles|nein|String[]|["FOOT"]|Welche Profile schattige Wegführung unterstützen und verwenden (zur Zeit nur "FOOT").|false|
+|shadedFactor|nein|Number|0.8|Der Faktor, wie stark eine schattige Wegführung bei der Routenberechnung ins Gewicht fallen soll. Minimum 0, Maximum 1|false|
+|monthReferences|nein|String[]|["141","172","202","233"]|Die Monatsreferenzen (Tag im Jahr), die an den Dienst geschickt werden.|false|
+|timeReferences|nein|String[]|["9","12","15","18"]|Die Uhrzeitreferenzen, die an den Dienst geschickt werden.|false|
+
+**Beispiel**
+
+```json
+{
+    "shadedRoutingData": {
+        "serviceId": "heigit_ors_shaded",
+        "isShadedRoutingEnabled": true,
+        "shadedRoutingProfiles": ["FOOT"],
+        "shadedFactor": 0.8,
+        "monthReferences": [
+            "141",
+            "172",
+            "202",
+            "233"
+        ],
+        "timeReferences": [
+            "9",
+            "12",
+            "15",
+            "18"
+        ]
     }
 }
 

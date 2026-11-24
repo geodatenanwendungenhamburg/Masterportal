@@ -16,7 +16,7 @@ import {RoutingDirections} from "@modules/routing/js/classes/routing-directions.
 import {RoutingGeosearchResult} from "@modules/routing/js/classes/routing-geosearch-result.js";
 
 describe("src/modules/routing/store/directions/actionsDirections.js", () => {
-    let state, commitSpy, commit, dispatchSpy, dispatch, dispatchMocks, getters, rootState, waypoints, wgs84Coordinates, routingDirectionsWaypointSource, routingDirectionsAvoidSource, routingDirectionsAvoidPointSource, routingDirectionsResult, routeFeature, highlightFeature, startWaypoint, endWaypoint, avoidPolygonCoordinates, avoidPointCenter, routingRestrictionIsValid, allHGVRestrictionsValid;
+    let state, commitSpy, commit, dispatchSpy, dispatch, dispatchMocks, getters, rootState, waypoints, wgs84Coordinates, routingDirectionsWaypointSource, routingDirectionsAvoidSource, routingDirectionsAvoidPointSource, routingDirectionsResult, routeFeature, highlightFeature, alternativeRouteFeature, startWaypoint, endWaypoint, avoidPolygonCoordinates, avoidPointCenter, routingRestrictionIsValid, allHGVRestrictionsValid, isShadedRoutingActive;
 
     beforeEach(() => {
         avoidPolygonCoordinates = [[[8.1, 51.1], [8.2, 51.2], [8.3, 51.3], [8.1, 51.1]]];
@@ -41,12 +41,20 @@ describe("src/modules/routing/store/directions/actionsDirections.js", () => {
 
         routeFeature = new Feature({
             geometry: new LineString([[8.1, 51.1], [8.2, 51.2]]),
-            isHighlight: false
+            isHighlight: false,
+            alternative: false
         });
 
         highlightFeature = new Feature({
             geometry: new LineString([[8.3, 51.3], [8.4, 51.4]]),
-            isHighlight: true
+            isHighlight: true,
+            alternative: false
+        });
+
+        alternativeRouteFeature = new Feature({
+            geometry: new LineString([[8.1, 51.1], [8.2, 51.2]]),
+            isHighlight: false,
+            alternative: true
         });
 
         startWaypoint = new RoutingWaypoint({index: 0, source: routingDirectionsWaypointSource});
@@ -74,6 +82,7 @@ describe("src/modules/routing/store/directions/actionsDirections.js", () => {
             axleload: true
         };
         allHGVRestrictionsValid = true;
+        isShadedRoutingActive = false;
 
         commitSpy = sinon.spy();
         commit = (...args) => {
@@ -85,7 +94,8 @@ describe("src/modules/routing/store/directions/actionsDirections.js", () => {
             fetchDirections: routingDirectionsResult,
             getDirectionsCoordinatesWgs84: wgs84Coordinates,
             getRouteFeature: routeFeature,
-            getHighlightFeature: highlightFeature
+            getHighlightFeature: highlightFeature,
+            getAlternativeRouteFeature: alternativeRouteFeature
         };
         dispatch = (...args) => {
             dispatchSpy(...args);
@@ -104,7 +114,8 @@ describe("src/modules/routing/store/directions/actionsDirections.js", () => {
             directionsCoordinates: wgs84Coordinates,
             waypoints: waypoints,
             routingRestrictionIsValid: routingRestrictionIsValid,
-            allHGVRestrictionsValid: allHGVRestrictionsValid
+            allHGVRestrictionsValid: allHGVRestrictionsValid,
+            isShadedRoutingActive: isShadedRoutingActive
         };
 
         rootState = {
@@ -134,13 +145,18 @@ describe("src/modules/routing/store/directions/actionsDirections.js", () => {
                 speedProfile: "HGV",
                 preference: "SHORTEST"
             },
+            shadedRoutingData: {
+                isShadedRoutingEnabled: false,
+                shadedRoutingProfiles: ["FOOT"]
+            },
             routingAvoidFeaturesOptions: [],
             waypoints: waypoints,
             addStartEndPoint: -1,
             directionsRouteSource: new VectorSource({
                 features: [
                     routeFeature,
-                    highlightFeature
+                    highlightFeature,
+                    alternativeRouteFeature
                 ]
             }),
             directionsWaypointSource: routingDirectionsWaypointSource,
@@ -198,6 +214,7 @@ describe("src/modules/routing/store/directions/actionsDirections.js", () => {
         expect(dispatchSpy.args).to.deep.equal([
             ["getDirectionsCoordinatesWgs84"],
             ["getRouteFeature"],
+            ["getAlternativeRouteFeature"],
             ["resetRoutingDirectionsResults"],
             ["fetchDirections", {wgs84Coords: wgs84Coordinates, instructions: true}],
             ["getDirectionsCoordinatesWgs84"]
@@ -208,11 +225,13 @@ describe("src/modules/routing/store/directions/actionsDirections.js", () => {
         await actionsDirections.resetRoutingDirectionsResults({state, getters, commit, dispatch, rootState});
 
         expect(commitSpy.args).to.deep.equal([
-            ["setRoutingDirections", null]
+            ["setRoutingDirections", null],
+            ["setRoutingDirectionsAlt", null]
         ]);
 
         expect(dispatchSpy.args).to.deep.equal([
-            ["getRouteFeature"]
+            ["getRouteFeature"],
+            ["getAlternativeRouteFeature"]
         ]);
     });
 
@@ -302,6 +321,7 @@ describe("src/modules/routing/store/directions/actionsDirections.js", () => {
             ["createDirectionsAvoidModifyInteractionListener"],
             ["createDirectionsAvoidPointTranslateInteractionListener"],
             ["createDirectionsRouteModifyInteractionListener"],
+            ["createDirectionsRouteSelectInteractionListener"],
             ["Maps/addLayer", state.directionsRouteLayer, {root: true}],
             ["Maps/addLayer", state.directionsWaypointsLayer, {root: true}],
             ["Maps/addLayer", state.directionsAvoidLayer, {root: true}],
@@ -537,7 +557,8 @@ describe("src/modules/routing/store/directions/actionsDirections.js", () => {
             expect(waypoints[0].getFeature().getGeometry().getCoordinates()).deep.to.equal([]);
 
             expect(commitSpy.args).to.deep.equal([
-                ["setRoutingDirections", null]
+                ["setRoutingDirections", null],
+                ["setRoutingDirectionsAlt", null]
             ]);
         });
 
@@ -658,7 +679,7 @@ describe("src/modules/routing/store/directions/actionsDirections.js", () => {
             expect(dispatchSpy.secondCall.args[1]).to.be.deep.equals({index: 1});
             expect(dispatchSpy.thirdCall.args[0]).to.be.equals("removeWaypoint");
             expect(dispatchSpy.thirdCall.args[1]).to.be.deep.equals({index: 0});
-            expect(commitSpy.callCount).equal(1);
+            expect(commitSpy.callCount).equal(2);
             expect(commitSpy.firstCall.args[0]).to.be.equals("setRoutingDirections");
             expect(commitSpy.firstCall.args[1]).to.be.null;
             expect(getters.directionsRouteSource.getFeatures.callCount).equal(1);

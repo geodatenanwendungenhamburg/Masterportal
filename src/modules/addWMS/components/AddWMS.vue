@@ -1,5 +1,7 @@
 <script>
 import {mapGetters, mapActions} from "vuex";
+import {mapState} from "pinia";
+import useAddWMSStore from "../store/indexAddWMS.js";
 import {WMSCapabilities} from "ol/format.js";
 import {intersects} from "ol/extent.js";
 import crs from "@masterportal/masterportalapi/src/crs.js";
@@ -35,7 +37,7 @@ export default {
         };
     },
     computed: {
-        ...mapGetters("Modules/AddWMS", ["exampleURLs", "featureCount", "visibility", "showInLayerTree"]),
+        ...mapState(useAddWMSStore, ["exampleURLs", "featureCount", "visibility", "showInLayerTree"]),
         ...mapGetters("Maps", ["projection", "mode"]),
         ...mapGetters(["mapViewSettings", "portalConfig"])
     },

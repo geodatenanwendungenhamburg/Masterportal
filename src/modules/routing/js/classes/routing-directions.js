@@ -10,6 +10,8 @@ class RoutingDirections {
      * @param {number} duration of the route in seconds.
      * @param {Array<Array<number>>} lineString - Array of [lng, lat] coordinate pairs representing the route
      * @param {Array<number>} lineStringWaypointIndex to find out where the waypoints on the linestring are.
+     * @param {Object} elevationProfile data describing elevation profile.
+     * @param {Object} extras further information for (e.g.) shaded routing.
      */
     constructor ({
         bbox,
@@ -17,7 +19,8 @@ class RoutingDirections {
         duration,
         lineString,
         lineStringWaypointIndex,
-        elevationProfile
+        elevationProfile,
+        extras
     }) {
         this.bbox = bbox;
         this.distance = distance;
@@ -25,6 +28,7 @@ class RoutingDirections {
         this.lineString = lineString;
         this.lineStringWaypointIndex = lineStringWaypointIndex;
         this.elevationProfile = elevationProfile;
+        this.extras = extras;
         this.segments = [];
     }
 

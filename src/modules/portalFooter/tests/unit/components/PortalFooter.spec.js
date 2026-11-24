@@ -1,18 +1,17 @@
 import {createStore} from "vuex";
-import {createPinia, setActivePinia} from "pinia";
 import {useAboutStore} from "@modules/about/store/aboutStore.js";
-import {useMenuStore} from "@modules/menu/menu-store/menuStore.js";
 import {shallowMount} from "@vue/test-utils";
 import PortalFooterComponent from "@modules/portalFooter/components/PortalFooter.vue";
 import {expect} from "chai";
 import sinon from "sinon";
-
+import {initTestPinia} from "@devtools/tests/initTestPinia.js";
 
 describe("src/modules/portalFooter/components/PortalFooter.vue", () => {
     let isMobile,
         uiStyle,
         store,
         pinia,
+        menuStore,
         hideImprint,
         urls;
 
@@ -26,13 +25,8 @@ describe("src/modules/portalFooter/components/PortalFooter.vue", () => {
         isMobile = false;
         uiStyle = "default";
         hideImprint = false;
-        pinia = createPinia();
-        setActivePinia(pinia);
-
+        ({pinia, menuStore} = initTestPinia());
         useAboutStore().hideImprintInFooter = hideImprint;
-
-        const menuStore = useMenuStore();
-
         menuStore.mainMenu.expanded = true;
         menuStore.secondaryMenu.expanded = true;
         menuStore.mainMenu.sections = [

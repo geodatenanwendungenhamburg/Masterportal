@@ -53,7 +53,7 @@ export const useAboutStore = defineStore("about", {
         showAdditionalMetaData: true,
         title: "",
         version: true,
-        versionLink: "https://bitbucket.org/geowerkstatt-hamburg/masterportal/downloads/",
+        versionLink: "https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/packages/",
         ustId: "",
         privacyStatementText: "",
         privacyStatementUrl: "",

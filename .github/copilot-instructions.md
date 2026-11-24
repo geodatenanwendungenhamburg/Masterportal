@@ -130,7 +130,7 @@ Prefer the path aliases (`@appstore`, `@shared`, `@core`, `@modules`, `@plugins`
 ---
 
 ## Addon System
-Addons live in `addons/` — a **co-located independent Git repository** (not a submodule; has its own `.git/` directory and a separate remote at `bitbucket.org/geowerkstatt-hamburg/addons.git`). Addon changes must be committed and pushed to the addons remote independently from the main repo. It has its own `package.json` and `CHANGELOG.md`. Three steps to add one:
+Addons live in `addons/` — a **co-located independent Git repository** (not a submodule; has its own `.git/` directory and a separate remote at `https://gitlab.opencode.de/lgvhh/urban-data-solutions/addons`). Addon changes must be committed and pushed to the addons remote independently from the main repo. It has its own `package.json` and `CHANGELOG.md`. Three steps to add one:
 1. Create `addons/{name}/` with `index.js`, `components/`, `store/`, `locales/`
 2. Register in `addons/addonsConf.json`: `"myAddon": { "type": "tool" }` (add `"path"` only when the folder name differs from the key)
 3. Activate per portal: add the key to `Config.addons` in `portal/{name}/config.js`. The key must also be registered in `addons/addonsConf.json`.

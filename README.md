@@ -1,6 +1,6 @@
 # Masterportal
 
-The Masterportal is a tool-kit to create geo web applications based on [OpenLayers](https://openlayers.org), [Vue.js](https://vuejs.org/) and [Cesium](https://cesium.com/platform/cesiumjs/) for 3D functionality. The Masterportal is Open Source Software published under the [MIT License](https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/dev/License.txt).
+The Masterportal is a tool-kit to create geo web applications based on [OpenLayers](https://openlayers.org), [Vue.js](https://vuejs.org/) and [Cesium](https://cesium.com/platform/cesiumjs/) for 3D functionality. The Masterportal is Open Source Software published under the [MIT License](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/blob/dev/License.txt).
 
 The Masterportal is a project by [Geowerkstatt Hamburg](https://www.hamburg.de/geowerkstatt/).
 
@@ -17,8 +17,11 @@ The following repositories are affected:
 All pull requests and branches will be migrated. To avoid issues, please close any open pull requests beforehand.
 
 Starting November 25, 2026, we will use OpenCode for all further development:
+
 https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/tree/dev
+
 https://gitlab.opencode.de/lgvhh/urban-data-solutions/addons/-/tree/dev
+
 https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportalapi/-/tree/master
 
 On opencode, Two-factor authentication (2FA) is required to log in.
@@ -41,7 +44,7 @@ To try out the new version just checkout this tag and run "npm install" and "npm
 
 Please be aware of the following:
 
-**We appreciate hints, feedback and communication of bugs! Please use the Issuetracker and tag your issue with "v3.x.x"**
+**We appreciate hints, feedback and communication of bugs! Please use the [Issue tracker](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/work_items) select the template and tag your work items with version, severity and type.**
 
 ## Roadmap
 Our further Roadmap is to work further on Masterportal Version 3. Support and bug fixing ended for V2.x in the end of 2024.
@@ -65,7 +68,8 @@ New LTS minor versions (based on the current version 3 development branch) are r
 
 ## User section
 
-* [Download](https://bitbucket.org/geowerkstatt-hamburg/masterportal/downloads/)
+* [Download openCoDE](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/packages)
+* [Download Bitbucket](https://bitbucket.org/geowerkstatt-hamburg/masterportal/downloads/)
 * [Quick start for users](./docs/Setup/setup.md)
 * [User documentation](./docs/User/About.md)
 * [User documentation online](https://www.masterportal.org/dokumentation)
@@ -74,8 +78,6 @@ New LTS minor versions (based on the current version 3 development branch) are r
 
 ## Developer section
 ### Community
-
-The Bitbucket issue tracker is being removed on August 20, 2026. All issues have been migrated to openCode. You can access them via the link listed below, where you can also create new issues.
 
 **Please do not report security vulnerabilities via the public issue tracker.** Instead, report them privately by email as described in our [Security Policy](./SECURITY.md).
 
@@ -111,8 +113,6 @@ git update-index --no-assume-unchanged .copilotignore
     * A PrePushHook with no errors
     * Hints if your contribution contains adopted external code
     * Unit tests for new functions or updated tests for bugfixes
-
-* [From July 1, 2026 Bitbucket deprecated the option of forked repositories outside the parent workspace](https://community.atlassian.com/forums/Bitbucket-articles/Deprecation-of-Forked-Repositories-Outside-the-Parent-Workspace/ba-p/3155743)
     * External contributors can contact the product care team via [geodatenanwendungen@gv.hamburg.de](mailto:geodatenanwendungen@gv.hamburg.de) for further pull request steps.
     * Members or service providers of the Implementierungspartnerschaft Masterportal can relate to the workflow described here: [Workflow for contributors of the Implementierungspartnerschaft](https://lgv-hamburg.atlassian.net/jira/software/c/projects/IPM/boards/254?selectedIssue=IPM-145)
 

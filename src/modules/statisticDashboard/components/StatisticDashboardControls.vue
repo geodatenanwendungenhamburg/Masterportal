@@ -18,11 +18,6 @@ export default {
         StatisticDashboardCarousel
     },
     props: {
-        showGrid: {
-            type: Boolean,
-            required: false,
-            default: false
-        },
         specificOption: {
             type: String,
             required: false,
@@ -38,11 +33,6 @@ export default {
             required: false,
             default: true
         },
-        showChart: {
-            type: Boolean,
-            required: false,
-            default: false
-        },
         valueRangeMinimum: {
             type: [Number, String],
             required: false,
@@ -54,6 +44,11 @@ export default {
             default: 100
         },
         isSpecificsRegionGrid: {
+            type: Boolean,
+            required: false,
+            default: false
+        },
+        showGrid: {
             type: Boolean,
             required: false,
             default: false
@@ -294,11 +289,11 @@ export default {
             />
         </div>
         <div
-            v-if="showChart && !showGrid"
+            v-if="showStatisticnameInChart"
             class="d-flex justify-content-end gap-2 mb-3"
         >
             <div
-                v-if="showStatisticnameInChart && (specificOption === 'total' || isSpecificsRegionGrid)"
+                v-if="!showGrid && (specificOption === 'total' || isSpecificsRegionGrid)"
                 class="back-overview d-flex"
                 role="button"
                 tabindex="0"
@@ -314,7 +309,10 @@ export default {
                     {{ $t(isSpecificsRegionGrid ? 'common:modules.statisticDashboard.backToAllRegions' : 'common:modules.statisticDashboard.backToOverview') }}
                 </span>
             </div>
-            <div class="dropdown ms-auto">
+            <div
+                v-if="chosenStatisticName !== 'all'"
+                class="dropdown ms-auto"
+            >
                 <FlatButton
                     id="chart-settings-button"
                     customclass="dropdown-toggle"

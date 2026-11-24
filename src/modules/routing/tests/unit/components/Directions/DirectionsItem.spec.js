@@ -22,6 +22,7 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
         setMapInteractionModeSpy,
         activeSpeedProfile,
         elevation,
+        isShadedRoutingEnabled,
         store,
         wrapper;
 
@@ -32,6 +33,7 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
         routingDirections = null;
         activeSpeedProfile = "CAR";
         elevation = false;
+        isShadedRoutingEnabled = false;
         directionsWaypointsSourceSpy = sinon.spy(() => ({
             getFeatures: sinon.stub().returns([])
         }));
@@ -70,7 +72,10 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
                                         routingDirections: () => routingDirections,
                                         settings: () => {
                                             return {
-                                                speedProfile: activeSpeedProfile
+                                                speedProfile: activeSpeedProfile,
+                                                shadedRoutingData: {
+                                                    toggleState: false
+                                                }
                                             };
                                         },
                                         waypoints: () => [
@@ -92,6 +97,7 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
                                         setDirectionsAvoidPointSource: sinon.stub(),
                                         setMapInteractionMode: sinon.stub(),
                                         setRoutingDirections: sinon.stub(),
+                                        setRoutingDirectionsAlt: sinon.stub(),
                                         setRoutingAvoidFeaturesOptions: sinon.stub()
                                     },
                                     actions: {
@@ -109,6 +115,10 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
                                         batchProcessing: {
                                             active: batchProcessingActive,
                                             enabled: batchProcessingEnabled
+                                        },
+                                        shadedRoutingData: {
+                                            isShadedRoutingEnabled: isShadedRoutingEnabled,
+                                            shadedRoutingProfiles: ["FOOT"]
                                         }
                                     };
                                 }
@@ -484,6 +494,7 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
         sinon.stub(DirectionsComponent.methods, "appendModalToBody");
         const removeWaypoint = sinon.spy(),
             setRoutingDirections = sinon.spy(),
+            setRoutingDirectionsAlt = sinon.spy(),
             clearDirectionsAvoidSource = sinon.spy(),
             clearDirectionsAvoidPointSource = sinon.spy();
 
@@ -499,11 +510,13 @@ describe("src/modules/routing/components/Directions/DirectionsItem.vue", () => {
         }});
 
         wrapper.vm.setRoutingDirections = setRoutingDirections;
+        wrapper.vm.setRoutingDirectionsAlt = setRoutingDirectionsAlt;
         wrapper.vm.removeWaypoint = removeWaypoint;
         wrapper.vm.reset();
 
         expect(removeWaypoint.calledTwice).to.be.true;
         expect(setRoutingDirections.calledOnce).to.be.true;
+        expect(setRoutingDirectionsAlt.calledOnce).to.be.true;
         expect(clearDirectionsAvoidSource.calledOnce).to.be.true;
         expect(clearDirectionsAvoidPointSource.calledOnce).to.be.true;
     });
