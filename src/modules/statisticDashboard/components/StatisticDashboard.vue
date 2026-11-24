@@ -183,7 +183,8 @@ export default {
             "valueDisplay",
             "statisticDescriptions"
         ]),
-        ...mapGetters("Maps", ["projection"]),
+        .../** @type {Record<string, any>} */
+            (mapGetters("Maps", ["projection"])),
 
         /**
          * Checks if all filter settings are set.
@@ -408,6 +409,7 @@ export default {
                     groupBy: this.isSpecificsRegionGrid ? this.regionColumnName : "",
                     exportData: this.specificsExportData,
                     totalProp: this.getTotalProp(this.addTotalCount && this.valueDisplay !== "relative"),
+                    selectedColumn: this.isSpecificsRegionGrid ? this.selectedColumn : this.selectedMapStatisticName,
                     selectMode: this.selectMode
                 };
             }
@@ -418,6 +420,7 @@ export default {
                 fixedRow: this.fixedRow,
                 fixedBottomData: this.testFixedData,
                 totalProp: this.getTotalProp(this.addTotalCount),
+                selectedColumn: this.selectedColumn,
                 selectMode: this.selectMode
             };
         },
@@ -815,7 +818,8 @@ export default {
         this.abortController.abort();
     },
     methods: {
-        ...mapActions("Maps", ["addInteraction", "addNewLayerIfNotExists", "removeInteraction", "zoomToExtent"]),
+        .../** @type {Record<string, any>} */
+            (mapActions("Maps", ["addInteraction", "addNewLayerIfNotExists", "removeInteraction", "zoomToExtent"])),
         ...mapPiniaActions(useMenuStore, ["changeCurrentComponent"]),
         thousandsSeparator,
 
@@ -3007,7 +3011,7 @@ export default {
                     :clickable-rows="highlightRegions"
                     sort-by-numeric-value
                     @set-sorted-rows="setSortedRows"
-                    @column-selected="onColumnSelected"
+                    @update:selected-column="onColumnSelected"
                     @row-selected="setHighlightedRegionFromTable"
                     @toggle-modal-view="showTableModal = true"
                 />
@@ -3050,7 +3054,7 @@ export default {
                             :selected-row-ids="selectedTableRowIds"
                             sort-by-numeric-value
                             @set-sorted-rows="setSortedRows"
-                            @column-selected="onColumnSelected"
+                            @update:selected-column="onColumnSelected"
                             @toggle-modal-view="showTableModal = false"
                         />
                     </template>

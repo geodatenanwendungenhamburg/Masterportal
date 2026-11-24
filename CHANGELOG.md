@@ -32,6 +32,7 @@
 - TableComponent: Added the optional property `groupBy` to group the rows by an item property. Each group gets a header row, the first column is used as row header, sorting is done by group and the total is calculated per value of the first column.
 
 ### Changed
+- TableComponent: Column selection is controlled by the `selectedColumn` property and the `update:selectedColumn` event instead of internal state and the `columnSelected` event.
 - The following packages have been updated:
     - devDependencies:
         - jsDom: "^30.1.2" to "^30.1.3"
@@ -66,6 +67,7 @@
 ### Removed
 
 ### Fixed
+- Statistic Dashboard: Recreating a table or opening it in a modal no longer resets the selected column.
 - Statistic Dashboard: The map stays colored after removing the year shown on the map from the time period; the first selected year is shown instead.
 - ModalItem: The close button is positioned in the upper right corner again.
 - Issue \#1653: AddWMS: Layers with identical titles in different groups or imported services now have distinct internal IDs, so selecting a layer requests the correct WMS layer.

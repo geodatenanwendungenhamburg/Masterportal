@@ -1724,6 +1724,60 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                 });
             });
         });
+        describe("selectColumn", () => {
+            const data = {
+                headers: [{name: "region", index: 0}, {name: "2020", index: 1}, {name: "2021", index: 2}],
+                items: [{region: "Hamburg", 2020: 1, 2021: 2}]
+            };
+
+            it("should preserve the selected column without emitting an update on mount or remount", async () => {
+                const props = {data, selectMode: "column", selectedColumn: "2021"};
+
+                wrapper = createWrapper(props);
+                await wrapper.vm.$nextTick();
+                expect(wrapper.find("th.selected").text()).to.equal("2021");
+                expect(wrapper.emitted("update:selectedColumn")).to.be.undefined;
+
+                wrapper.unmount();
+                wrapper = createWrapper(props);
+                await wrapper.vm.$nextTick();
+                expect(wrapper.find("th.selected").text()).to.equal("2021");
+                expect(wrapper.emitted("update:selectedColumn")).to.be.undefined;
+            });
+
+            it("should request the first selectable column on mount if no selection is provided", () => {
+                wrapper = createWrapper({data, selectMode: "column"});
+
+                expect(wrapper.emitted("update:selectedColumn")).to.deep.equal([["2020"]]);
+            });
+
+            it("should emit a clicked column and wait for the parent to update the selection", async () => {
+                wrapper = createWrapper({data, selectMode: "column", selectedColumn: "2020"});
+                await wrapper.vm.$nextTick();
+                await wrapper.findAll("th")[2].trigger("click");
+
+                expect(wrapper.emitted("update:selectedColumn")).to.deep.equal([["2021"]]);
+                expect(wrapper.find("th.selected").text()).to.equal("2020");
+
+                await wrapper.setProps({selectedColumn: "2021"});
+
+                expect(wrapper.find("th.selected").text()).to.equal("2021");
+                expect(wrapper.vm.getClassForSelectedColumn(2)).to.equal("selected");
+                expect(wrapper.vm.getClassForSelectedColumn(1)).to.equal("");
+                expect(wrapper.emitted("update:selectedColumn")).to.have.lengthOf(1);
+            });
+
+            it("should not emit for the first column, missing columns or disabled column selection", async () => {
+                wrapper = createWrapper({data, selectMode: "column", selectedColumn: "2021"});
+                wrapper.vm.selectColumn(data.headers[0], 0);
+                wrapper.vm.selectColumn(undefined, 1);
+                await wrapper.setProps({selectMode: false});
+                wrapper.vm.selectColumn("2020", 1);
+
+                expect(wrapper.emitted("update:selectedColumn")).to.be.undefined;
+            });
+        });
+
         describe("selectRow", () => {
             it("should neither emit nor select if rows are not selectable or clickable", () => {
                 wrapper = createWrapper();
@@ -1830,8 +1884,7 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                 });
 
                 await wrapper.vm.$nextTick();
-                wrapper.vm.selectedColumn = "foo";
-                await wrapper.vm.$nextTick();
+                await wrapper.setProps({selectedColumn: "foo"});
                 expect(wrapper.vm.getClassForSelectedColumn(0)).to.be.equal("selected");
             });
         });

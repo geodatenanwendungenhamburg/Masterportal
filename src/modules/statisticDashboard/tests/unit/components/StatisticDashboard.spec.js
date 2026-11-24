@@ -983,6 +983,24 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(wrapper.vm.tableBindings.groupBy).to.equal("Gebiet");
             });
+            it("should bind the selected date for regular and grouped specifics tables", async () => {
+                wrapper = createWrapper({isSpecificsTable: () => false});
+                await wrapper.setData({selectedColumn: "2021", selectedMapStatisticName: "Female"});
+
+                expect(wrapper.vm.tableBindings.selectedColumn).to.equal("2021");
+
+                wrapper.unmount();
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => true});
+                await wrapper.setData({selectedColumn: "2021", selectedMapStatisticName: "Female"});
+
+                expect(wrapper.vm.tableBindings.selectedColumn).to.equal("2021");
+            });
+            it("should bind the selected statistic instead of the date for ungrouped specifics tables", async () => {
+                wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => false});
+                await wrapper.setData({selectedColumn: "2021", selectedMapStatisticName: "Female"});
+
+                expect(wrapper.vm.tableBindings.selectedColumn).to.equal("Female");
+            });
             it("should disable the total row of the specifics table for relative values", () => {
                 dashboardStore.valueDisplay = "relative";
                 wrapper = createWrapper({isSpecificsTable: () => true, isSpecificsRegionGrid: () => false});
@@ -3327,6 +3345,20 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 const modalTables = wrapper.findAllComponents({name: "TableComponent"}).filter(table => table.props("modalViewOpened"));
 
                 expect(modalTables.length).to.equal(0);
+            });
+            it("should handle column updates from both the inline and modal tables", async () => {
+                wrapper = createModalWrapper();
+                await wrapper.setData({showTableModal: true});
+                const setSelectedColumn = sinon.stub(wrapper.vm, "setSelectedColumn"),
+                    tables = wrapper.findAllComponents({name: "TableComponent"}),
+                    inlineTable = tables.find(table => !table.props("modalViewOpened")),
+                    modalTable = tables.find(table => table.props("modalViewOpened"));
+
+                inlineTable.vm.$emit("update:selectedColumn", "2020");
+                modalTable.vm.$emit("update:selectedColumn", "2021");
+
+                expect(setSelectedColumn.calledWith("2020")).to.be.true;
+                expect(setSelectedColumn.calledWith("2021")).to.be.true;
             });
         });
         describe("value range", () => {

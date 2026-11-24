@@ -41,6 +41,7 @@ import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
  * @vue-prop {Object} fixedRow - can set the row in a fixed order in table.
  * @vue-prop {Object} fixedBottomData - can be used for the data only shown in bottom of table.
  * @vue-prop {String|Boolean} selectMode - can be set with "row" or "column" to allow to click a whole row or column in table.
+ * @vue-prop {String} selectedColumn - externally selected column name. Emits update:selectedColumn on selection; requests the first selectable column on mount only if no selection is provided.
  * @vue-prop {Object|Boolean} totalProp - can be used to set the total count information of data.
  * @vue-prop {Boolean} sortByNumericValue  - optional, defaults to false. If set to true, data elements are compared by their parsed numeric value when user triggers sorting. By default, they are sorted by their string value.
  * @vue-prop {Boolean} sortAlphanumerical - if set to true, the sorting will be alphanumerical.
@@ -175,6 +176,11 @@ export default {
             required: false,
             default: false
         },
+        selectedColumn: {
+            type: String,
+            required: false,
+            default: undefined
+        },
         totalProp: {
             type: [Object, Boolean],
             required: false,
@@ -255,7 +261,7 @@ export default {
             default: false
         }
     },
-    emits: ["columnSelected", "rowSelected", "setSortedRows", "removeItem", "rowOnHover", "update:sorting", "toggleModalView"],
+    emits: ["update:selectedColumn", "rowSelected", "setSortedRows", "removeItem", "rowOnHover", "update:sorting", "toggleModalView"],
     data () {
         return {
             currentSorting: {
@@ -269,7 +275,6 @@ export default {
             dropdownSelected: {},
             filterObject: {},
             originFilteredRows: undefined,
-            selectedColumn: "",
             selectedRow: "",
             sortedRows: [],
             showTotal: this.totalProp === true || this.totalProp.enabled,
@@ -492,7 +497,7 @@ export default {
             this.firstColumnName = this.data?.headers[0]?.name;
         }
 
-        if (this.selectMode === "column" && Array.isArray(this.data?.headers)) {
+        if (this.selectMode === "column" && typeof this.selectedColumn === "undefined" && Array.isArray(this.data?.headers)) {
             this.selectColumn(this.data.headers[1], 1);
         }
         else if (this.runSelectRowOnMount && this.selectMode === "row" && Array.isArray(this.data?.items)) {
@@ -1030,7 +1035,7 @@ export default {
         },
         /**
          * Selects the column.
-         * @emits columnSelected The selected column name.
+         * @emits update:selectedColumn The selected column name.
          * @param {String} columnName The column name.
          * @param {Number} idx The index of the column.
          * @returns {void}
@@ -1041,8 +1046,7 @@ export default {
             }
             const nameOfColumn = isObject(columnName) ? columnName.name : columnName;
 
-            this.selectedColumn = nameOfColumn;
-            this.$emit("columnSelected", nameOfColumn);
+            this.$emit("update:selectedColumn", nameOfColumn);
         },
 
         /**
