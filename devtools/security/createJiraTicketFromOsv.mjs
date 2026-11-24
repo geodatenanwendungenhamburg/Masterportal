@@ -8,7 +8,7 @@ const jiraUserEmail = "ahmed.alqassass@gv.hamburg.de";
 const jiraApiToken = process.env.JIRA_API_TOKEN;
 const jiraProjectKey = process.env.JIRA_PROJECT_KEY;
 const jiraIssueType = process.env.JIRA_ISSUE_TYPE || "Task";
-//todo opencode https://lgv-hamburg.atlassian.net/browse/BG-7748
+// todo opencode https://lgv-hamburg.atlassian.net/browse/BG-7748
 const repoFullName = process.env.BITBUCKET_REPO_FULL_NAME || "unknown-repo";
 const branch = process.env.BITBUCKET_BRANCH || "unknown-branch";
 const commit = process.env.BITBUCKET_COMMIT || "unknown-commit";

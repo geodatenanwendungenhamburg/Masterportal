@@ -355,6 +355,7 @@ export default {
                 <IconButton
                     id="statistic-description-button"
                     ref="descriptionButton"
+                    :disabled="selectAll"
                     :aria="$t('common:modules.statisticDashboard.statisticDescription.button')"
                     :class-array="[showDescription ? 'btn-secondary' : 'btn-light']"
                     icon="bi bi-info-circle"
