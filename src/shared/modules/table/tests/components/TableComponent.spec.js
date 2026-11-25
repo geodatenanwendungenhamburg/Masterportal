@@ -268,12 +268,130 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
 
             expect(wrapper.find(".fixed-row").exists()).to.be.false;
         });
-        it("should render fixed row", async () => {
-            wrapper = createWrapper();
+        it("should render the fixed row only once and not among the normal rows", async () => {
+            wrapper = createWrapper({
+                data: {
+                    headers: [{name: "region", index: 0}, {name: "2020", index: 1}, {name: "2021", index: 2}],
+                    items: [
+                        {id: "Other", region: "Other", 2020: 1, 2021: 2},
+                        {id: "Reference", region: "Reference", 2020: 3, 2021: 4}
+                    ]
+                },
+                fixedRow: {name: "Reference", title: "Reference region"}
+            });
+            await wrapper.vm.$nextTick();
 
-            await wrapper.setData({fixedTopData: {}});
+            const normalRows = wrapper.findAll("tbody tr:not(.fixed-row)").map(row => row.find("td").text());
 
-            expect(wrapper.find(".fixed-row").exists()).to.be.true;
+            expect(wrapper.find(".fixed-row").text()).to.include("Reference");
+            expect(normalRows).to.deep.equal(["Other"]);
+        });
+        it("should not treat matching values in other columns as the reference", async () => {
+            wrapper = createWrapper({
+                data: {
+                    headers: [{name: "region", index: 0}, {name: "value", index: 1}],
+                    items: [
+                        {id: "Other", region: "Other", value: "Reference"},
+                        {id: "Reference", region: "Reference", value: "42"}
+                    ]
+                },
+                fixedRow: {name: "Reference", title: "Reference region"}
+            });
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.find(".fixed-row").text()).to.include("42");
+            expect(wrapper.findAll("tbody tr:not(.fixed-row) td").map(cell => cell.text())).to.deep.equal(["Other", "Reference"]);
+
+            await wrapper.setData({visibleHeadersIndices: [1]});
+
+            expect(wrapper.find(".fixed-row td").text()).to.equal("42");
+            expect(wrapper.findAll("tbody tr:not(.fixed-row) td").map(cell => cell.text())).to.deep.equal(["Reference"]);
+        });
+        it("should update the fixed and normal rows when the reference changes with a filter active", async () => {
+            wrapper = createWrapper({
+                data: {
+                    headers: [{name: "region", index: 0}, {name: "type", index: 1}, {name: "value", index: 2}],
+                    items: [
+                        {id: "First", region: "First", type: "keep", value: 10},
+                        {id: "Second", region: "Second", type: "keep", value: 20},
+                        {id: "Third", region: "Third", type: "other", value: 30}
+                    ]
+                },
+                fixedRow: {name: "First", title: "Reference region"}
+            });
+            await wrapper.vm.$nextTick();
+            wrapper.vm.setFilter(["keep"], "type");
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.find(".fixed-row").text()).to.include("First");
+            expect(wrapper.findAll("tbody tr:not(.fixed-row)").map(row => row.find("td").text())).to.deep.equal(["Second"]);
+
+            await wrapper.setProps({fixedRow: {name: "Second", title: "Reference region"}});
+
+            expect(wrapper.find(".fixed-row").text()).to.include("Second");
+            expect(wrapper.findAll("tbody tr:not(.fixed-row)").map(row => row.find("td").text())).to.deep.equal(["First"]);
+        });
+        it("should format numbers in the fixed row like in the normal rows", async () => {
+            wrapper = createWrapper({
+                data: {
+                    headers: [{name: "region", index: 0}, {name: "2020", index: 1}],
+                    items: [
+                        {id: "Other", region: "Other", 2020: 1234567.891},
+                        {id: "Reference", region: "Reference", 2020: 1234567.891}
+                    ]
+                },
+                fixedRow: {name: "Reference", title: "Reference region"},
+                maxDecimalPlaces: 2
+            });
+            await wrapper.vm.$nextTick();
+
+            const fixedValue = wrapper.findAll(".fixed-row td")[1].text(),
+                normalValue = wrapper.findAll("tbody tr:not(.fixed-row) td")[1].text();
+
+            expect(fixedValue).to.equal(normalValue);
+            expect(fixedValue).not.to.equal("1234567.891");
+        });
+        it("should align numeric strings in the fixed row like numbers and other text to the left", async () => {
+            wrapper = createWrapper({
+                data: {
+                    headers: [{name: "region", index: 0}, {name: "number", index: 1}, {name: "numericString", index: 2}, {name: "text", index: 3}],
+                    items: [{id: "Reference", region: "Reference", number: 1234, numericString: "1234", text: "-"}]
+                },
+                fixedRow: {name: "Reference", title: "Reference region"}
+            });
+            await wrapper.vm.$nextTick();
+
+            const cells = wrapper.findAll(".fixed-row td");
+
+            expect(cells[0].classes()).to.include("pull-left");
+            expect(cells[1].classes()).to.include("pull-right");
+            expect(cells[2].classes()).to.include("pull-right");
+            expect(cells[2].text()).to.equal(cells[1].text());
+            expect(cells[3].classes()).to.include("pull-left");
+        });
+        it("should keep fixed row values aligned when a column is hidden and shown again", async () => {
+            wrapper = createWrapper({
+                data: {
+                    headers: [{name: "region", index: 0}, {name: "2020", index: 1}, {name: "2021", index: 2}],
+                    items: [
+                        {id: "Other", region: "Other", 2020: 1, 2021: 2},
+                        {id: "Reference", region: "Reference", 2020: 3, 2021: 4}
+                    ]
+                },
+                fixedRow: {name: "Reference", title: "Reference region"}
+            });
+            await wrapper.vm.$nextTick();
+            await wrapper.setData({visibleHeadersIndices: [0, 2]});
+
+            expect(wrapper.findAll("thead .th-style").map(header => header.text())).to.deep.equal(["region", "2021"]);
+            expect(wrapper.findAll(".fixed-row td")).to.have.lengthOf(2);
+            expect(wrapper.findAll(".fixed-row td")[1].text()).to.equal("4");
+            expect(wrapper.findAll("tbody tr:not(.fixed-row) td").map(cell => cell.text())).to.deep.equal(["Other", "2"]);
+
+            await wrapper.setData({visibleHeadersIndices: [0, 1, 2]});
+
+            expect(wrapper.findAll(".fixed-row td")).to.have.lengthOf(3);
+            expect(wrapper.findAll(".fixed-row td").slice(1).map(cell => cell.text())).to.deep.equal(["3", "4"]);
         });
         it("should mark rows whose ids are included in selectedRowIds as selected", async () => {
             wrapper = createWrapper({
@@ -2349,6 +2467,30 @@ describe("src/shared/modules/table/components/TableComponent.vue", () => {
                 const flatButton = wrapper.findComponent({name: "FlatButton"});
 
                 expect(flatButton.exists()).to.be.false;
+            });
+        });
+        describe("isFixedRow", () => {
+            it("should match only the row id", () => {
+                wrapper = createWrapper({
+                    data: {headers: [{name: "region", index: 0}, {name: "value", index: 1}], items: []},
+                    fixedRow: {name: "Reference"}
+                });
+
+                expect(wrapper.vm.isFixedRow({id: "Reference", region: "Other"})).to.be.true;
+                expect(wrapper.vm.isFixedRow({id: "other-id", region: "Other", value: "Reference"})).to.be.false;
+                expect(wrapper.vm.isFixedRow({region: "Reference"})).to.be.false;
+            });
+            it("should reject invalid rows and missing reference or column names", async () => {
+                wrapper = createWrapper({
+                    data: {headers: [{name: "region", index: 0}], items: []},
+                    fixedRow: {name: "Reference"}
+                });
+
+                expect(wrapper.vm.isFixedRow(undefined)).to.be.false;
+                expect(wrapper.vm.isFixedRow(null)).to.be.false;
+                expect(wrapper.vm.isFixedRow({})).to.be.false;
+                await wrapper.setProps({fixedRow: {}});
+                expect(wrapper.vm.isFixedRow({id: "Reference"})).to.be.false;
             });
         });
         describe("getFixedRowTitle", () => {

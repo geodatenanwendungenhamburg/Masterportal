@@ -41,8 +41,8 @@ const lazyRowChunkSize = 200;
  * @vue-prop {String} exportFileName - sets the name of the downloaded file.
  * @vue-prop {String} id - can be used to set the id of the encapsulating div, default is tableId.
  * @vue-prop {String} tableClass - can be set to use custom classes to the div encapsulating the table.
- * @vue-prop {Object} fixedColumnWithOrder - can set the column with a fixed order in table.
- * @vue-prop {Object} fixedRow - can set the row in a fixed order in table.
+ * @vue-prop {Object} fixedColumnWithOrder - fixes a column at a given position and disables editing column settings.
+ * @vue-prop {Object} fixedRow - fixes the row whose id matches fixedRow.name at the top of the table.
  * @vue-prop {Object} fixedBottomData - can be used for the data only shown in bottom of table.
  * @vue-prop {String|Boolean} selectMode - can be set with "row" or "column" to allow to click a whole row or column in table.
  * @vue-prop {String} selectedColumn - externally selected column name. Emits update:selectedColumn on selection; requests the first selectable column on mount only if no selection is provided.
@@ -307,7 +307,6 @@ export default {
             fullViewActivated: false,
             fixedColumnTitle: undefined,
             fixedRowTitle: undefined,
-            fixedTopData: undefined,
             renderedRowCount: lazyRowChunkSize
         };
     },
@@ -315,6 +314,13 @@ export default {
         ...mapState(useMenuStore, ["currentSecondaryMenuWidth", "mainExpanded", "currentMenuWidth"]),
         ...mapGetters("Modules/Language", ["currentLocale"]),
 
+        /**
+         * Checks whether the column settings are locked by a fixed column order.
+         * @returns {Boolean} Whether column settings are disabled.
+         */
+        columnSettingsDisabled () {
+            return typeof this.fixedColumnWithOrder !== "undefined";
+        },
         /**
          * Prepares the table, sorting data for later functionalities like exports and interactions with table data. Also makes sure metadata does not appear in the final table.
          * @returns {Object} The table data.
@@ -324,7 +330,7 @@ export default {
                       headers: [],
                       items: []
                   },
-                  items = Object.keys(this.filterObject).length === 0 ? this.data?.items : this.editedTable?.items;
+                  items = Object.keys(this.filterObject).length === 0 ? this.data?.items : this.getFilteredRows(this.filterObject, this.data?.items);
 
             table.headers = this.visibleHeaders;
             if (this.manualSorting) {
@@ -334,7 +340,7 @@ export default {
                 table.items = this.getSortedItems(items, this.actualSorting.columnName, this.actualSorting.order);
             }
 
-            table.items = table.items.map(item => {
+            table.items = table.items.filter(item => !this.isFixedRow(item)).map(item => {
                 const newItem = {};
 
                 // id is needed to identify the item in the table for zooming
@@ -357,6 +363,13 @@ export default {
             });
 
             return table;
+        },
+        /**
+         * Gets the row which is shown fixed on top of the table.
+         * @returns {Object|undefined} The fixed row or undefined.
+         */
+        fixedTopData () {
+            return this.data?.items?.find(item => this.isFixedRow(item));
         },
         originRows: function () {
             return this.data.items;
@@ -498,7 +511,6 @@ export default {
             handler (val) {
                 this.fixedRowTitle = val?.title;
                 if (typeof val === "undefined") {
-                    this.fixedTopData = undefined;
                     this.resetAll();
                 }
             },
@@ -506,7 +518,7 @@ export default {
         },
         filterObject: {
             handler () {
-                const filteredRows = this.getFilteredRows(this.filterObject, this.originRows);
+                const filteredRows = this.getFilteredRows(this.filterObject, this.originRows).filter(row => !this.isFixedRow(row));
 
                 this.originFilteredRows = filteredRows;
                 if (this.isSorted && !this.manualSorting) {
@@ -547,12 +559,7 @@ export default {
                         }
                     });
 
-                    if (this.fixedRow?.name !== newItem?.[Object.keys(newItem).reverse()[0]]) {
-                        val.items.push(newItem);
-                    }
-                    else if (typeof this.fixedRow?.name !== "undefined") {
-                        this.fixedTopData = newItem;
-                    }
+                    val.items.push(newItem);
                 }
             },
             deep: true
@@ -890,6 +897,14 @@ export default {
             }
 
             return undefined;
+        },
+        /**
+         * Checks if the given row is the fixed row.
+         * @param {Object} row The row.
+         * @returns {Boolean} true if the row id equals the name of the fixed row.
+         */
+        isFixedRow (row) {
+            return Boolean(this.fixedRow?.name) && row?.id === this.fixedRow.name;
         },
         /**
          * Gets a specific icon class to the passed order.
@@ -1466,10 +1481,12 @@ export default {
                 />
                 <div
                     class="dropdown-menu p-0 border-0 mt-1"
+                    :class="{'table-settings-editable': !columnSettingsDisabled}"
                     @click.stop=""
                 >
                     <Draggable
                         v-model="draggableHeader"
+                        :disabled="columnSettingsDisabled"
                         group="people"
                         class="dragArea no-list ps-0 m-2"
                         tag="ul"
@@ -1497,7 +1514,7 @@ export default {
                                         :id="element.name + element.index"
                                         v-model="visibleHeadersIndices"
                                         :value="element.index"
-                                        :disabled="typeof fixedColumnWithOrder !== 'undefined'"
+                                        :disabled="columnSettingsDisabled"
                                         class="me-2 mt-1 form-check-input"
                                         type="checkbox"
                                     >
@@ -1522,7 +1539,7 @@ export default {
                                             :interaction="() => toggleColumnFix(element.name)"
                                             :icon="fixedColumn !== element.name ? 'bi bi-pin-angle' : 'bi bi-pin-angle-fill'"
                                             :aria="$t('common:shared.modules.table.fixColumnAriaLabel')"
-                                            :disabled="typeof fixedColumnWithOrder !== 'undefined'"
+                                            :disabled="columnSettingsDisabled"
                                         />
                                     </span>
                                 </div>
@@ -1739,14 +1756,14 @@ export default {
                     class="fixed-row"
                 >
                     <td
-                        v-for="(entry, columnIdx) in draggableHeader"
+                        v-for="(entry, columnIdx) in visibleHeaders"
                         :key="'fixed-top-'+columnIdx"
                         class="custom-p-2"
                         :class="[
                             selectMode === 'column' && columnIdx > 0 ? 'selectable' : '',
                             getClassForSelectedColumn(columnIdx), fontSize === 'medium' ? 'medium-font-size' : '',
                             fontSize === 'small' ? 'small-font-size' : '',
-                            typeof fixedTopData[entry.name] === 'number' ? 'pull-right' : 'pull-left',
+                            isNumeric(fixedTopData[entry.name]) ? 'pull-right' : 'pull-left',
                             fixedColumn === entry.name ? 'fixedColumn' : '',
                         ]"
                     >
@@ -1757,7 +1774,12 @@ export default {
                             >
                                 {{ getFixedRowTitle(fixedTopData[entry?.name]) }}
                             </span>
-                            {{ fixedTopData[entry?.name] }}
+                            <template v-if="isNumeric(fixedTopData[entry?.name])">
+                                {{ thousandsSeparator(parseDecimalPlaces(fixedTopData[entry?.name]), getSeparator('group'), getSeparator('decimal'), true) }}
+                            </template>
+                            <template v-else>
+                                {{ fixedTopData[entry?.name] }}
+                            </template>
                         </p>
                     </td>
                 </tr>
@@ -1991,7 +2013,7 @@ export default {
     --bs-dropdown-min-width: 25em;
     height: 45vh;
     overflow: auto;
-    li {
+    &.table-settings-editable li {
         cursor: pointer;
         input:hover {
             cursor: pointer;
@@ -2002,13 +2024,11 @@ export default {
         &:hover {
             background: $light_blue;
         }
-        &.list-group-item:not(.pinnedSelectRow) {
-            label {
-                -webkit-user-select: none;
-                -ms-user-select: none;
-                user-select: none;
-            }
-        }
+    }
+    li.list-group-item:not(.pinnedSelectRow) label {
+        -webkit-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
     }
 }
 .active-Fullview {
@@ -2199,7 +2219,7 @@ table {
         background-color: $light_blue;
         border: solid $light_blue 1px;
     }
-    & .pinnedButton:hover {
+    & .pinnedButton:enabled:hover {
         background-color: $white;
         border-color: $white;
     }
