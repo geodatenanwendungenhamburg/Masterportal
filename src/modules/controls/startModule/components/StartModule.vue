@@ -2,6 +2,7 @@
 import {mapActions, mapGetters} from "vuex";
 import ControlIcon from "../../components/ControlIcon.vue";
 import {mainMenu, secondaryMenu} from "@shared/js/utils/constants.js";
+import {getPiniaModuleStore} from "@modules/modules-store/piniaModules.js";
 
 /**
  * Start control that let's you start a different module.
@@ -20,8 +21,23 @@ export default {
         ])
     },
     created () {
-        this.setConfiguredModuleStates({menuModels: this.mainMenu, menuSide: mainMenu});
-        this.setConfiguredModuleStates({menuModels: this.secondaryMenu, menuSide: secondaryMenu});
+        /**
+         *
+         */
+        function withPiniaMetadata (module) {
+            const useModuleStore = getPiniaModuleStore(module?.type);
+
+            if (useModuleStore) {
+                const {icon, name} = useModuleStore();
+
+                return {icon, name, ...module};
+            }
+
+            return module;
+        }
+
+        this.setConfiguredModuleStates({menuModels: this.mainMenu.map(withPiniaMetadata), menuSide: mainMenu});
+        this.setConfiguredModuleStates({menuModels: this.secondaryMenu.map(withPiniaMetadata), menuSide: secondaryMenu});
     },
     methods: {
         ...mapActions("Controls/StartModule", ["setConfiguredModuleStates", "onClick"])
