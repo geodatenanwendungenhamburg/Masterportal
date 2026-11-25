@@ -60,7 +60,11 @@ export default function inlineRolldownRuntime () {
                 return html.replace(
                     /[ \t]*<script[^>]+src="[^"]*rolldown-runtime\.js"[^>]*><\/script>\r?\n?/g,
                     ""
-                );
+                )
+                    .replace(
+                        /[ \t]*<link\b(?=[^>]*\bhref="[^"]*rolldown-runtime\.js")[^>]*\/?>\r?\n?/g,
+                        ""
+                    );
             }
         },
         generateBundle (options, bundle) {

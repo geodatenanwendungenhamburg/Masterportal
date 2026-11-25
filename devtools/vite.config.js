@@ -327,6 +327,11 @@ export default defineConfig(({mode}) => {
                             return `${buildBase}/js/masterportal.js`;
                         }
 
+                        // Single-portal production builds use the masterportal.js filename.
+                        if (isProd && portalEntries.length === 1 && entry.name.startsWith("portal-")) {
+                            return `${buildBase}/js/masterportal.js`;
+                        }
+
                         return `${buildBase}/js/[name].js`;
                     },
                     chunkFileNames: `${buildBase}/js/[name].js`,
