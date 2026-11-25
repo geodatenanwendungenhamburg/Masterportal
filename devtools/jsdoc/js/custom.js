@@ -14,8 +14,8 @@ const THEME = {
     LIGHT_ICON: "bulb_color.png"
 };
 
-const BITBUCKET_BASE = "https://bitbucket.org/geowerkstatt-hamburg/masterportal/";
-const BITBUCKET_SRC_PATH = "-/blob/dev/src/";
+const REPO_BASE = "https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/";
+const REPO_SRC_PATH = "-/tree/dev/src/";
 
 function initTheme () {
     const isDark = localStorage.getItem(THEME.STORAGE_KEY) === THEME.DARK;
@@ -74,7 +74,7 @@ function convertLinksToBitbucketUrl (href) {
 
     const [, path, ext, line] = match;
     const file = path.replace(/_/g, "/") + "." + ext;
-    let url = `${BITBUCKET_BASE}${BITBUCKET_SRC_PATH}${file}`;
+    let url = `${REPO_BASE}${REPO_SRC_PATH}${file}`;
 
     if (line) {
         url += `#L-${line}`;
