@@ -142,7 +142,7 @@ upload_examples_to_bitbucket_downloads:
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v3\.\d+\.\d+$/'
   script:
-    - '[ -n "$BITBUCKET_TOKEN" ] || { echo "ERROR: BITBUCKET_TOKEN is not set (repository access token with scope repository:write)"; exit 1; }'
+    - '[ -n "$BITBUCKET_API_EMAIL" ] && [ -n "$BITBUCKET_API_TOKEN" ] || { echo "ERROR: BITBUCKET_API_EMAIL or BITBUCKET_API_TOKEN is not set (Atlassian API token with scope write:repository:bitbucket)"; exit 1; }'
     - npm install
     - npm run buildExamples
     - apt-get update && apt-get install -y curl
@@ -156,7 +156,7 @@ upload_examples_to_bitbucket_downloads:
         echo "Uploading ${zipFilePath} to Bitbucket Downloads"
         curl --fail-with-body --show-error --silent \
           --request POST \
-          --header "Authorization: Bearer ${BITBUCKET_TOKEN}" \
+          --user "${BITBUCKET_API_EMAIL}:${BITBUCKET_API_TOKEN}" \
           --form "files=@${zipFilePath}" \
           "${DOWNLOADS_URL}"
       done
@@ -175,7 +175,7 @@ upload_examples_to_bitbucket_downloads_manual:
         echo "ERROR: deploy_tag input is required"
         exit 1
       fi
-    - '[ -n "$BITBUCKET_TOKEN" ] || { echo "ERROR: BITBUCKET_TOKEN is not set (repository access token with scope repository:write)"; exit 1; }'
+    - '[ -n "$BITBUCKET_API_EMAIL" ] && [ -n "$BITBUCKET_API_TOKEN" ] || { echo "ERROR: BITBUCKET_API_EMAIL or BITBUCKET_API_TOKEN is not set (Atlassian API token with scope write:repository:bitbucket)"; exit 1; }'
     - git fetch --all --tags
     - git checkout "tags/$DEPLOY_TAG"
     - npm install
@@ -190,7 +190,7 @@ upload_examples_to_bitbucket_downloads_manual:
         echo "Uploading ${zipFilePath} to Bitbucket Downloads"
         curl --fail-with-body --show-error --silent \
           --request POST \
-          --header "Authorization: Bearer ${BITBUCKET_TOKEN}" \
+          --user "${BITBUCKET_API_EMAIL}:${BITBUCKET_API_TOKEN}" \
           --form "files=@${zipFilePath}" \
           "${DOWNLOADS_URL}"
       done
