@@ -12,10 +12,11 @@ spec:
         - mirror_tag_to_github_manual
         - update_latest_tag_to_github_manual
         - mirror_tag_to_bitbucket_manual
+        - upload_examples_to_bitbucket_downloads_manual
       default: npm_audit
     
     deploy_tag:
-      description: "Tag to deploy or mirror to GitHub/Bitbucket (e.g., v3.1.0) - required for deploy_mkdocs, build_examples, and mirror jobs"
+      description: "Tag to deploy or mirror to GitHub/Bitbucket (e.g., v3.1.0) - required for deploy_mkdocs, build_examples, upload_examples_to_bitbucket_downloads_manual, and mirror jobs"
       type: string
       default: ""
 
@@ -147,6 +148,40 @@ upload_examples_to_bitbucket_downloads:
     - apt-get update && apt-get install -y curl
     # buildExamples creates dist/examples.zip and dist/examples-<version>.zip; both are uploaded unchanged.
     # Bitbucket Downloads overwrites a file with the same name -> examples.zip always holds the latest release.
+    - DOWNLOADS_URL="https://api.bitbucket.org/2.0/repositories/geowerkstatt-hamburg/masterportal/downloads"
+    - |
+      set -- dist/*.zip
+      [ -e "$1" ] || { echo "ERROR: no zip files found in dist"; exit 1; }
+      for zipFilePath in "$@"; do
+        echo "Uploading ${zipFilePath} to Bitbucket Downloads"
+        curl --fail-with-body --show-error --silent \
+          --request POST \
+          --header "Authorization: Bearer ${BITBUCKET_TOKEN}" \
+          --form "files=@${zipFilePath}" \
+          "${DOWNLOADS_URL}"
+      done
+
+upload_examples_to_bitbucket_downloads_manual:
+  stage: release
+  cache:
+    paths:
+      - node_modules/
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web" && $PIPELINE_ACTION == "upload_examples_to_bitbucket_downloads_manual"'
+  script:
+    - |
+      DEPLOY_TAG="$[[ inputs.deploy_tag ]]"
+      if [ -z "$DEPLOY_TAG" ]; then
+        echo "ERROR: deploy_tag input is required"
+        exit 1
+      fi
+    - '[ -n "$BITBUCKET_TOKEN" ] || { echo "ERROR: BITBUCKET_TOKEN is not set (repository access token with scope repository:write)"; exit 1; }'
+    - git fetch --all --tags
+    - git checkout "tags/$DEPLOY_TAG"
+    - npm install
+    - npm run buildExamples
+    - apt-get update && apt-get install -y curl
+    # buildExamples creates dist/examples.zip and dist/examples-<version>.zip; both are uploaded unchanged.
     - DOWNLOADS_URL="https://api.bitbucket.org/2.0/repositories/geowerkstatt-hamburg/masterportal/downloads"
     - |
       set -- dist/*.zip
