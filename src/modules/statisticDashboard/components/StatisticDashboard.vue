@@ -2273,16 +2273,18 @@ export default {
             }
             const dateAttrName = this.getSelectedLevelDateAttribute(this.selectedLevel)?.attrName,
                   tmpFlattenedRegions = [...this.flattenedRegions].reverse(),
-                  allRegions = this.flattenedRegions.find(region => !Object.prototype.hasOwnProperty.call(region, "child"))?.values;
+                  allRegions = this.flattenedRegions.find(region => !Object.prototype.hasOwnProperty.call(region, "child"))?.values,
+                  allRegionValues = allRegions.map(region => isObject(region) ? region.value : region);
 
-            if (regions.length === allRegions.length) {
+            if (regions.length === allRegionValues.length && allRegionValues.every(value => regions.includes(value))) {
                 if (dates.length === this.dates.length) {
                     return undefined;
                 }
                 if (tmpFlattenedRegions.length <= 1) {
                     return this.getFilterForList(dates, dateAttrName);
                 }
-                const partlySelectedRegion = tmpFlattenedRegions.find(region => region.selectedValues.length !== region.values.length);
+                // the last level is skipped, its selection may lack a requested reference region
+                const partlySelectedRegion = tmpFlattenedRegions.slice(1).find(region => region.selectedValues.length !== region.values.length);
 
                 if (!partlySelectedRegion) {
                     return this.getFilterForList(dates, dateAttrName);

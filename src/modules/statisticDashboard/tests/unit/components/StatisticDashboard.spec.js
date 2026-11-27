@@ -24,7 +24,8 @@ import {rawLayerList} from "@masterportal/masterportalapi/src/index.js";
 
 import {
     and as andFilter,
-    equalTo as equalToFilter
+    equalTo as equalToFilter,
+    or as orFilter
 } from "ol/format/filter.js";
 import getOAFFeature from "@shared/js/api/oaf/getOAFFeature.js";
 
@@ -1791,7 +1792,7 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             });
             it("should call andFilter if given regions are all regions and more than one region level is defined and not parent regions have all selected", () => {
                 wrapper = createWrapper();
-                const regions = ["foo", "bar"],
+                const regions = ["bar", "baz"],
                     dates = ["01.01.1999", "01.01.2000"],
                     getFilterForListSpy = sinon.spy(wrapper.vm, "getFilterForList");
 
@@ -1866,6 +1867,58 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
                 ];
 
                 expect(wrapper.vm.getFilter(["bar", "baz"], ["01.01.1999"], "child")).to.deep.equal(andFilter(equalToFilter("date", "01.01.1999"), equalToFilter("parent", "foo")));
+            });
+            it("should not filter by the selected values of the last region level if the given regions contain an unselected reference region", () => {
+                wrapper = createWrapper();
+                const parentValues = [{title: "foo", value: "foo"}, {title: "fow", value: "fow"}],
+                    childValues = [{title: "bar", value: "bar"}, {title: "baz", value: "baz"}];
+
+                wrapper.vm.dates = ["01.01.1999", "01.01.2000"];
+                setLevel({
+                    "layerId": ["33162"],
+                    "geometryAttribute": ["geom"],
+                    mappingFilter: {
+                        regionNameAttribute: {
+                            attrName: ["child"]
+                        },
+                        timeAttribute: {
+                            attrName: "date"
+                        }
+                    }
+                });
+                wrapper.vm.flattenedRegions = [
+                    {attrName: ["parent"], selectedValues: parentValues, values: parentValues, child: {}},
+                    {attrName: ["child"], selectedValues: [childValues[0]], values: childValues}
+                ];
+
+                expect(wrapper.vm.getFilter(["bar", "baz"], ["01.01.1999"], "child")).to.deep.equal(equalToFilter("date", "01.01.1999"));
+            });
+            it("should filter by the given regions if they have the length of all regions but contain a region of another parent", () => {
+                wrapper = createWrapper();
+                const parentValues = [{title: "foo", value: "foo"}, {title: "fow", value: "fow"}],
+                    childValues = [{title: "bar", value: "bar"}, {title: "baz", value: "baz"}];
+
+                wrapper.vm.dates = ["01.01.1999", "01.01.2000"];
+                setLevel({
+                    "layerId": ["33162"],
+                    "geometryAttribute": ["geom"],
+                    mappingFilter: {
+                        regionNameAttribute: {
+                            attrName: ["child"]
+                        },
+                        timeAttribute: {
+                            attrName: "date"
+                        }
+                    }
+                });
+                wrapper.vm.flattenedRegions = [
+                    {attrName: ["parent"], selectedValues: [parentValues[0]], values: parentValues, child: {}},
+                    {attrName: ["child"], selectedValues: [childValues[0]], values: childValues}
+                ];
+
+                expect(wrapper.vm.getFilter(["bar", "qux"], ["01.01.1999"], "child")).to.deep.equal(
+                    andFilter(equalToFilter("date", "01.01.1999"), orFilter(equalToFilter("child", "bar"), equalToFilter("child", "qux")))
+                );
             });
         });
         describe("getRegionChunks", () => {
