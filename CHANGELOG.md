@@ -72,6 +72,7 @@
 
 ### Fixed
 - TableComponent: Fixed reference row selection, formatting and column alignment, including when columns are hidden or the reference changes.
+- Statistic Dashboard: The map is no longer colored in the overview of all statistics, even if the selected year has no data.
 - Statistic Dashboard: Recreating a table or opening it in a modal no longer resets the selected column.
 - Statistic Dashboard: The map stays colored after removing the year shown on the map from the time period; the first selected year is shown instead.
 - ModalItem: The close button is positioned in the upper right corner again.

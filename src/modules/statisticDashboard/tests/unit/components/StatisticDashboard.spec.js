@@ -1136,14 +1136,25 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
 
                 expect(updateMapStatistic.notCalled).to.be.true;
             });
-            it("should not update the map if there is no data of the statistic", async () => {
+            it("should only update the style of the map if there is no data of the statistic", async () => {
                 wrapper = createWrapper();
                 wrapper.vm.layer = {};
-                const updateMapStatistic = sinon.stub(wrapper.vm, "updateMapStatistic");
+                const updateMapStatistic = sinon.stub(wrapper.vm, "updateMapStatistic"),
+                    updateFeatureStyle = sinon.stub(wrapper.vm, "updateFeatureStyle");
 
                 await wrapper.setData({selectedMapStatisticName: "Female"});
 
                 expect(updateMapStatistic.notCalled).to.be.true;
+                expect(updateFeatureStyle.calledOnce).to.be.true;
+            });
+            it("should update the style of the map if the overview of all statistics is shown", () => {
+                const updateMapStatistic = sinon.spy(),
+                    updateFeatureStyle = sinon.spy();
+
+                StatisticDashboard.watch.mapStatisticName.call({layer: {}, statisticsData: {Female: {}}, selectedColumn: "2023", selectedReferenceData: undefined, updateMapStatistic, updateFeatureStyle}, "all");
+
+                expect(updateMapStatistic.notCalled).to.be.true;
+                expect(updateFeatureStyle.calledOnceWith("2023", undefined)).to.be.true;
             });
             it("should show the default statistic on the map again if the grid by region is switched", async () => {
                 wrapper = createWrapper({

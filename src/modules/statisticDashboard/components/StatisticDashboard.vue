@@ -510,13 +510,19 @@ export default {
     watch: {
         /**
          * Updates the map when another statistic is shown on it.
+         * If the statistic has no data, e.g. in the overview of all statistics, the style is updated so that the regions are no longer colored.
          * @param {String} statisticName The name of the statistic shown on the map.
          * @returns {void}
          */
         mapStatisticName (statisticName) {
-            if (this.layer && isObject(this.statisticsData?.[statisticName])) {
-                this.updateMapStatistic();
+            if (!this.layer) {
+                return;
             }
+            if (isObject(this.statisticsData?.[statisticName])) {
+                this.updateMapStatistic();
+                return;
+            }
+            this.updateFeatureStyle(this.selectedColumn, this.selectedReferenceData);
         },
         /**
          * Shows the default statistic on the map again when the specifics are switched to or from the grid by region.
