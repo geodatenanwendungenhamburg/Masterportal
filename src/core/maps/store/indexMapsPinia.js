@@ -6,11 +6,12 @@ import store from "@appstore/index.js";
 /**
  * Transitional Pinia store for Maps.
  *
- * Zoom and Center are managed by Pinia, while Vuex remains
+ * Zoom, Center and Extent are managed by Pinia, while Vuex remains
  * compatible with existing modules.
  */
 export const useMapsStore = defineStore("maps", () => {
     const center = ref(store.state.Maps.center),
+        extent = ref(store.state.Maps.extent),
         initialCenter = ref(store.state.Maps.initialCenter),
         zoom = ref(store.state.Maps.zoom),
         mode = computed(() => store.state.Maps.mode);
@@ -24,6 +25,9 @@ export const useMapsStore = defineStore("maps", () => {
         }
         else if (mutation.type === "Maps/setCenter") {
             center.value = state.Maps.center;
+        }
+        else if (mutation.type === "Maps/setExtent") {
+            extent.value = state.Maps.extent;
         }
         else if (mutation.type === "Maps/setInitialCenter") {
             initialCenter.value = state.Maps.initialCenter;
@@ -81,6 +85,19 @@ export const useMapsStore = defineStore("maps", () => {
     }
 
     /**
+     * Updates the extent in Pinia and keeps Vuex synchronized.
+     * @param {Number[]} newExtent The current map extent.
+     * @returns {void}
+     */
+    function updateExtent (newExtent) {
+        extent.value = newExtent;
+
+        if (store.state.Maps.extent !== newExtent) {
+            store.commit("Maps/setExtent", newExtent);
+        }
+    }
+
+    /**
      * Sets the zoom level of the 2D map view.
      * @param {Number} value The zoom level.
      * @returns {void}
@@ -121,6 +138,8 @@ export const useMapsStore = defineStore("maps", () => {
         mode,
         setCenter,
         updateCenter,
+        extent,
+        updateExtent,
         setZoom,
         updateZoom,
         changeMapMode,

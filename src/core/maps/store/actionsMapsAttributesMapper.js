@@ -191,18 +191,16 @@ export default {
 
     /**
      * Updates map attributes by moveend and send them to remoteInterface if configured.
-     * @param {Object} param store context
-     * @param {Object} param.commit the commit
-     * @returns {Function} update function for state parts to update onmoveend
+     * @returns {void}
      */
-    updateAttributesByMoveend ({commit}) {
+    updateAttributesByMoveend () {
         const map = mapCollection.getMap("2D"),
             mapView = mapCollection.getMapView("2D"),
             mapCenter = mapView.getCenter(),
             currentMapExtent = mapView.calculateExtent(map.getSize());
 
         useMapsStore().updateCenter(mapCenter);
-        commit("setExtent", currentMapExtent);
+        useMapsStore().updateExtent(currentMapExtent);
 
         this.$app.config.globalProperties.$remoteInterface?.sendMessage({
             "centerPosition": mapCenter

@@ -291,12 +291,11 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
 
     describe("updateAttributesByMoveend", () => {
         it("Should update attributes by moveend event", () => {
-            actions.updateAttributesByMoveend.call({$app: mockApp}, {commit});
-            expect(commit.callCount).to.equals(1);
-            expect(commit.firstCall.args).to.deep.equals([
-                "setExtent",
-                [-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]
-            ]);
+            actions.updateAttributesByMoveend.call({$app: mockApp});
+
+            expect(commit.callCount).to.equals(0);
+            expect(useMapsStore().extent).to.deep.equals([-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]);
+            expect(store.state.Maps.extent).to.deep.equals([-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]);
 
             expect(useMapsStore().center).to.deep.equals([10, 20]);
             expect(store.state.Maps.center).to.deep.equals([10, 20]);
@@ -308,13 +307,11 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
                 sendMessage: sendMessageSpy
             };
 
-            actions.updateAttributesByMoveend.call({$app: mockApp}, {commit});
+            actions.updateAttributesByMoveend.call({$app: mockApp});
 
-            expect(commit.callCount).to.equals(1);
-            expect(commit.firstCall.args).to.deep.equals([
-                "setExtent",
-                [-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]
-            ]);
+            expect(commit.callCount).to.equals(0);
+            expect(useMapsStore().extent).to.deep.equals([-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]);
+            expect(store.state.Maps.extent).to.deep.equals([-56.145797614602614, -46.145797614602614, 76.14579761460261, 86.14579761460261]);
 
             expect(useMapsStore().center).to.deep.equals([10, 20]);
             expect(store.state.Maps.center).to.deep.equals([10, 20]);
@@ -345,6 +342,26 @@ describe("src/core/maps/store/actionsMapsAttributesMapper.js", () => {
 
             expect(store.state.Maps.center).to.deep.equals(coordinates);
             expect(mapsStore.center).to.deep.equals(coordinates);
+        });
+
+        it("should synchronize extent from Pinia to Vuex", () => {
+            const mapsStore = useMapsStore(),
+                extent = [1, 2, 3, 4];
+
+            mapsStore.updateExtent(extent);
+
+            expect(mapsStore.extent).to.deep.equals(extent);
+            expect(store.state.Maps.extent).to.deep.equals(extent);
+        });
+
+        it("should synchronize extent from Vuex to Pinia", () => {
+            const mapsStore = useMapsStore(),
+                extent = [5, 6, 7, 8];
+
+            store.commit("Maps/setExtent", extent);
+
+            expect(store.state.Maps.extent).to.deep.equals(extent);
+            expect(mapsStore.extent).to.deep.equals(extent);
         });
     });
 
