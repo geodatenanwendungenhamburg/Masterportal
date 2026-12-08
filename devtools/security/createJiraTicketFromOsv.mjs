@@ -4,16 +4,15 @@ import {normalizeFindings} from "./osvFindings.mjs";
 import {classifyFindings, loadSuppressions} from "./osvSuppressions.mjs";
 
 const jiraBaseUrl = process.env.JIRA_BASE_URL;
-const jiraUserEmail = "ahmed.alqassass@gv.hamburg.de";
+const jiraUserEmail = process.env.JIRA_USER_EMAIL;
 const jiraApiToken = process.env.JIRA_API_TOKEN;
 const jiraProjectKey = process.env.JIRA_PROJECT_KEY;
 const jiraIssueType = process.env.JIRA_ISSUE_TYPE || "Task";
-// todo opencode https://lgv-hamburg.atlassian.net/browse/BG-7748
-const repoFullName = process.env.BITBUCKET_REPO_FULL_NAME || "unknown-repo";
-const branch = process.env.BITBUCKET_BRANCH || "unknown-branch";
-const commit = process.env.BITBUCKET_COMMIT || "unknown-commit";
-const buildNumber = process.env.BITBUCKET_BUILD_NUMBER || "unknown-build";
-const buildContext = `${repoFullName} | branch ${branch} | commit ${commit} | build ${buildNumber}`;
+const repoFullName = process.env.CI_PROJECT_PATH || "unknown-repo";
+const branch = process.env.CI_COMMIT_REF_NAME || "unknown-branch";
+const commit = process.env.CI_COMMIT_SHA || "unknown-commit";
+const pipelineId = process.env.CI_PIPELINE_IID || "unknown-pipeline";
+const buildContext = `${repoFullName} | branch ${branch} | commit ${commit} | pipeline ${pipelineId}`;
 
 // Renders the ticket and skips the Jira request, so no Jira credentials are required.
 const dryRun = ["1", "true"].includes((process.env.OSV_DRY_RUN || "").toLowerCase());

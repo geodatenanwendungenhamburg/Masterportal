@@ -316,12 +316,14 @@ osv_scan_security:
       - osv-result.json
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web" && $PIPELINE_ACTION == "osv_scan"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $PIPELINE_ACTION == "osv_scan"'
   script:
     - npm install
     - curl -sSL -o /usr/local/bin/osv-scanner https://github.com/google/osv-scanner/releases/latest/download/osv-scanner_linux_amd64
     - chmod +x /usr/local/bin/osv-scanner
     - /usr/local/bin/osv-scanner scan -r . --format json > osv-result.json || true
     - node -e "const r=require('./osv-result.json'); console.log('OSV scan finished'); console.log('Results:', r.results?.length || 0);"
+    - node devtools/security/createJiraTicketFromOsv.mjs
 
 deploy_mkdocs:
   stage: docs
