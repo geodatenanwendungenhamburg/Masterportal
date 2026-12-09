@@ -128,8 +128,8 @@ maintenance:
 name: Masterportal
 platforms:
   - web
-releaseDate: '2026-11-16'
+releaseDate: '2026-12-09'
 roadmap: 'https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/tree/dev/'
 softwareType: standalone/web
-softwareVersion: 3.28.2
+softwareVersion: 3.29.0
 url: 'https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal.git'

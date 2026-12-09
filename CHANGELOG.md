@@ -4,8 +4,7 @@
 
 [Semantic versioning](https://semver.org/spec/v2.0.0.html) is used.
 
-## Unreleased - in development
-### __Breaking Changes__
+## 2026-12-09 v3.29.0
 
 ### Added
 - TableComponent:
@@ -68,8 +67,6 @@
 - Dropped support for Node.js 22. The minimum required Node.js version is now **24.22.1**.
 - Dropped support for npm 10. The minimum required npm version is now **11.19.1**.
 - app-store: extended service.json call with optional "layerIds"-queryParameter.
-
-### Deprecated
 
 ### Removed
 - The following packages have been removed:
