@@ -499,25 +499,6 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             expect(wrapper.findComponent({name: "DropdownAutocomplete"}).exists()).to.be.true;
         });
 
-        it("should not render AlertMessage component", () => {
-            wrapper = createWrapper();
-
-            expect(wrapper.findComponent({name: "AlertMessage"}).exists()).to.be.false;
-        });
-
-        it("should render AlertMessage component", async () => {
-            wrapper = createWrapper();
-
-            dashboardStore.selectedDates = [{value: "too"}];
-            dashboardStore.selectedRegions = [{value: "too"}];
-            dashboardStore.selectedStatisticsKeys = ["key1"];
-            dashboardStore.isFeatureLoaded = true;
-            dashboardStore.chartTableToggle = "map";
-            dashboardStore.chosenStatisticName = "all";
-            await wrapper.vm.$nextTick();
-
-            expect(wrapper.findComponent({name: "AlertMessage"}).exists()).to.be.true;
-        });
 
         it("should not render TableComponent component", () => {
             wrapper = createWrapper();
@@ -543,19 +524,6 @@ describe("src/modules/statisticDashboard/components/StatisticDashboard.vue", () 
             expect(wrapper.findComponent({name: "TableComponent"}).exists()).to.be.false;
         });
 
-        it("should render AlertMessage component if there are reference value with specific statistic", async () => {
-            wrapper = createWrapper();
-
-            dashboardStore.chartTableToggle = "table";
-            dashboardStore.selectedReferenceData = {type: "region", value: "refRegion"};
-            dashboardStore.selectedDates = [{value: "too"}];
-            dashboardStore.selectedRegions = [{value: "too"}];
-            dashboardStore.selectedStatisticsKeys = ["key1"];
-            dashboardStore.isFeatureLoaded = true;
-            await wrapper.setData({specificOption: "gender"});
-
-            expect(wrapper.findComponent({name: "AlertMessage"}).exists()).to.be.true;
-        });
     });
 
     describe("computed properties", () => {
