@@ -5,7 +5,6 @@
  * @import {Plugin} from "chart.js"
  */
 
-import AlertMessage from "../../../../addons/cosi/shared/modules/alerts/components/AlertMessage.vue";
 import {and as andFilter, equalTo as equalToFilter, or as orFilter} from "ol/format/filter.js";
 import {CanceledError} from "axios";
 import ChartProcessor from "../js/chartProcessor.js";
@@ -65,7 +64,6 @@ const maxOafFilterLength = 2000,
 export default {
     name: "StatisticDashboard",
     components: {
-        AlertMessage,
         DropdownAutocomplete,
         GridComponent,
         IconButton,
@@ -3205,12 +3203,7 @@ export default {
             <div
                 v-if="showTable && differenceWithSpecific"
                 class="mt-2"
-            >
-                <AlertMessage
-                    :text="$t('common:modules.statisticDashboard.label.differenceWithSpecific')"
-                    type="info"
-                />
-            </div>
+            />
             <div
                 v-show="showChart"
                 class="position-relative"
@@ -3324,12 +3317,7 @@ export default {
                 <div
                     v-else
                     class="mt-2"
-                >
-                    <AlertMessage
-                        :text="$t('common:modules.statisticDashboard.legend.noLegend')"
-                        type="info"
-                    />
-                </div>
+                />
                 <hr class="mt-5 mb-3 mx-2">
                 <LegendComponent
                     v-if="chosenStatisticName !== 'all'"
